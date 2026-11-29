@@ -272,7 +272,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 MCP 同时启动只监听 `127.0.0.1` 的 HTTP 服务，默认使用 4196，端口占用时改用空闲端口。`palace_open` 返回当前网页地址；网页复用 §5 的路径、同一数据目录和 `rev` 轮询。请求的 `Host` 必须是服务自身的本机地址，非 GET 请求还须带同源的 `Origin`。
 
-`node lib/mcp.js --install` 会整段替换 Codex `config.toml` 中的 `dsh-palace` 条目及其环境变量，已有文件备份为 `config.toml.bak`。
+`dsh-palace-mcp --install`（源码构建后也可用 `node lib/mcp.js --install`）会整段替换 Codex `config.toml` 中的 `dsh-palace` 条目及其环境变量，已有文件备份为 `config.toml.bak`。从 npm 全局安装时，配置指向全局目录中的实际入口。首次使用可建立默认宫殿，自定义目录须已有可读取的 `palace.json`。
 
 ## 7. 宫殿里的 AI 对话
 
