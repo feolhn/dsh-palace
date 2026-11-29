@@ -31,15 +31,21 @@ const rawPlugin = {
 const watch = process.argv.includes('--watch')
 
 // ---- Host ----
-await build({
-  entryPoints: { index: resolve(root, 'src/host/index.ts'), mcp: resolve(root, 'src/host/mcp/index.ts') },
-  outdir: resolve(root, 'lib'),
+const hostOptions = {
   bundle: true,
   platform: 'node',
   format: 'esm',
   target: 'node22',
   external: ['@deepseek-ai/*', 'pdfjs-dist', 'pdfjs-dist/*'],
   logLevel: 'warning',
+}
+await build({ ...hostOptions, entryPoints: [resolve(root, 'src/host/index.ts')], outfile: resolve(root, 'lib/index.js') })
+await build({
+  ...hostOptions,
+  entryPoints: [resolve(root, 'src/host/mcp/index.ts')],
+  outfile: resolve(root, 'lib/mcp.js'),
+  minify: true,
+  banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
 })
 
 // ---- Client ----

@@ -1,0 +1,3 @@
+# Harness 在运行时提供自己的工具注册模块。
+autoInstallPeers: false
+verifyDepsBeforeRun: false

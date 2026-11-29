@@ -42,11 +42,12 @@
 
 | 中文 | English | 代码里 | 含义 |
 |---|---|---|---|
-| 宿主 | Host app | — | 运行插件的 AI 客户端：现在是 DeepSeek Harness，规划中有 Claude、ChatGPT |
+| 宿主 | Host app | — | 运行宫殿功能的 AI 客户端，目前支持 DeepSeek Harness 和 ChatGPT 桌面端 Codex |
 | 核心 | Core | `src/core` | 业务逻辑与数据读写，只依赖 Node，不依赖任何宿主 |
-| 宿主层 | Host layer | `src/host` | Harness 插件层：注册工具、注入记忆、提供 HTTP 接口 |
+| 宿主层 | Host layer | `src/host` | Harness 和 MCP 的适配层，共用 Core 工具定义 |
 | 前端 | Client | `src/client` | React 写的宫殿界面 |
-| 适配层 | Adapter | — | 某个宿主专用的薄层，例如 Harness 适配层、MCP 适配层（MCP 为规划中） |
+| 适配层 | Adapter | — | 某个宿主专用的薄层，例如 Harness 适配层和本地 MCP 适配层 |
+| MCP | Model Context Protocol | `src/host/mcp` | AI 客户端调用宫殿工具的协议，当前通过本地标准输入输出连接 |
 | 能力 | Capabilities | `/api/capabilities`（规划中） | 宿主声明自己支持的功能，前端只看能力开关，不判断宿主 |
 | 工具 | Tool | `palace_*` | 提供给 AI 调用的操作 |
 | 数据目录 | Data dir | `dataDir` | 默认是 `~/Documents/dsh-palace-data` |
