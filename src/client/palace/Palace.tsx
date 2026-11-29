@@ -72,7 +72,8 @@ function spreadCamera(layout: SpreadLayout, cells: Cell[], size: Size): Camera {
   const left = Math.min(...roots.map(c => c.col)) * B, right = Math.max(...roots.map(c => c.col + c.w)) * B
   const top = Math.min(...roots.map(c => c.row)) * B, bottom = Math.max(...roots.map(c => c.row + c.h)) * B
   const pw = (right - left + bottom - top) / Math.SQRT2, ph = (right - left + bottom - top) / Math.sqrt(6)
-  const scale = clamp(Math.min((size.w - 110) / pw, (size.h - 210) / ph, 1), MIN_SCALE, 1)
+  // 自动对准时最多缩到 35%：再小就看不清了；手动还能缩到 MIN_SCALE
+  const scale = clamp(Math.min((size.w - 110) / pw, (size.h - 210) / ph, 1), 0.35, 1)
   return { x: size.w / 2 - (left + right) / 2 * scale, y: size.h / 2 + 12 - (top + bottom) / 2 * scale, scale }
 }
 
@@ -109,7 +110,7 @@ type Gesture =
 
 /**
  * 宿主可以给的两样东西（插件里都不用，演示站用）：
- * - start：第一次进轴测视图时的镜头，视野中心对准世界坐标 (col, row)（以格子为单位），缩放 scale；
+ * - start：轴测视图的「全部」镜头（第一次进来、切到轴测、点百分比），视野中心对准世界坐标 (col, row)（以格子为单位），缩放 scale；
  * - footer：放在底栏最右边的按钮。
  */
 export interface PalaceProps {
@@ -180,14 +181,18 @@ export function Palace({ start, footer }: PalaceProps = {}) {
   const cells = palace?.cells ?? []
   const layout = useMemo(() => spreadLayout(cells), [cells])
   const m = matrixOf(proj.amount)
+  /** 轴测视图的「全部」镜头：第一次进来、切到轴测、点百分比都用它。宿主给了 start 就用 start（演示站），否则让所有格子落在视野里 */
+  const isoCamera = (all: Cell[]): Camera => {
+    const s = start?.(size)
+    return s !== undefined
+      ? { x: size.w / 2 - s.col * B * s.scale, y: size.h / 2 - s.row * B * s.scale, scale: s.scale }
+      : spreadCamera(layout, all, size)
+  }
   live.current = { iso, proj, cam, size, m, gp: live.current.gp }
 
   useEffect(() => {
     if (cam !== undefined || palace === undefined || size.w === 0) return
-    const s = iso ? start?.(size) : undefined
-    setCam(s !== undefined
-      ? { x: size.w / 2 - s.col * B * s.scale, y: size.h / 2 - s.row * B * s.scale, scale: s.scale }
-      : iso ? spreadCamera(layout, palace.cells, size) : fitCamera(palace.cells, size))
+    setCam(iso ? isoCamera(palace.cells) : fitCamera(palace.cells, size))
   }, [cam, palace, size, iso, layout, start])
 
   /** 平滑过渡到目标投影（和镜头），650ms；新的过渡会打断旧的。 */
@@ -307,7 +312,7 @@ export function Palace({ start, footer }: PalaceProps = {}) {
     live.current.iso = next
     dropGroup()
     if (next) flatCam.current = cam
-    animate({ amount: isoTarget(next), spread: next ? 1 : 0, open: live.current.proj.open }, next ? spreadCamera(layout, cells, size) : (flatCam.current ?? fitCamera(cells, size)))
+    animate({ amount: isoTarget(next), spread: next ? 1 : 0, open: live.current.proj.open }, next ? isoCamera(cells) : (flatCam.current ?? fitCamera(cells, size)))
   }
 
   // I 键切换（在输入框、对话里打字时不算）
@@ -725,7 +730,7 @@ export function Palace({ start, footer }: PalaceProps = {}) {
         </button>
         <div className="mp-zoom">
           <button type="button" onClick={() => zoomAt(1 / 1.2, size.w / 2, size.h / 2)} disabled={(cam?.scale ?? 1) <= MIN_SCALE + 0.001}>−</button>
-          <button type="button" className="mp-zoom-reset" title="显示全部" onClick={() => palace && setCam(iso ? spreadCamera(layout, palace.cells, size) : fitCamera(palace.cells, size))}>{Math.round((cam?.scale ?? 1) * 100)}%</button>
+          <button type="button" className="mp-zoom-reset" title="显示全部" onClick={() => palace && setCam(iso ? isoCamera(palace.cells) : fitCamera(palace.cells, size))}>{Math.round((cam?.scale ?? 1) * 100)}%</button>
           <button type="button" onClick={() => zoomAt(1.2, size.w / 2, size.h / 2)} disabled={(cam?.scale ?? 1) >= MAX_SCALE - 0.001}>＋</button>
         </div>
         {footer}
