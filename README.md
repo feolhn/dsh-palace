@@ -37,7 +37,7 @@
 |---|---|---|---|
 | 看宫殿 | 就在 Harness 里 | 在浏览器里打开 | 开发中 |
 | 和 AI 聊 | 在宫殿里直接聊 | 在 Codex 里聊 | 开发中 |
-| 安装 | 在插件界面输入名字 | 在终端运行一行命令 | 开发中 |
+| 安装 | 在插件界面输入名字 | 让 Codex 帮你装 | 开发中 |
 
 在 Harness 里体验最完整：宫殿和对话在同一个窗口，AI 一直带着记忆。两边用的是同一座宫殿、同一份数据，换着用也不会乱。下文没有特别说明的，都是 Harness 里的样子。
 
@@ -73,15 +73,16 @@
 
 ### ChatGPT 桌面端（测试版）
 
-**你需要**：ChatGPT 桌面端（Mac 或 Windows），以及 [Node.js](https://nodejs.org/) 22 或更新的版本。ChatGPT 的网页版和手机 App 暂时用不了。
+**你需要**：ChatGPT 桌面端（Mac 或 Windows）。ChatGPT 的网页版和手机 App 暂时用不了。
 
-1. 打开终端，运行这一行：
+1. 打开 ChatGPT 桌面端，进入 Codex，把下面这段话复制给它：
 
-   ```sh
-   npm install -g dsh-palace && dsh-palace-mcp --install
+   ```text
+   帮我安装 Memory Palace：运行 npm install -g dsh-palace && dsh-palace-mcp --install 。如果电脑上没有 Node.js 22 或更新的版本，先帮我装好。
    ```
 
-2. 完全退出 ChatGPT，再重新打开。
+   Codex 要运行命令时会先问你，点允许就行。
+2. 它说装好以后，完全退出 ChatGPT，再重新打开。
 3. 进入 Codex，说「打开我的宫殿」。点它给出的链接，宫殿就在浏览器里打开了。
 
 已经在 Harness 里用过的话，打开的就是你原来那座宫殿；没用过的话，会新建一座。
@@ -153,7 +154,7 @@
     dataDir: /你想要的/目录
 ```
 
-换了位置又想在 ChatGPT 里用，安装时要告诉它新位置：把安装命令 `&&` 后面的部分换成 `DSH_PALACE_DATA_DIR=/你想要的/目录 dsh-palace-mcp --install`。
+换了位置又想在 ChatGPT 里用，安装时多告诉 Codex 一句：「数据在 /你想要的/目录，安装时用 `DSH_PALACE_DATA_DIR` 指定它」。
 
 用旧版插件打开新版数据时，仍能查看内容；要继续编辑，请先升级插件。
 

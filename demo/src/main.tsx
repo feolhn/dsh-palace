@@ -224,7 +224,8 @@ const HOSTS = [
   { id: 'claude', name: 'Claude', ready: false },
 ]
 
-const MCP_INSTALL = 'npm install -g dsh-palace && dsh-palace-mcp --install'
+/** 小白不用开终端：把这段话交给 Codex，由它运行安装命令 */
+const MCP_ASK = '帮我安装 Memory Palace：运行 npm install -g dsh-palace && dsh-palace-mcp --install 。如果电脑上没有 Node.js 22 或更新的版本，先帮我装好。'
 
 function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
   const [open, setOpen] = useState<string>()
@@ -251,10 +252,9 @@ function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
           )}
           {h.id === 'chatgpt' && open === 'chatgpt' && (
             <ol>
-              <li>需要 ChatGPT 桌面端，以及 <a href="https://nodejs.org/" target="_blank" rel="noreferrer">Node.js</a> 22 或更新的版本。</li>
-              <li>打开终端，运行这一行<button type="button" className="dm-copy" onClick={() => copy(MCP_INSTALL)}>{copied === MCP_INSTALL ? '已复制' : '复制'}</button>：
-                <code className="dm-cmd">{MCP_INSTALL}</code></li>
-              <li>完全退出 ChatGPT，再重新打开。</li>
+              <li>打开 ChatGPT 桌面端，进入 Codex，把这段话复制给它<button type="button" className="dm-copy" onClick={() => copy(MCP_ASK)}>{copied === MCP_ASK ? '已复制' : '复制'}</button>：
+                <code className="dm-cmd">{MCP_ASK}</code>Codex 要运行命令时会先问你，点允许就行。</li>
+              <li>它说装好以后，完全退出 ChatGPT，再重新打开。</li>
               <li>进入 Codex，说「打开我的宫殿」，点链接就能在浏览器里看到宫殿；聊天在 Codex 里。</li>
             </ol>
           )}
