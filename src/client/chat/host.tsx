@@ -40,7 +40,7 @@ export interface WorkspacesService {
 }
 
 /** 独立页面可以为对话面板提供内容，Harness 继续用原生会话。 */
-export type ChatSlot = (chat: { scope: string; itemId?: string; context?: string; draft?: string }) => ReactNode
+export type ChatSlot = (chat: { scope: string; itemId?: string; context?: string; prompts?: readonly string[]; draft?: string }) => ReactNode
 let chatSlot: ChatSlot | undefined
 export function setChatSlot(render: ChatSlot): void { chatSlot = render }
 export const chatSlotFor = (chat: Parameters<ChatSlot>[0]): ReactNode => chatSlot?.(chat)

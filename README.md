@@ -5,7 +5,7 @@
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Awesome DSH Plugin](https://img.shields.io/badge/Awesome-DSH%20Plugin-fc60a8)](https://awesome-dsh-plugin.com/)
 
-> Memory Palace：DeepSeek Harness 插件，一个懂你在想什么的 AI。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。
+> Memory Palace：一个懂你在想什么的 AI。可以装进 DeepSeek Harness，也可以在 ChatGPT 桌面端里用。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。
 
 <p align="center">
   <img src="assets/demo-1.gif" width="49%" alt="轴测视图：书与书之间的电弧">
@@ -24,6 +24,7 @@
 
 - [背景](#背景)
 - [安装](#安装)
+- [在 ChatGPT 里用（测试版）](#在-chatgpt-里用测试版)
 - [使用](#使用)
 - [数据存在哪](#数据存在哪)
 - [常见问题](#常见问题)
@@ -59,22 +60,34 @@
 3. 完全退出 Harness，再重新打开。
 4. 左侧导航出现「Memory Palace」，就装好了。
 
+## 在 ChatGPT 里用（测试版）
+
+在 ChatGPT 桌面端的 Codex 里，用说话来记录和整理宫殿；宫殿本身在浏览器里看。ChatGPT 的网页版和手机 App 暂时用不了。
+
+**你需要**：ChatGPT 桌面端（Mac 或 Windows），以及 [Node.js](https://nodejs.org/) 22 或更新的版本。
+
+1. 下载这个项目，在项目文件夹里依次运行：
+
+   ```sh
+   pnpm install
+   pnpm build
+   node lib/mcp.js --install
+   ```
+
+2. 完全退出 ChatGPT，再重新打开。
+3. 进入 Codex，说「打开我的宫殿」，点它给出的链接，宫殿就在浏览器里打开了。
+
+用起来是这样的：
+
+- 想记点什么、问点什么，直接在 Codex 里说，比如「新建一格，记下我在看的《漫长的季节》」「我最近都在读什么？」。
+- 在浏览器里点宫殿的 AI 光球，会跳回 Codex 新开一个对话，里面已经写好你正在看的是哪一格，接着打字就行。
+- 和 Harness 里的是同一座宫殿：哪一边改了，另一边都看得到。
+
 ## 使用
 
 ### 第一次打开
 
 宫殿里已经有一格「什么是 Memory Palace」。点开会在浏览器里打开一座演示宫殿，可以随便逛逛。有些书可以试读，有些只展示扉页，可以从扉页打开豆瓣读书。看完觉得用不上，删掉这个格子就行。以后想重看，点右下角的「ⓘ」。
-
-### 在 ChatGPT 里用
-
-本地 MCP 支持 **ChatGPT 桌面端的 Codex 界面**。网页和手机端没有这个本地入口。
-
-1. 在仓库中用 Node.js 22 或更新版本运行 `pnpm install`、`pnpm build`，再运行 `node lib/mcp.js --install`。
-2. 如果 Harness 自定义了 `config.dataDir`，用 `DSH_PALACE_DATA_DIR="/数据目录的绝对路径" node lib/mcp.js --install`。安装会整段替换 `dsh-palace` 的配置，有旧文件时会先写 `config.toml.bak`。自定义目录需要在每次安装时传入。
-3. 重启桌面端，在 Codex 里说「打开我的宫殿」。`palace_open` 会给出可点击的本机网址，在浏览器查看和整理宫殿。浏览器与 Harness 共用同一份数据。
-4. 聊天在 Codex 里进行。从网页的光球点「去 Codex 聊」，会把当前格子填入新对话的输入框，由你接着写和发送。
-
-需要手动配置时，打开 **设置 → 插件 → MCP → 添加 → 添加 MCP 服务器**。名称填 `dsh-palace`，类型选 **STDIO**，启动命令填 `command -v node` 输出的绝对路径，参数填一项 `<仓库绝对路径>/lib/mcp.js`。自定义数据目录时加环境变量 `DSH_PALACE_DATA_DIR`，保存后重启。 [ChatGPT 官方 MCP 配置步骤](https://learn.chatgpt.com/docs/extend/mcp#configure-in-the-chatgpt-desktop-app)
 
 ### 打开宫殿
 
@@ -130,7 +143,9 @@
     dataDir: /你想要的/目录
 ```
 
-用旧版插件打开新版数据时，仍能查看兼容的内容。要继续编辑，请先升级插件。
+改了位置的话，ChatGPT 版安装时也要告诉它：把第 1 步的最后一行换成 `DSH_PALACE_DATA_DIR=/你想要的/目录 node lib/mcp.js --install`。
+
+用旧版插件打开新版数据时，仍能查看内容；要继续编辑，请先升级插件。
 
 ## 常见问题
 
