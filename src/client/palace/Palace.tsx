@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Cell, CellSummary } from '../../shared/palace.ts'
 import { openSource, openWelcome } from '../api.ts'
 import { AddDialog } from './AddDialog.tsx'
+import { Walker } from './Walker.tsx'
 import { Room, RoomTabs } from './Room.tsx'
 import { Orb } from './Orb.tsx'
 import type { OrbView, Rect } from './orb.ts'
@@ -692,6 +693,14 @@ export function Palace({ start, footer }: PalaceProps = {}) {
       )}
 
       {drop !== undefined && <div className="mp-drop" style={rect(drop.shown.col * B, drop.shown.row * B, B, B)} />}
+
+      {/* 立体视图的像素小人（实验，#115）：只在像素皮肤、立体首页、过渡结束后出现 */}
+      {hard && cam !== undefined && (
+        <Walker rootRef={rootRef} m={m} cam={cam} size={size}
+          enabled={spreading && proj.amount > 0.999 && proj.spread > 0.999 && proj.open < 0.001 && selected === undefined && dragging === undefined}
+          paused={gesture?.kind === 'pan' || adding || naming !== undefined}
+          layoutKey={cells.map(c => `${c.id}:${c.parentId}:${c.col},${c.row}:${c.icon ?? ''}`).join('|')} />
+      )}
 
       <header className="mp-masthead">
         <span className="mp-wordmark">Memory Palace</span>
