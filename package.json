@@ -1,7 +1,7 @@
 {
   "name": "dsh-palace",
-  "version": "1.2.0",
-  "description": "Memory Palace：DeepSeek Harness 插件，一个懂你在想什么的 AI。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。",
+  "version": "1.3.0",
+  "description": "Memory Palace：一个懂你在想什么的 AI。最适合 DeepSeek Harness，也兼容 ChatGPT 桌面端（Codex）。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。",
   "type": "module",
   "main": "lib/index.js",
   "bin": { "dsh-palace-mcp": "lib/mcp.js" },
@@ -14,7 +14,10 @@
     "study",
     "learning",
     "reading",
-    "epub"
+    "epub",
+    "chatgpt",
+    "codex",
+    "mcp"
   ],
   "engines": {
     "dsh": ">=0.2.0 <0.3.0"
