@@ -84,5 +84,6 @@
     "type": "git",
     "url": "git+https://github.com/feolhn/dsh-palace.git"
   },
-  "homepage": "https://github.com/feolhn/dsh-palace#readme"
+  "homepage": "https://github.com/feolhn/dsh-palace#readme",
+  "packageManager": "pnpm@11.28.5"
 }
