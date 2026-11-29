@@ -10,6 +10,12 @@ body { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system
 .dm-arrow-edge { fill: var(--mp-ink, #294c60); }
 .dm-arrow-fill { fill: #f6cf3f; }
 .dm-pointer span { font-size: 20px; color: #2f8fd8; letter-spacing: .04em; }
+/* 水彩版：淡黄的一抹底色 + 墨蓝的线，字用衬线体 */
+.dm-arrow-soft { animation-timing-function: ease-in-out; overflow: visible; }
+.dm-arrow-soft path { fill: none; stroke-linecap: round; stroke-linejoin: round; filter: url(#mp-watercolor-ring); }
+.dm-arrow-wash { stroke: #fffbe6d9; stroke-width: 11; }
+.dm-arrow-line { stroke: var(--mp-ink, #294c60); stroke-width: 2.6; }
+.dm-root:not(.mp-hard) .dm-pointer span { font-family: var(--mp-serif, serif); font-size: 21px; color: var(--mp-ink, #294c60); font-style: italic; }
 @keyframes dm-nudge { 50% { translate: -4px 0; } }
 
 .dm-install { position: absolute; z-index: 20; right: 24px; top: 12px; padding: 6px 14px; font: inherit; font-size: 13px; color: inherit; background: var(--mp-panel, #e0e9e8cc); border: 1px solid currentColor; cursor: pointer; }

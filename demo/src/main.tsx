@@ -121,7 +121,7 @@ function Demo() {
   return (
     <div className={`dm-root ${skin.className}`} style={skin.style}>
       <div className="dm-stage" data-mp-host><Palace start={startView} footer={<Bgm theme={themeId} />} /></div>
-      {hint && <Pointer />}
+      {hint && <Pointer pixel={themeId === 'pixel'} />}
       <button type="button" className="dm-install" aria-expanded={howto !== undefined} onClick={() => setHowto(h => h === undefined ? {} : undefined)}>安装</button>
       {howto !== undefined && <HowTo lead={howto.lead} onClose={() => setHowto(undefined)} />}
     </div>
@@ -132,7 +132,7 @@ function Demo() {
  * 像素箭头 +「点击试试吧！」：跟着那一格走（拖动、缩放都跟着）。每帧读一次格子在屏幕上的位置，
  * 格子是斜切后的菱形，外接矩形的右边中点就是菱形的右角，箭头尖贴在那里。
  */
-function Pointer() {
+function Pointer({ pixel }: { pixel: boolean }) {
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let raf = 0
@@ -154,7 +154,15 @@ function Pointer() {
   }, [])
   return (
     <div ref={el} className="dm-pointer" aria-hidden="true">
-      <svg className="dm-arrow" viewBox="0 0 15 9" shapeRendering="crispEdges">{ARROW}</svg>
+      {pixel
+        ? <svg className="dm-arrow" viewBox="0 0 15 9" shapeRendering="crispEdges">{ARROW}</svg>
+        // 水彩：一笔带弯的箭头，描边借宫殿里的水彩滤镜（#mp-watercolor-ring，Palace.tsx 里定义），边缘有点晕开
+        : (
+          <svg className="dm-arrow dm-arrow-soft" viewBox="0 0 60 36" aria-hidden="true">
+            <path className="dm-arrow-wash" d="M58 22c-12-9-27-11-42-7" />
+            <path className="dm-arrow-line" d="M58 22c-12-9-27-11-42-7 M24 7 14 15.5l11 7" />
+          </svg>
+        )}
       <span>点击试试吧！</span>
     </div>
   )
