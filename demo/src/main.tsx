@@ -220,14 +220,17 @@ function Bgm({ theme }: { theme: string }) {
 /** 安装：三个宿主并列（让人知道以后都能用），现在只有 DeepSeek Harness 能点开看步骤，和 README「安装」一节保持一致 */
 const HOSTS = [
   { id: 'dsh', name: 'DeepSeek Harness', ready: true },
+  { id: 'chatgpt', name: 'ChatGPT 桌面端（测试版）', ready: true },
   { id: 'claude', name: 'Claude', ready: false },
-  { id: 'chatgpt', name: 'ChatGPT', ready: false },
 ]
+
+/** 小白不用开终端：把这段话交给 Codex，由它运行安装命令 */
+const MCP_ASK = '帮我安装 Memory Palace：运行 npm install -g dsh-palace && dsh-palace-mcp --install 。如果电脑上没有 Node.js 22 或更新的版本，先帮我装好。'
 
 function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
   const [open, setOpen] = useState<string>()
-  const [copied, setCopied] = useState(false)
-  const copy = () => { void navigator.clipboard?.writeText('dsh-palace').then(() => setCopied(true)) }
+  const [copied, setCopied] = useState<string>()
+  const copy = (text: string) => { void navigator.clipboard?.writeText(text).then(() => setCopied(text)) }
   return (
     <section className="dm-howto" aria-label="安装">
       {lead !== undefined && <p className="dm-lead">{lead}</p>}
@@ -242,9 +245,17 @@ function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
             <ol>
               <li>还没有 Harness 的话，先到<a href="https://www.deepseek.com/harness/" target="_blank" rel="noreferrer">官网</a>下载桌面版并安装。</li>
               <li>打开 Harness，进入插件安装界面。</li>
-              <li>输入 <code>dsh-palace</code><button type="button" className="dm-copy" onClick={copy}>{copied ? '已复制' : '复制'}</button>，点安装。</li>
+              <li>输入 <code>dsh-palace</code><button type="button" className="dm-copy" onClick={() => copy('dsh-palace')}>{copied === 'dsh-palace' ? '已复制' : '复制'}</button>，点安装。</li>
               <li>完全退出 Harness，再重新打开。</li>
               <li>左侧导航出现「Memory Palace」，就装好了。</li>
+            </ol>
+          )}
+          {h.id === 'chatgpt' && open === 'chatgpt' && (
+            <ol>
+              <li>打开 ChatGPT 桌面端，进入 Codex，把这段话复制给它<button type="button" className="dm-copy" onClick={() => copy(MCP_ASK)}>{copied === MCP_ASK ? '已复制' : '复制'}</button>：
+                <code className="dm-cmd">{MCP_ASK}</code>Codex 要运行命令时会先问你，点允许就行。</li>
+              <li>它说装好以后，完全退出 ChatGPT，再重新打开。</li>
+              <li>进入 Codex，说「打开我的宫殿」，点链接就能在浏览器里看到宫殿；聊天在 Codex 里。</li>
             </ol>
           )}
         </div>
