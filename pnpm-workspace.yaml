@@ -1,3 +1,6 @@
 # Harness 在运行时提供自己的工具注册模块。
 autoInstallPeers: false
 verifyDepsBeforeRun: false
+# esbuild 自带现成的程序，允许它的安装脚本，免得每次 pnpm install 报 Ignored build scripts。
+allowBuilds:
+  esbuild: true
