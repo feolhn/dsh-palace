@@ -5,7 +5,7 @@
  * 再经过轴测投影（projection.ts，amount = 0 时就是原样）。每个元素用一个 matrix() 放到屏幕上。
  * 视觉参考设计负责人的原型（蓝纸、白色网格线、去封面的标准排版）；轴测视图（#42）移植自原型代码。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import type { Cell, CellSummary } from '../../shared/palace.ts'
 import { openSource, openWelcome } from '../api.ts'
 import { AddDialog } from './AddDialog.tsx'
@@ -107,7 +107,17 @@ type Gesture =
   | { kind: 'pan'; id: number; sx: number; sy: number; cam: Camera; moved: boolean }
   | { kind: 'cell'; id: number; sx: number; sy: number; cell: Cell; moved: boolean; px: number; py: number }
 
-export function Palace() {
+/**
+ * 宿主可以给的两样东西（插件里都不用，演示站用）：
+ * - start：第一次进轴测视图时的镜头，视野中心对准世界坐标 (col, row)（以格子为单位），缩放 scale；
+ * - footer：放在底栏最右边的按钮。
+ */
+export interface PalaceProps {
+  start?: (size: { w: number; h: number }) => { col: number; row: number; scale: number }
+  footer?: ReactNode
+}
+
+export function Palace({ start, footer }: PalaceProps = {}) {
   const { palace, summaries, error } = usePalace()
   const rootRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
@@ -173,8 +183,12 @@ export function Palace() {
   live.current = { iso, proj, cam, size, m, gp: live.current.gp }
 
   useEffect(() => {
-    if (cam === undefined && palace !== undefined && size.w > 0) setCam(iso ? spreadCamera(layout, palace.cells, size) : fitCamera(palace.cells, size))
-  }, [cam, palace, size, iso, layout])
+    if (cam !== undefined || palace === undefined || size.w === 0) return
+    const s = iso ? start?.(size) : undefined
+    setCam(s !== undefined
+      ? { x: size.w / 2 - s.col * B * s.scale, y: size.h / 2 - s.row * B * s.scale, scale: s.scale }
+      : iso ? spreadCamera(layout, palace.cells, size) : fitCamera(palace.cells, size))
+  }, [cam, palace, size, iso, layout, start])
 
   /** 平滑过渡到目标投影（和镜头），650ms；新的过渡会打断旧的。 */
   const animate = (to: Proj, toCam?: Camera, done?: () => void) => {
@@ -714,6 +728,7 @@ export function Palace() {
           <button type="button" className="mp-zoom-reset" title="显示全部" onClick={() => palace && setCam(iso ? spreadCamera(layout, palace.cells, size) : fitCamera(palace.cells, size))}>{Math.round((cam?.scale ?? 1) * 100)}%</button>
           <button type="button" onClick={() => zoomAt(1.2, size.w / 2, size.h / 2)} disabled={(cam?.scale ?? 1) >= MAX_SCALE - 0.001}>＋</button>
         </div>
+        {footer}
       </footer>
 
       {roomCell !== undefined && roomAt !== undefined && palace !== undefined && cam !== undefined && (() => {

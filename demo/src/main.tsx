@@ -11,7 +11,7 @@ import readerCss from '../../src/client/readers/reader.css?raw'
 import fontsCss from '../../vendor/fonts/fonts.css?raw'
 import { setDemoChat } from '../../src/client/chat/host.tsx'
 import { Palace } from '../../src/client/palace/Palace.tsx'
-import { themeRoot, useThemeId } from '../../src/client/palace/theme.ts'
+import { setTheme, themeRoot, useThemeId } from '../../src/client/palace/theme.ts'
 import type { ChatLine, Snapshot } from '../snapshot.ts'
 import { installFakeApi, loadDemo } from './fakeApi.ts'
 
@@ -24,6 +24,24 @@ document.head.appendChild(style)
 
 // 第一次来默认轴测视图：电弧只在轴测里画，一眼能看见格子连在一起
 if (localStorage.getItem('dsh-palace:view') === null) localStorage.setItem('dsh-palace:view', 'iso')
+// 第一次来默认像素皮肤（访客换过就按访客的）
+if (localStorage.getItem('dsh-palace:theme') === null) setTheme('pixel')
+
+/**
+ * 第一次进来的镜头（轴测）。下面的 u、v 是屏幕方向的格子坐标：u = col − row 往右，v = col + row 往下。
+ * 宽屏：整座宫殿（u −3…9，v −9.5…8，最上面是「臣服实验」，右边是箭头和字）尽量都露出来，1255×795 时约 39%；
+ * 窄屏放不下，对准箭头指的那本书和箭头。坐标对应 demo/data/palace.json 里的位置，挪了格子这里要跟着改。
+ */
+function startView(size: { w: number; h: number }): { col: number; row: number; scale: number } {
+  const B = 268, perU = B / Math.SQRT2, perV = B / Math.sqrt(6)
+  const wide = size.w > 760
+  const scale = wide ? Math.min(0.7, Math.max(0.35, Math.min((size.w - 40) / (12 * perU), (size.h - 40) / (17.5 * perV)))) : 0.35
+  const u = wide ? 3 : 5.2, v = wide ? -0.75 : 3.5
+  return { col: (u + v) / 2, row: (v - u) / 2, scale }
+}
+
+/** 箭头指着的格子：「Personal Narrative」第 1 卷（第一本英文书） */
+const POINT_AT = 'c_660bd56cbe'
 
 /** 打开安装面板：对话里的「安装」、底栏「ⓘ」都发这个事件（不在同一棵组件树里，fakeApi.ts 里也用这个名字） */
 const ASK_INSTALL = 'dm-ask-install'
@@ -85,9 +103,10 @@ async function openAbout(): Promise<void> {
 }
 
 function Demo() {
-  const skin = themeRoot(useThemeId())
+  const themeId = useThemeId()
+  const skin = themeRoot(themeId)
   const [howto, setHowto] = useState<{ lead?: string }>()
-  // 轻引导：一句话，点开第一个格子后就收起
+  // 轻引导：箭头指着一本书，点开任意格子后就收起
   const [hint, setHint] = useState(true)
   useEffect(() => {
     const ask = () => setHowto({})
@@ -101,11 +120,79 @@ function Demo() {
 
   return (
     <div className={`dm-root ${skin.className}`} style={skin.style}>
-      <div className="dm-stage" data-mp-host><Palace /></div>
-      {hint && <div className="dm-hint">点开任意格子看看</div>}
+      <div className="dm-stage" data-mp-host><Palace start={startView} footer={<Bgm theme={themeId} />} /></div>
+      {hint && <Pointer />}
       <button type="button" className="dm-install" aria-expanded={howto !== undefined} onClick={() => setHowto(h => h === undefined ? {} : undefined)}>安装</button>
       {howto !== undefined && <HowTo lead={howto.lead} onClose={() => setHowto(undefined)} />}
     </div>
+  )
+}
+
+/**
+ * 像素箭头 +「点击试试吧！」：跟着那一格走（拖动、缩放都跟着）。每帧读一次格子在屏幕上的位置，
+ * 格子是斜切后的菱形，外接矩形的右边中点就是菱形的右角，箭头尖贴在那里。
+ */
+function Pointer() {
+  const el = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      const cell = document.querySelector(`.mp-cell[data-cell-id="${POINT_AT}"]`)
+      const box = el.current
+      if (box !== null) {
+        if (cell === null) box.style.visibility = 'hidden'
+        else {
+          const r = cell.getBoundingClientRect()
+          box.style.visibility = 'visible'
+          box.style.transform = `translate(${Math.round(r.right + 6)}px, ${Math.round(r.top + r.height / 2)}px)`
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <div ref={el} className="dm-pointer" aria-hidden="true">
+      <svg className="dm-arrow" viewBox="0 0 15 9" shapeRendering="crispEdges">{ARROW}</svg>
+      <span>点击试试吧！</span>
+    </div>
+  )
+}
+
+/** 向左的像素箭头：# 描边，o 填色 */
+const ARROW = [
+  '....##.........',
+  '...#o#.........',
+  '..#oo#########.',
+  '.#oooooooooooo#',
+  '#ooooooooooooo#',
+  '.#oooooooooooo#',
+  '..#oo#########.',
+  '...#o#.........',
+  '....##.........',
+].flatMap((line, y) => [...line].map((ch, x) => ch === '.' ? null
+  : <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" className={ch === '#' ? 'dm-arrow-edge' : 'dm-arrow-fill'} />))
+
+/** 背景音乐：像素和水彩各一首，跟着皮肤换；默认不放（浏览器也不许自动放），点了才放。放在底栏最右边 */
+const BGM: Record<string, string> = { pixel: 'assets/demo/bgm/pixel.mp3', watercolor: 'assets/demo/bgm/watercolor.mp3' }
+const audio = new Audio()
+audio.loop = true
+
+function Bgm({ theme }: { theme: string }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const src = BGM[theme]
+    if (!on || src === undefined) { audio.pause(); return }
+    if (!audio.src.endsWith(src)) audio.src = src
+    audio.play().catch(() => setOn(false))
+  }, [on, theme])
+  return (
+    <button type="button" className="mp-view-toggle mp-icon-only dm-bgm" aria-pressed={on} aria-label={on ? '暂停音乐' : '播放音乐'} title={on ? '暂停音乐' : '播放音乐'}
+      onClick={() => setOn(o => !o)}>
+      {/* 喇叭；放着的时候带声波，停着的时候是一个叉 */}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" />{on ? <path d="M16 9.5a3.5 3.5 0 0 1 0 5 M18.5 7a7 7 0 0 1 0 10" /> : <path d="m16.5 9.5 5 5 m0-5-5 5" />}</svg>
+    </button>
   )
 }
 

@@ -83,6 +83,8 @@ for (const [d, names] of Object.entries(used)) for (const name of names) {
   const from = resolve(data, d, name)
   if (existsSync(from)) cpSync(from, resolve(out, 'assets/demo', d, name))
 }
+// 背景音乐（像素、水彩各一首）：demo/bgm/<皮肤 id>.mp3
+if (existsSync(resolve(here, 'bgm'))) cpSync(resolve(here, 'bgm'), resolve(out, 'assets/demo/bgm'), { recursive: true })
 console.log('built demo/dist')
 
 if (process.argv.includes('--serve')) {
