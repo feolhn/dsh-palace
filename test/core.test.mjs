@@ -1,9 +1,10 @@
 // v0.2 存储与业务操作测试：node --test test/core.test.mjs
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { Memory } from '../src/core/memory.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import * as ops from '../src/core/ops.ts'
 import { paceOf, progressOf } from '../src/shared/palace.ts'
@@ -341,4 +342,37 @@ test('首次打开放一格「什么是 Memory Palace」：带网址、在原点
   assert.equal(store.getPalace().cells.length, 1)
   await ops.deleteCell(store, { id: c.id })
   assert.equal(store.getPalace().cells.length, 0)
+})
+
+test('每日快照在首次写入前保存数据，同日共用一份，最多保留七份', async (t) => {
+  const at = day => new Date(2026, 0, day, 12).getTime()
+  t.mock.timers.enable({ apis: ['Date'], now: at(1) })
+  const store = fresh()
+  t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+  const cell = await ops.addCell(store, { kind: 'note', title: '原始格子' })
+  const root = join(store.dir, '.snapshots')
+  assert.ok(existsSync(join(root, '2026-01-01', 'items')))
+  assert.ok(!existsSync(join(root, '2026-01-01', 'palace.json')))
+  const another = new PalaceStore(store.dir)
+  const memory = new Memory(another)
+  for (let day = 2; day <= 9; day++) {
+    t.mock.timers.setTime(at(day))
+    memory.writePage('me', { body: `第 ${day} 天` })
+  }
+  await ops.updateCell(store, { id: cell.id, title: '当天改名' })
+  assert.deepEqual(readdirSync(root).sort(), [3, 4, 5, 6, 7, 8, 9].map(day => `2026-01-0${day}`))
+  const latest = join(root, '2026-01-09')
+  assert.match(readFileSync(join(latest, 'memory', 'me.md'), 'utf8'), /第 8 天/)
+  assert.equal(readJson(join(latest, 'palace.json')).cells[0].title, '原始格子')
+  assert.ok(!existsSync(join(latest, '.snapshots')))
+})
+
+test('快照失败只告警，宫殿仍可写入', async (t) => {
+  const store = fresh()
+  t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+  writeFileSync(join(store.dir, '.snapshots'), '占用路径')
+  const warn = t.mock.method(console, 'warn', () => {})
+  await ops.addCell(store, { kind: 'note', title: '仍能保存' })
+  assert.match(warn.mock.calls[0].arguments[0], /每日快照失败/)
+  assert.equal(store.getPalace().cells[0].title, '仍能保存')
 })
