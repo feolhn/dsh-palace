@@ -270,6 +270,7 @@ export class PalaceStore {
 
     for (const [id, { item, before }] of touched) {
       if (item === null || JSON.stringify(item) === before) continue
+      if (!existsSync(this.itemsDir)) mkdirSync(this.itemsDir, { recursive: true })
       const st = writeAtomic(join(this.itemsDir, `${id}.json`), item)
       this.items.set(id, { value: item, stamp: st, broken: false })
     }

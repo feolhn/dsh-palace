@@ -65,14 +65,15 @@
 
 宫殿里已经有一格「什么是 Memory Palace」。点开会在浏览器里打开一座演示宫殿，可以随便逛逛。有些书可以试读，有些只展示扉页，可以从扉页打开豆瓣读书。看完觉得用不上，删掉这个格子就行。以后想重看，点右下角的「ⓘ」。
 
-### 在 ChatGPT 桌面端的 Codex 中试用
+### 在 ChatGPT 里用
 
-1. 在本仓库运行 `pnpm install` 和 `pnpm build`，用 `command -v node` 查看 Node.js 22 或更新版本的绝对路径。
-2. 打开 ChatGPT 桌面端的 **设置 → MCP servers → Add server**，名称填 `dsh-palace`，类型选 **STDIO**。Command 填 Node 的绝对路径，Arguments 添加一项 `<仓库绝对路径>/lib/mcp.js`。
-3. 如果 Harness 设置过 `config.dataDir`，在环境变量中把 `DSH_PALACE_DATA_DIR` 设为同一个绝对路径。保存后点 **Restart**。
-4. 新开一个 Codex 对话，输入 `/mcp` 确认服务器已连接，再发「请调用 `palace_overview` 列出宫殿里的格子」，和 Harness 中的格子核对。
+本地 MCP 支持 **ChatGPT 桌面端的 Codex 界面**。网页和手机端没有这个本地入口。
 
-本实测版只读取现有宫殿。请在桌面端的 Codex 界面验证。[ChatGPT 官方 MCP 配置步骤](https://learn.chatgpt.com/docs/extend/mcp#configure-in-the-chatgpt-desktop-app)。
+1. 在仓库中用 Node.js 22 或更新版本运行 `pnpm install`、`pnpm build`，再运行 `node lib/mcp.js --install`。
+2. 如果 Harness 自定义了 `config.dataDir`，用 `DSH_PALACE_DATA_DIR="/数据目录的绝对路径" node lib/mcp.js --install`。安装会整段替换 `dsh-palace` 的配置，有旧文件时会先写 `config.toml.bak`。自定义目录需要在每次安装时传入。
+3. 重启桌面端，新开 Codex 对话，请它「调用 `palace_overview` 列出宫殿里的格子」。也可以请它把想法记到指定格子，写入后可在 Harness 里查看。
+
+需要手动配置时，打开 **设置 → 插件 → MCP → 添加 → 添加 MCP 服务器**。名称填 `dsh-palace`，类型选 **STDIO**，启动命令填 `command -v node` 输出的绝对路径，参数填一项 `<仓库绝对路径>/lib/mcp.js`。自定义数据目录时加环境变量 `DSH_PALACE_DATA_DIR`，保存后重启。 [ChatGPT 官方 MCP 配置步骤](https://learn.chatgpt.com/docs/extend/mcp#configure-in-the-chatgpt-desktop-app)
 
 ### 打开宫殿
 

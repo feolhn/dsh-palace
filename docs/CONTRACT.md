@@ -245,7 +245,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 ## 6. AI 工具
 
-工具定义和处理函数共用 `src/core/tools.ts`。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。将来 MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列的是 Harness 注册的工具。
+工具定义和处理函数共用 `src/core/tools.ts`。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列的是 Harness 注册的工具。
 
 | 工具 | 作用 |
 |---|---|
@@ -262,9 +262,13 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_link` | 在两格之间连一条联想：`why` 一句话 + 两端各至少一条证据（卡片 / 灵感 id） |
 | `palace_unlink` | 剪断两格之间的电弧 |
 
-### 6.1 本地 MCP 实测版
+### 6.1 本地 MCP
 
-`node lib/mcp.js` 通过 stdio 暴露唯一的只读工具 `palace_overview`。默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。启动时打不开已有的 `palace.json` 会报错退出。
+`node lib/mcp.js` 通过 stdio 暴露 `palace_overview`、`palace_read`、`palace_add`、`palace_add_card`、`palace_wiki_read` 和 `palace_context`。后者接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片必须传 `item_id`，添加视频只保存链接，需给出 `title`。
+
+默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。打不开已有的 `palace.json` 会报错退出。写入通过 Core 的写前核对，发现冲突时提示「数据刚被别处改过，请重试」。
+
+`node lib/mcp.js --install` 会整段替换 Codex `config.toml` 中的 `dsh-palace` 条目及其环境变量，已有文件备份为 `config.toml.bak`。
 
 ## 7. 宫殿里的 AI 对话
 

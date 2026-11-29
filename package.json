@@ -61,6 +61,7 @@
     "pdfjs-dist": "6.3.289"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "^24.0.0",
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.7",
@@ -69,6 +70,9 @@
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-tools": { "optional": true }
   },
   "repository": {
     "type": "git",

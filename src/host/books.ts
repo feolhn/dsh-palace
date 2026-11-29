@@ -2,7 +2,7 @@
  * 需要先读原文的操作：添加书（读 PDF 书签 / B 站分 P）、保存卡片原图。
  * 都要等待（读文件、联网），所以在 core 的 mutate 之外先做完。
  */
-import { closeSync, copyFileSync, existsSync, openSync, readdirSync, readSync, statSync } from 'node:fs'
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, extname, isAbsolute, join } from 'node:path'
 import * as core from '../core/ops.ts'
@@ -19,7 +19,7 @@ export function expandHome(path: string): string {
  * 添加一本书：先读原文（PDF 页数和书签、B 站分 P），再一次性建格子。
  * 读原文要等待，所以放在 mutate 之外。取消（signal）后不写入任何数据（CONTRACT §4.1）。
  */
-export async function addBook(store: PalaceStore, args: { file?: unknown; url?: unknown; title?: unknown; subtitle?: unknown; parentId?: unknown; targetDate?: unknown }, signal?: AbortSignal) {
+export async function addBook(store: PalaceStore, args: { file?: unknown; url?: unknown; title?: unknown; subtitle?: unknown; parentId?: unknown; targetDate?: unknown }, signal?: AbortSignal, { readVideo = true } = {}) {
   const cancelled = () => { if (signal?.aborted) throw new ShelfError('已取消') }
   let source: SourceRef
   let title: string
@@ -27,10 +27,10 @@ export async function addBook(store: PalaceStore, args: { file?: unknown; url?: 
   let outlineSource: 'bookmarks' | 'video' | undefined
   if (typeof args.url === 'string' && args.url.trim() !== '') {
     const url = args.url.trim()
-    if (!isBilibili(url)) {
+    if (!readVideo || !isBilibili(url)) {
       // 其他平台没有接口可读：只记下作品链接，标题由 AI 认出作品后填，分集由 AI 查好再写目录（#123）
       if (!/^https?:\/\/\S+$/.test(url)) throw new ShelfError('视频链接要以 http:// 或 https:// 开头')
-      if (typeof args.title !== 'string' || args.title.trim() === '') throw new ShelfError('不是 B 站链接时要填作品名')
+      if (typeof args.title !== 'string' || args.title.trim() === '') throw new ShelfError(readVideo ? '不是 B 站链接时要填作品名' : '视频链接要填作品名')
       cancelled()
       return core.addCell(store, { kind: 'book', title: args.title.trim(), subtitle: args.subtitle, source: { type: 'video', url }, parentId: args.parentId, targetDate: args.targetDate })
     }
@@ -105,6 +105,7 @@ export function saveImage(store: PalaceStore, ref: unknown): string | undefined 
   const ext = IMAGE_EXTS.has(extname(source).toLowerCase()) ? extname(source).toLowerCase() : '.png'
   const name = `${newId('img')}${ext}`
   store.assertWritable()
+  mkdirSync(store.imagesDir, { recursive: true })
   copyFileSync(source, join(store.imagesDir, name))
   return name
 }
