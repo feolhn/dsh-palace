@@ -79,16 +79,18 @@
 
 **你需要**：ChatGPT 桌面端（Mac 或 Windows），以及 [Node.js](https://nodejs.org/) 22 或更新的版本。
 
-1. 下载这个项目，在项目文件夹里依次运行：
+1. 打开终端，运行这一行：
 
    ```sh
-   pnpm install
-   pnpm build
-   node lib/mcp.js --install
+   npm install -g dsh-palace && dsh-palace-mcp --install
    ```
 
 2. 完全退出 ChatGPT，再重新打开。
 3. 进入 Codex，说「打开我的宫殿」，点它给出的链接，宫殿就在浏览器里打开了。
+
+首次使用会创建默认宫殿；已有的宫殿直接使用。若 Harness 自定义了数据目录，把安装命令中 `&&` 后的部分改为 `DSH_PALACE_DATA_DIR="/数据目录的绝对路径" dsh-palace-mcp --install`。每次安装都要传入该路径。全局安装的位置会在清理 npx 缓存后保留。
+
+想手动配置时，全局安装后打开 **设置 → 插件 → MCP → 添加 → 添加 MCP 服务器**。名称填 `dsh-palace`，类型选 **STDIO**，启动命令填 Node 的绝对路径（macOS 用 `command -v node`，Windows 用 `where.exe node`）。参数只填一项，在 `npm root -g` 的输出后拼上 `/dsh-palace/lib/mcp.js`。若有自定义数据目录，加入环境变量 `DSH_PALACE_DATA_DIR`。保存后重启。 [ChatGPT 官方 MCP 配置步骤](https://learn.chatgpt.com/docs/extend/mcp#configure-in-the-chatgpt-desktop-app)
 
 用起来是这样的：
 
