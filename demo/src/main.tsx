@@ -36,7 +36,8 @@ function startView(size: { w: number; h: number }): { col: number; row: number; 
   const B = 268, perU = B / Math.SQRT2, perV = B / Math.sqrt(6)
   const wide = size.w > 760
   const scale = wide ? Math.min(0.7, Math.max(0.35, Math.min((size.w - 40) / (12 * perU), (size.h - 40) / (17.5 * perV)))) : 0.35
-  const u = wide ? 3 : 5.2, v = wide ? -0.75 : 3.5
+  // 窄屏：箭头尖（那本书的右角，u = 5）放在离左边 28% 宽的地方，右边留够写字的位置（320px 宽也放得下）
+  const u = wide ? 3 : 5 + 0.22 * size.w / (perU * scale), v = wide ? -0.75 : 3.5
   return { col: (u + v) / 2, row: (v - u) / 2, scale }
 }
 
@@ -163,7 +164,8 @@ function Pointer({ pixel }: { pixel: boolean }) {
             <path className="dm-arrow-line" d="M58 22c-12-9-27-11-42-7 M24 7 14 15.5l11 7" />
           </svg>
         )}
-      <span>点击试试吧！</span>
+      {/* 像素皮肤：中英两行，像素字（中文是截了这 6 个字的 Fusion Pixel，英文是皮肤字体），黄字黑边 */}
+      {pixel ? <span className="dm-say"><b>点击试试吧！</b><i>Click me!</i></span> : <span className="dm-say">点击试试吧！</span>}
     </div>
   )
 }
@@ -193,7 +195,8 @@ function Bgm({ theme }: { theme: string }) {
     const src = BGM[theme]
     if (!on || src === undefined) { audio.pause(); return }
     if (!audio.src.endsWith(src)) audio.src = src
-    audio.play().catch(() => setOn(false))
+    // 换皮肤时上一首的 play() 会被打断（AbortError），那不是播放失败，不关音乐
+    audio.play().catch((e: Error) => { if (e.name !== 'AbortError') setOn(false) })
   }, [on, theme])
   return (
     <button type="button" className="mp-view-toggle mp-icon-only dm-bgm" aria-pressed={on} aria-label={on ? '暂停音乐' : '播放音乐'} title={on ? '暂停音乐' : '播放音乐'}
