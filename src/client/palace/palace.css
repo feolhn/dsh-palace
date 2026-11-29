@@ -286,7 +286,10 @@
 .mp-hard .mp-wordmark { letter-spacing: 0; }
 .mp-hard .mp-cell:hover { background: #00000005; }
 .mp-hard .mp-cell.mp-lifted { background: var(--mp-panel); box-shadow: 4px 4px 0 color-mix(in srgb, var(--mp-shadow) 20%, transparent); }
-.mp-hard :is(.mp-group-frame, .mp-iso-folder) { background: var(--mp-group); border: 1px dashed var(--mp-edge); }
+/* 虚线框用渐变画，不用 dashed 边框：iOS Safari 在轴测（斜切 + 缩小）下会把 dashed 边框画歪，地面上多出几根斜线和竖线 */
+.mp-hard :is(.mp-group-frame, .mp-iso-folder) { --mp-dash-x: repeating-linear-gradient(90deg, var(--mp-edge) 0 3px, transparent 3px 6px); --mp-dash-y: repeating-linear-gradient(180deg, var(--mp-edge) 0 3px, transparent 3px 6px);
+  border: 0; background: var(--mp-dash-x) top / 100% 1px no-repeat, var(--mp-dash-x) bottom / 100% 1px no-repeat,
+    var(--mp-dash-y) left / 1px 100% no-repeat, var(--mp-dash-y) right / 1px 100% no-repeat, var(--mp-group); }
 .mp-hard :is(.mp-drop, .mp-orb-target) { border: 2px dashed var(--mp-edge); background: #00000008; }
 /* 按钮：细边 + 2px 实心投影 */
 .mp-hard :is(.mp-round, .mp-zoom, .mp-view-toggle, .mp-room-ai) { background: var(--mp-fill) !important; box-shadow: 2px 2px 0 var(--mp-shadow) !important; }

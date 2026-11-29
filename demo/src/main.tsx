@@ -11,7 +11,7 @@ import readerCss from '../../src/client/readers/reader.css?raw'
 import fontsCss from '../../vendor/fonts/fonts.css?raw'
 import { setDemoChat } from '../../src/client/chat/host.tsx'
 import { Palace } from '../../src/client/palace/Palace.tsx'
-import { themeRoot, useThemeId } from '../../src/client/palace/theme.ts'
+import { setTheme, themeRoot, useThemeId } from '../../src/client/palace/theme.ts'
 import type { ChatLine, Snapshot } from '../snapshot.ts'
 import { installFakeApi, loadDemo } from './fakeApi.ts'
 
@@ -24,6 +24,30 @@ document.head.appendChild(style)
 
 // 第一次来默认轴测视图：电弧只在轴测里画，一眼能看见格子连在一起
 if (localStorage.getItem('dsh-palace:view') === null) localStorage.setItem('dsh-palace:view', 'iso')
+// 第一次来默认像素皮肤（访客换过就按访客的）
+if (localStorage.getItem('dsh-palace:theme') === null) setTheme('pixel')
+
+/**
+ * 第一次进来的镜头（轴测）。下面的 u、v 是屏幕方向的格子坐标：u = col − row 往右，v = col + row 往下。
+ * 宽屏：整座宫殿（u −3…9，v −9.5…8，最上面是「臣服实验」，右边是箭头和字）尽量都露出来，1255×795 时约 39%；
+ * 窄屏：从「臣服实验」（顶上 v ≈ −10）到箭头（尖在 u = 5、v ≈ 5，字写在箭头下面，约 150px 宽）都露出来，
+ * 393px 宽约 23%，最小 20%。坐标对应 demo/data/palace.json 里的位置，挪了格子这里要跟着改。
+ */
+function startView(size: { w: number; h: number }): { col: number; row: number; scale: number } {
+  const B = 268, perU = B / Math.SQRT2, perV = B / Math.sqrt(6)
+  if (size.w > 760) {
+    const scale = Math.min(0.7, Math.max(0.35, Math.min((size.w - 40) / (12 * perU), (size.h - 40) / (17.5 * perV))))
+    return { col: (3 - 0.75) / 2, row: (-0.75 - 3) / 2, scale }
+  }
+  const scale = Math.max(0.2, Math.min(0.35, (size.w - 174) / (5 * perU), (size.h - 200) / (15.5 * perV)))
+  // 横向：引导文字的右边离屏幕右边 8px（字约 150px 宽，写在箭头下面，箭头尖在 u = 5）
+  // 纵向：「臣服实验」的图标顶（v ≈ −10）放在标题下面 y = 80，箭头和字就落在底栏上方
+  const u = 5 - (size.w / 2 - 166) / (perU * scale), v = -10 - (80 - size.h / 2) / (perV * scale)
+  return { col: (u + v) / 2, row: (v - u) / 2, scale }
+}
+
+/** 箭头指着的格子：「Personal Narrative」第 1 卷（第一本英文书） */
+const POINT_AT = 'c_660bd56cbe'
 
 /** 打开安装面板：对话里的「安装」、底栏「ⓘ」都发这个事件（不在同一棵组件树里，fakeApi.ts 里也用这个名字） */
 const ASK_INSTALL = 'dm-ask-install'
@@ -85,9 +109,10 @@ async function openAbout(): Promise<void> {
 }
 
 function Demo() {
-  const skin = themeRoot(useThemeId())
+  const themeId = useThemeId()
+  const skin = themeRoot(themeId)
   const [howto, setHowto] = useState<{ lead?: string }>()
-  // 轻引导：一句话，点开第一个格子后就收起
+  // 轻引导：箭头指着一本书，点开任意格子后就收起
   const [hint, setHint] = useState(true)
   useEffect(() => {
     const ask = () => setHowto({})
@@ -101,11 +126,105 @@ function Demo() {
 
   return (
     <div className={`dm-root ${skin.className}`} style={skin.style}>
-      <div className="dm-stage" data-mp-host><Palace /></div>
-      {hint && <div className="dm-hint">点开任意格子看看</div>}
+      <div className="dm-stage" data-mp-host><Palace start={startView} footer={<Bgm theme={themeId} />} /></div>
+      {hint && <Pointer pixel={themeId === 'pixel'} />}
       <button type="button" className="dm-install" aria-expanded={howto !== undefined} onClick={() => setHowto(h => h === undefined ? {} : undefined)}>安装</button>
       {howto !== undefined && <HowTo lead={howto.lead} onClose={() => setHowto(undefined)} />}
     </div>
+  )
+}
+
+/**
+ * 像素箭头 +「点击试试吧！」：跟着那一格走（拖动、缩放都跟着）。每帧读一次格子在屏幕上的位置，
+ * 格子是斜切后的菱形，外接矩形的右边中点就是菱形的右角，箭头尖贴在那里。
+ */
+function Pointer({ pixel }: { pixel: boolean }) {
+  const el = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      const cell = document.querySelector(`.mp-cell[data-cell-id="${POINT_AT}"]`)
+      const box = el.current
+      if (box !== null) {
+        if (cell === null) box.style.visibility = 'hidden'
+        else {
+          const r = cell.getBoundingClientRect()
+          box.style.visibility = 'visible'
+          box.style.transform = `translate(${Math.round(r.right + 6)}px, ${Math.round(r.top + r.height / 2)}px)`
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <div ref={el} className="dm-pointer" aria-hidden="true">
+      {pixel
+        ? <svg className="dm-arrow" viewBox="0 0 15 9" shapeRendering="crispEdges">{ARROW}</svg>
+        // 水彩：一笔带弯的箭头，描边借宫殿里的水彩滤镜（#mp-watercolor-ring，Palace.tsx 里定义），边缘有点晕开
+        : (
+          <svg className="dm-arrow dm-arrow-soft" viewBox="0 0 60 36" aria-hidden="true">
+            <path className="dm-arrow-wash" d="M58 22c-12-9-27-11-42-7" />
+            <path className="dm-arrow-line" d="M58 22c-12-9-27-11-42-7 M24 7 14 15.5l11 7" />
+          </svg>
+        )}
+      {/* 像素皮肤用像素字（截了这 6 个字的 Fusion Pixel），灰白字黑边 */}
+      <span className="dm-say">{pixel ? <b>点击试试吧！</b> : '点击试试吧！'}</span>
+    </div>
+  )
+}
+
+/** 向左的像素箭头：# 描边，o 填色 */
+const ARROW = [
+  '....##.........',
+  '...#o#.........',
+  '..#oo#########.',
+  '.#oooooooooooo#',
+  '#ooooooooooooo#',
+  '.#oooooooooooo#',
+  '..#oo#########.',
+  '...#o#.........',
+  '....##.........',
+].flatMap((line, y) => [...line].map((ch, x) => ch === '.' ? null
+  : <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" className={ch === '#' ? 'dm-arrow-edge' : 'dm-arrow-fill'} />))
+
+/** 背景音乐：像素和水彩各一首，跟着皮肤换；访客第一次点页面时开始放，喇叭按钮可以关。放在底栏最右边 */
+const BGM: Record<string, string> = { pixel: 'assets/demo/bgm/pixel.mp3', watercolor: 'assets/demo/bgm/watercolor.mp3' }
+const audio = new Audio()
+audio.loop = true
+
+function Bgm({ theme }: { theme: string }) {
+  const [on, setOn] = useState(false)
+  // 访客第一次在页面上点一下或按一下键，就开始放（浏览器不许没点过就出声）。
+  // 在这次点击里直接 play()，iOS 才认；点的是喇叭按钮本身就交给按钮自己处理
+  useEffect(() => {
+    const first = (e: Event) => {
+      off()
+      if ((e.target as Element | null)?.closest?.('.dm-bgm')) return
+      const src = BGM[theme]
+      if (src === undefined) return
+      audio.src = src
+      audio.play().then(() => setOn(true), () => {})
+    }
+    const off = () => { removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true) }
+    addEventListener('pointerup', first, true)
+    addEventListener('keydown', first, true)
+    return off
+  }, []) // 只等第一次；之后换皮肤由下面的 effect 换歌
+  useEffect(() => {
+    const src = BGM[theme]
+    if (!on || src === undefined) { audio.pause(); return }
+    if (!audio.src.endsWith(src)) audio.src = src
+    // 换皮肤时上一首的 play() 会被打断（AbortError），那不是播放失败，不关音乐
+    audio.play().catch((e: Error) => { if (e.name !== 'AbortError') setOn(false) })
+  }, [on, theme])
+  return (
+    <button type="button" className="mp-view-toggle mp-icon-only dm-bgm" aria-pressed={on} aria-label={on ? '暂停音乐' : '播放音乐'} title={on ? '暂停音乐' : '播放音乐'}
+      onClick={() => setOn(o => !o)}>
+      {/* 喇叭；放着的时候带声波，停着的时候是一个叉 */}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" />{on ? <path d="M16 9.5a3.5 3.5 0 0 1 0 5 M18.5 7a7 7 0 0 1 0 10" /> : <path d="m16.5 9.5 5 5 m0-5-5 5" />}</svg>
+    </button>
   )
 }
 

@@ -4,9 +4,24 @@ body { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system
 .dm-root { position: relative; height: 100%; overflow: hidden; color: var(--mp-ink, #294c60); }
 .dm-stage { position: absolute; inset: 0; }
 
-/* 轻引导：一句话，画面上方居中，不挡操作；点开第一个格子后收起 */
-.dm-hint { position: absolute; z-index: 15; left: 50%; top: 64px; transform: translateX(-50%); white-space: nowrap; padding: 8px 18px; font-size: 14px;
-  background: var(--mp-panel, #e0e9e8e6); border: 1px solid var(--mp-edge, #fffffbbf); pointer-events: none; animation: dm-in .6s ease .4s both; }
+/* 轻引导：像素箭头指着一本书，旁边一句「点击试试吧！」；不挡操作，点开第一个格子后收起。位置由 main.tsx 每帧跟着格子算 */
+.dm-pointer { position: absolute; z-index: 7; left: 0; top: 0; display: flex; align-items: center; gap: 10px; margin-top: -18px; pointer-events: none; visibility: hidden; white-space: nowrap; }
+.dm-arrow { width: 60px; height: 36px; animation: dm-nudge 1.2s steps(1) infinite; }
+.dm-arrow-edge { fill: var(--mp-ink, #294c60); }
+.dm-arrow-fill { fill: #f8f8f8; }
+/* 中文像素字：只截了「点击试试吧！」6 个字（demo/fonts/，OFL） */
+@font-face { font-family: "Demo Pixel Guide"; src: url("assets/demo/fonts/fusion-pixel-guide.woff2") format("woff2"); font-display: block; }
+.mp-hard .dm-say { color: #f8f8f8; image-rendering: pixelated;
+  /* 黑描边：皮肤会把 text-shadow 清掉，用四个方向的实心投影拼出方角描边 */
+  filter: drop-shadow(2px 0 0 #252329) drop-shadow(-2px 0 0 #252329) drop-shadow(0 2px 0 #252329) drop-shadow(0 -2px 0 #252329); }
+.mp-hard .dm-say b { font: 400 24px/1 "Demo Pixel Guide", monospace; letter-spacing: 1px; }
+/* 水彩版：淡黄的一抹底色 + 墨蓝的线，字用衬线体 */
+.dm-arrow-soft { animation-timing-function: ease-in-out; overflow: visible; }
+.dm-arrow-soft path { fill: none; stroke-linecap: round; stroke-linejoin: round; filter: url(#mp-watercolor-ring); }
+.dm-arrow-wash { stroke: #fffbe6d9; stroke-width: 11; }
+.dm-arrow-line { stroke: var(--mp-ink, #294c60); stroke-width: 2.6; }
+.dm-root:not(.mp-hard) .dm-say { font-family: var(--mp-serif, serif); font-size: 21px; color: var(--mp-ink, #294c60); font-style: italic; }
+@keyframes dm-nudge { 50% { translate: -4px 0; } }
 
 .dm-install { position: absolute; z-index: 20; right: 24px; top: 12px; padding: 6px 14px; font: inherit; font-size: 13px; color: inherit; background: var(--mp-panel, #e0e9e8cc); border: 1px solid currentColor; cursor: pointer; }
 .dm-howto { box-sizing: border-box; max-height: calc(100% - 140px); overflow-y: auto; position: absolute; z-index: 40; right: 24px; top: 50px; width: min(360px, calc(100vw - 48px)); padding: 18px 20px; font-size: 14px; line-height: 1.7;
@@ -44,19 +59,20 @@ body { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system
 .dm-system { align-self: center; margin: 0; font-size: 12px; line-height: 1.7; text-align: center; opacity: .75; }
 
 @keyframes dm-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .dm-hint, .dm-howto { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dm-arrow, .dm-howto { animation: none; } }
 
 /* 窄窗口（手机）：
    - 「安装」和标题在同一行（标题靠左、按钮靠右），引导和安装面板放在这一行下面；
    - 底栏固定两行：缩放在上一行靠右，其他按钮在下一行。插件底栏默认按宽度自动折行，切视角时 AI 按钮时有时无，缩放就会跳行。
      用一个占满整行、高度为 0 的伪元素强制换行（只改演示站，插件在桌面窄侧栏里保持原样） */
 @media (max-width: 760px) {
+  /* 镜头缩得小，字写在箭头下面，省出横向位置 */
+  .dm-pointer { flex-direction: column; align-items: flex-start; gap: 6px; margin-top: -18px; }
   .dm-root .mp-wordmark { font-size: 22px; }
   .dm-install { top: 22px; right: 20px; }
   .dm-howto { top: 66px; right: 20px; width: calc(100vw - 40px); }
-  .dm-hint { top: 76px; }
   .dm-root .mp-footer { flex-wrap: wrap; row-gap: 4px; padding-bottom: env(safe-area-inset-bottom); }
-  .dm-root .mp-footer > .mp-zoom { order: -2; }
+  .dm-root .mp-footer > :is(.mp-zoom, .dm-bgm) { order: -2; }
   .dm-root .mp-footer::before { content: ""; order: -1; flex-basis: 100%; height: 0; }
 }
 /* 手机 Safari 会把 16px 以下的输入框在聚焦时自动放大（点「＋」会碰到） */
