@@ -184,13 +184,29 @@ const ARROW = [
 ].flatMap((line, y) => [...line].map((ch, x) => ch === '.' ? null
   : <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" className={ch === '#' ? 'dm-arrow-edge' : 'dm-arrow-fill'} />))
 
-/** 背景音乐：像素和水彩各一首，跟着皮肤换；默认不放（浏览器也不许自动放），点了才放。放在底栏最右边 */
+/** 背景音乐：像素和水彩各一首，跟着皮肤换；访客第一次点页面时开始放，喇叭按钮可以关。放在底栏最右边 */
 const BGM: Record<string, string> = { pixel: 'assets/demo/bgm/pixel.mp3', watercolor: 'assets/demo/bgm/watercolor.mp3' }
 const audio = new Audio()
 audio.loop = true
 
 function Bgm({ theme }: { theme: string }) {
   const [on, setOn] = useState(false)
+  // 访客第一次在页面上点一下或按一下键，就开始放（浏览器不许没点过就出声）。
+  // 在这次点击里直接 play()，iOS 才认；点的是喇叭按钮本身就交给按钮自己处理
+  useEffect(() => {
+    const first = (e: Event) => {
+      off()
+      if ((e.target as Element | null)?.closest?.('.dm-bgm')) return
+      const src = BGM[theme]
+      if (src === undefined) return
+      audio.src = src
+      audio.play().then(() => setOn(true), () => {})
+    }
+    const off = () => { removeEventListener('pointerup', first, true); removeEventListener('keydown', first, true) }
+    addEventListener('pointerup', first, true)
+    addEventListener('keydown', first, true)
+    return off
+  }, []) // 只等第一次；之后换皮肤由下面的 effect 换歌
   useEffect(() => {
     const src = BGM[theme]
     if (!on || src === undefined) { audio.pause(); return }

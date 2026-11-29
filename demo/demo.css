@@ -8,7 +8,7 @@ body { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system
 .dm-pointer { position: absolute; z-index: 7; left: 0; top: 0; display: flex; align-items: center; gap: 10px; margin-top: -18px; pointer-events: none; visibility: hidden; white-space: nowrap; }
 .dm-arrow { width: 60px; height: 36px; animation: dm-nudge 1.2s steps(1) infinite; }
 .dm-arrow-edge { fill: var(--mp-ink, #294c60); }
-.dm-arrow-fill { fill: #f6cf3f; }
+.dm-arrow-fill { fill: #f8f8f8; }
 /* 中文像素字：只截了「点击试试吧！」6 个字（demo/fonts/，OFL） */
 @font-face { font-family: "Demo Pixel Guide"; src: url("assets/demo/fonts/fusion-pixel-guide.woff2") format("woff2"); font-display: block; }
 .mp-hard .dm-say { color: #f8f8f8; image-rendering: pixelated;
