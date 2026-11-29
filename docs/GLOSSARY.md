@@ -7,6 +7,7 @@
 | 中文 | English | 代码里 | 含义 |
 |---|---|---|---|
 | 宫殿 | Palace | `Palace`、`.mp-*` | 整张画布，所有格子所在的首页 |
+| 浏览器宫殿 | Browser palace | `palace_open`、`src/client/localhost.tsx` | Codex 通过本机地址打开的宫殿画布，与 Harness 共用数据 |
 | 格子 | Cell | `Cell` | 宫殿里的一格。类型：书（有原文：PDF、EPUB、视频课）、笔记（没有原文）、分组 |
 | 分组 | Group | `kind: 'group'` | 把一格拖到另一格上合成的格子，只能放在宫殿最外层 |
 | 平面视图 | Flat view | — | 宫殿默认的俯视画布 |

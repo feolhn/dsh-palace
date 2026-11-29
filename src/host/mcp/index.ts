@@ -5,6 +5,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { PalaceStore } from '../../core/store.ts'
 import { createServer } from './server.ts'
 import { installMcp } from './install.ts'
+import { startWeb } from './web.ts'
 
 async function run() {
   const dir = process.env.DSH_PALACE_DATA_DIR ?? join(homedir(), 'Documents', 'dsh-palace-data')
@@ -16,7 +17,11 @@ async function run() {
     console.error('Memory Palace 已写入 Codex 配置，请重启桌面端。')
     return
   }
-  await createServer(store).connect(new StdioServerTransport())
+  const web = await startWeb(store)
+  const server = createServer(store, web.url)
+  server.onclose = web.close
+  process.stdin.once('end', () => void server.close())
+  await server.connect(new StdioServerTransport()).catch(error => { web.close(); throw error })
 }
 
 run().catch((error: Error) => {

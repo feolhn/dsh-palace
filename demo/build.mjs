@@ -51,8 +51,11 @@ await build({
   jsx: 'automatic',
   minify: true,
   plugins: [noPdf, raw, nodeStub],
-  // 插件源码（../src/client）里的 react 从演示站自己的依赖里找
-  nodePaths: [resolve(here, 'node_modules')],
+  // 演示入口和共享组件统一用这一份 React，避免同时打进根目录的依赖。
+  alias: {
+    react: resolve(here, 'node_modules/react'),
+    'react-dom': resolve(here, 'node_modules/react-dom'),
+  },
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
   logOverride: { 'empty-import-meta': 'silent' },

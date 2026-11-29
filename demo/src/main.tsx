@@ -4,23 +4,12 @@
  * 对话面板里是素材包里的聊天记录；访客可以试发一句，下面提示装插件。挪格子、换图标在内存里生效，刷新复原。
  */
 import { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import notebookCss from '../../src/client/notebook/notebook.css?raw'
-import palaceCss from '../../src/client/palace/palace.css?raw'
-import readerCss from '../../src/client/readers/reader.css?raw'
-import fontsCss from '../../vendor/fonts/fonts.css?raw'
-import { setDemoChat } from '../../src/client/chat/host.tsx'
-import { Palace } from '../../src/client/palace/Palace.tsx'
+import { mountStandalone, PalaceStage } from '../../src/client/standalone.tsx'
 import { setTheme, themeRoot, useThemeId } from '../../src/client/palace/theme.ts'
 import type { ChatLine, Snapshot } from '../snapshot.ts'
 import { installFakeApi, loadDemo } from './fakeApi.ts'
 
-// 皮肤图片和字体指向静态文件（构建时复制到 assets/）
-;(globalThis as { __PALACE_STATIC_ASSETS__?: string }).__PALACE_STATIC_ASSETS__ = 'assets/'
 installFakeApi()
-const style = document.createElement('style')
-style.textContent = [fontsCss.replace(/url\(fonts\//g, 'url(assets/fonts/'), notebookCss, palaceCss, readerCss].join('\n')
-document.head.appendChild(style)
 
 // 第一次来默认轴测视图：电弧只在轴测里画，一眼能看见格子连在一起
 if (localStorage.getItem('dsh-palace:view') === null) localStorage.setItem('dsh-palace:view', 'iso')
@@ -126,7 +115,7 @@ function Demo() {
 
   return (
     <div className={`dm-root ${skin.className}`} style={skin.style}>
-      <div className="dm-stage" data-mp-host><Palace start={startView} footer={<Bgm theme={themeId} />} /></div>
+      <PalaceStage className="dm-stage" sampleTitlePages start={startView} footer={<Bgm theme={themeId} />} />
       {hint && <Pointer pixel={themeId === 'pixel'} />}
       <button type="button" className="dm-install" aria-expanded={howto !== undefined} onClick={() => setHowto(h => h === undefined ? {} : undefined)}>安装</button>
       {howto !== undefined && <HowTo lead={howto.lead} onClose={() => setHowto(undefined)} />}
@@ -270,6 +259,5 @@ function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
 
 
 void loadDemo().then((d: Snapshot) => {
-  setDemoChat(scope => <DemoChat key={scope} scope={scope} lines={d.chats[scope]} />)
-  createRoot(document.getElementById('app')!).render(<Demo />)
+  mountStandalone(<Demo />, ({ scope }) => <DemoChat key={scope} scope={scope} lines={d.chats[scope]} />, { staticAssets: 'assets/' })
 })

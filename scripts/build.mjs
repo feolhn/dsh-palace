@@ -48,6 +48,21 @@ await build({
   banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
 })
 
+// ---- 浏览器宫殿 ----
+await build({
+  entryPoints: [resolve(root, 'src/client/localhost.tsx')],
+  outfile: resolve(root, 'lib/palace-web.js'),
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2022',
+  jsx: 'automatic',
+  minify: true,
+  plugins: [rawPlugin],
+  define: { 'process.env.NODE_ENV': '"production"' },
+  logOverride: { 'empty-import-meta': 'silent' },
+})
+
 // ---- Client ----
 const client = await build({
   entryPoints: [resolve(root, 'src/client/index.tsx')],
@@ -80,4 +95,4 @@ await writeFile(resolve(root, 'client/client.js'), wrapped).catch(async (error) 
   await mkdir(resolve(root, 'client'), { recursive: true })
   await writeFile(resolve(root, 'client/client.js'), wrapped)
 })
-console.log(`built lib/index.js + lib/mcp.js + client/client.js (${(wrapped.length / 1024).toFixed(0)} KB)`)
+console.log(`built lib/index.js + lib/mcp.js + lib/palace-web.js + client/client.js (${(wrapped.length / 1024).toFixed(0)} KB)`)
