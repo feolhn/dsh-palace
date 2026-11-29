@@ -203,6 +203,15 @@
 .mp-chat [data-conversation-content] { --dsh-chat-content-width: 100%; --dsh-composer-card-max-width: 100%; --dsh-composer-side-clearance: 0px; }
 .mp-chat [data-composer-seat] { background: linear-gradient(180deg, transparent 0, var(--mp-panel, #dce7e3) 36px) !important; } /* 输入框上方的渐隐用面板的颜色，不是 Harness 的白底 */
 .mp-chat-note { font-size: 12px; line-height: 1.8; color: var(--mp-quiet); padding: 8px 4px; }
+/* 浏览器里的宫殿：聊天在 Codex 里（src/client/localhost.tsx），版式沿用空对话的引导 */
+.mp-codex { color: var(--mp-ink); }
+.mp-root .mp-codex a { color: inherit; text-decoration: none; }
+.mp-root .mp-codex-go { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 4px; padding: 10px 12px; font-size: 12px; letter-spacing: .04em;
+  border: 1px solid var(--mp-edge, #ffffffcc); background: var(--mp-hover, #fffcf259); cursor: pointer; }
+.mp-root .mp-codex-go:hover { filter: brightness(1.05); }
+.mp-root .mp-codex .mp-chat-prompt { cursor: pointer; }
+.mp-codex-hint { margin-top: 14px !important; font-size: 9px; opacity: .55; }
+.mp-hard .mp-codex-go { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-chatting .mp-footer { right: min(436px, calc(100% - 290px)); } /* 对话面板开着时让到它左边；窄了就折行 */
 /* 阅览室旁边的对话（原型 #ai-dock）：贴在阅览室左边，位置由 Palace 算好 */
 .mp-chat.mp-chat-dock { right: auto; bottom: auto; padding: 19px 10px 10px; background: var(--mp-panel, #dce7e3d9); backdrop-filter: blur(7px); }

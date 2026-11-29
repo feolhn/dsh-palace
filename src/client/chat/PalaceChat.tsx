@@ -154,7 +154,7 @@ export function PalaceChat({ scope, itemId, heading, context, prompts, dock, sid
       </header>
       <div className="mp-chat-body">
         {unsupported
-          ? chatSlotFor({ scope, itemId, context, draft: seed?.text ?? send?.text }) ?? <p className="mp-chat-note">当前版本的 Harness 不支持在这里聊天。可以在对话标题栏点书本按钮，从右侧栏使用宫殿。</p>
+          ? chatSlotFor({ scope, itemId, context, prompts, draft: seed?.text ?? send?.text }) ?? <p className="mp-chat-note">当前版本的 Harness 不支持在这里聊天。可以在对话标题栏点书本按钮，从右侧栏使用宫殿。</p>
           : error
             ? <p className="mp-chat-note">对话没打开：{error}</p>
             : reference === undefined
