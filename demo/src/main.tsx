@@ -164,8 +164,8 @@ function Pointer({ pixel }: { pixel: boolean }) {
             <path className="dm-arrow-line" d="M58 22c-12-9-27-11-42-7 M24 7 14 15.5l11 7" />
           </svg>
         )}
-      {/* 像素皮肤：中英两行，像素字（中文是截了这 6 个字的 Fusion Pixel，英文是皮肤字体），黄字黑边 */}
-      {pixel ? <span className="dm-say"><b>点击试试吧！</b><i>Click me!</i></span> : <span className="dm-say">点击试试吧！</span>}
+      {/* 像素皮肤用像素字（截了这 6 个字的 Fusion Pixel），灰白字黑边 */}
+      <span className="dm-say">{pixel ? <b>点击试试吧！</b> : '点击试试吧！'}</span>
     </div>
   )
 }
