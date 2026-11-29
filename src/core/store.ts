@@ -29,8 +29,11 @@ export function assertCellId(id: unknown): asserts id is string {
   if (typeof id !== 'string' || !CELL_ID.test(id)) throw new ShelfError('格子 id 无效')
 }
 
-function parsePalace(raw: string): Palace {
-  const data = JSON.parse(raw) as Partial<Palace>
+function schemaOf(data: { schema?: number } | null | undefined): number {
+  return typeof data?.schema === 'number' && data.schema > SCHEMA ? data.schema : SCHEMA
+}
+
+function parsePalace(data: Partial<Palace>): Palace {
   if (data === null || typeof data !== 'object' || !Array.isArray(data.cells)) throw new Error('缺少 cells 数组')
   for (const c of data.cells) {
     if (typeof c?.id !== 'string' || !KINDS.has(c.kind) || !Number.isSafeInteger(c.col) || !Number.isSafeInteger(c.row) || typeof c.title !== 'string') {
@@ -38,11 +41,10 @@ function parsePalace(raw: string): Palace {
     }
     if (c.parentId === undefined) c.parentId = null
   }
-  return { ...data, schema: SCHEMA, cells: data.cells }
+  return { ...data, schema: schemaOf(data), cells: data.cells }
 }
 
-function parseItem(raw: string, id: string): Item {
-  const data = JSON.parse(raw) as Partial<Item>
+function parseItem(data: Partial<Item>, id: string): Item {
   if (data === null || typeof data !== 'object') throw new Error('不是 JSON 对象')
   // 缺省可以补成空数组；但写了却不是数组，说明文件被改坏了，不能当成空内容写回去
   for (const key of ['chapters', 'cards', 'inspirations'] as const) {
@@ -56,7 +58,7 @@ function parseItem(raw: string, id: string): Item {
   for (const i of data.inspirations ?? []) if (typeof i?.id !== 'string') throw new Error('灵感格式有误')
   if (data.source !== undefined && data.source !== null && typeof data.source !== 'object') throw new Error('source 格式有误')
   return {
-    ...emptyItem(id), ...data, schema: SCHEMA, id,
+    ...emptyItem(id), ...data, schema: schemaOf(data), id,
     chapters: data.chapters ?? [], cards: data.cards ?? [], inspirations: data.inspirations ?? [],
   }
 }
@@ -79,6 +81,8 @@ interface Cached<T> {
   stamp: string
   /** 磁盘上的文件解析失败：值是上一次的好版本，不能写入。 */
   broken: boolean
+  /** 即使内容不兼容、高版本的 schema 也要保留，以便拒绝写入。 */
+  schema?: number
 }
 
 /** 一次修改里能用的东西。都是副本，fn 抛错就什么都不写。 */
@@ -123,11 +127,14 @@ export class PalaceStore {
     }
     const mtime = stamp(this.palaceFile)
     if (mtime === this.palace.stamp) return this.palace
+    let schema = this.palace.schema
     try {
-      this.palace = { value: parsePalace(readFileSync(this.palaceFile, 'utf8')), stamp: mtime, broken: false }
+      const data = JSON.parse(readFileSync(this.palaceFile, 'utf8')) as Partial<Palace>
+      schema = schemaOf(data)
+      this.palace = { value: parsePalace(data), stamp: mtime, broken: false, schema }
     } catch (error) {
       console.warn('[dsh-palace] palace.json 解析失败，继续使用内存中的数据', error)
-      this.palace = { ...this.palace, stamp: mtime, broken: true }
+      this.palace = { ...this.palace, stamp: mtime, broken: true, schema }
     }
     this.rev += 1
     return this.palace
@@ -145,11 +152,14 @@ export class PalaceStore {
     const mtime = stamp(file)
     if (cached !== undefined && cached.stamp === mtime) return cached
     let next: Cached<Item>
+    let schema = cached?.schema
     try {
-      next = { value: parseItem(readFileSync(file, 'utf8'), id), stamp: mtime, broken: false }
+      const data = JSON.parse(readFileSync(file, 'utf8')) as Partial<Item>
+      schema = schemaOf(data)
+      next = { value: parseItem(data, id), stamp: mtime, broken: false, schema }
     } catch (error) {
       console.warn(`[dsh-palace] items/${id}.json 解析失败`, error)
-      next = { value: cached?.value ?? emptyItem(id), stamp: mtime, broken: true }
+      next = { value: cached?.value ?? emptyItem(id), stamp: mtime, broken: true, schema }
     }
     if (cached !== undefined) this.rev += 1
     this.items.set(id, next)
@@ -182,6 +192,20 @@ export class PalaceStore {
 
   // ---------- 写 ----------
 
+  /** 格子、记忆和图片共用同一条只读边界。 */
+  assertWritable(): void {
+    const palace = this.refreshPalace()
+    this.assertSupportedSchema(palace, 'palace.json')
+    for (const cell of palace.value.cells) {
+      if (cell.kind === 'group' || !CELL_ID.test(cell.id)) continue
+      this.assertSupportedSchema(this.refreshItem(cell.id), `items/${cell.id}.json`)
+    }
+  }
+
+  private assertSupportedSchema(state: Cached<Palace | Item>, file: string): void {
+    if ((state.schema ?? SCHEMA) > SCHEMA) throw new ShelfError(`${file} 的数据版本较新，请升级插件`)
+  }
+
   /**
    * 执行一次修改。fn 抛错则不落盘。
    *
@@ -199,7 +223,8 @@ export class PalaceStore {
   }
 
   private commit<T>(fn: (tx: Tx) => T): T {
-    const palaceState = this.refreshPalace()
+    this.assertWritable()
+    const palaceState = this.palace
     if (palaceState.broken) throw new ShelfError('palace.json 格式有误：请先修好或删掉这个文件，再继续操作')
     const palace = structuredClone(palaceState.value)
     const touched = new Map<string, { item: Item | null; before: string; stamp: string }>()
@@ -213,17 +238,18 @@ export class PalaceStore {
           return hit.item
         }
         const state = this.refreshItem(id)
+        this.assertSupportedSchema(state, `items/${id}.json`)
         if (state.broken) throw new ShelfError(`items/${id}.json 格式有误：请先修好或删掉这个文件`)
         const item = structuredClone(state.value)
         touched.set(id, { item, before: JSON.stringify(state.value), stamp: state.stamp })
         return item
       },
       createItem: (item) => {
-        assertCellId(item.id)
+        this.assertSupportedSchema(this.refreshItem(item.id), `items/${item.id}.json`)
         touched.set(item.id, { item, before: '', stamp: '' })
       },
       deleteItem: (id) => {
-        assertCellId(id)
+        this.assertSupportedSchema(this.refreshItem(id), `items/${id}.json`)
         touched.set(id, { item: null, before: '', stamp: '' })
       },
       deleteImage: (name) => { images.push(name) },
@@ -234,7 +260,7 @@ export class PalaceStore {
     // 写之前核对：读取之后文件被外部改过，就拒绝提交，不覆盖别人的改动
     const changed = (file: string, was: string) => (existsSync(file) ? stamp(file) : '') !== was
     const palaceChanged = JSON.stringify(palace) !== JSON.stringify(palaceState.value)
-    if (palaceChanged && changed(this.palaceFile, palaceState.stamp)) throw new ShelfError('palace.json 刚被其他程序修改过，请重试')
+    if (changed(this.palaceFile, palaceState.stamp)) throw new ShelfError('palace.json 刚被其他程序修改过，请重试')
     for (const [id, t] of touched) {
       if (t.before !== '' && changed(join(this.itemsDir, `${id}.json`), t.stamp)) throw new ShelfError(`items/${id}.json 刚被其他程序修改过，请重试`)
     }
