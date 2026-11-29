@@ -220,14 +220,16 @@ function Bgm({ theme }: { theme: string }) {
 /** 安装：三个宿主并列（让人知道以后都能用），现在只有 DeepSeek Harness 能点开看步骤，和 README「安装」一节保持一致 */
 const HOSTS = [
   { id: 'dsh', name: 'DeepSeek Harness', ready: true },
+  { id: 'chatgpt', name: 'ChatGPT 桌面端（测试版）', ready: true },
   { id: 'claude', name: 'Claude', ready: false },
-  { id: 'chatgpt', name: 'ChatGPT', ready: false },
 ]
+
+const MCP_INSTALL = 'npm install -g dsh-palace && dsh-palace-mcp --install'
 
 function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
   const [open, setOpen] = useState<string>()
-  const [copied, setCopied] = useState(false)
-  const copy = () => { void navigator.clipboard?.writeText('dsh-palace').then(() => setCopied(true)) }
+  const [copied, setCopied] = useState<string>()
+  const copy = (text: string) => { void navigator.clipboard?.writeText(text).then(() => setCopied(text)) }
   return (
     <section className="dm-howto" aria-label="安装">
       {lead !== undefined && <p className="dm-lead">{lead}</p>}
@@ -242,9 +244,18 @@ function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
             <ol>
               <li>还没有 Harness 的话，先到<a href="https://www.deepseek.com/harness/" target="_blank" rel="noreferrer">官网</a>下载桌面版并安装。</li>
               <li>打开 Harness，进入插件安装界面。</li>
-              <li>输入 <code>dsh-palace</code><button type="button" className="dm-copy" onClick={copy}>{copied ? '已复制' : '复制'}</button>，点安装。</li>
+              <li>输入 <code>dsh-palace</code><button type="button" className="dm-copy" onClick={() => copy('dsh-palace')}>{copied === 'dsh-palace' ? '已复制' : '复制'}</button>，点安装。</li>
               <li>完全退出 Harness，再重新打开。</li>
               <li>左侧导航出现「Memory Palace」，就装好了。</li>
+            </ol>
+          )}
+          {h.id === 'chatgpt' && open === 'chatgpt' && (
+            <ol>
+              <li>需要 ChatGPT 桌面端，以及 <a href="https://nodejs.org/" target="_blank" rel="noreferrer">Node.js</a> 22 或更新的版本。</li>
+              <li>打开终端，运行这一行<button type="button" className="dm-copy" onClick={() => copy(MCP_INSTALL)}>{copied === MCP_INSTALL ? '已复制' : '复制'}</button>：
+                <code className="dm-cmd">{MCP_INSTALL}</code></li>
+              <li>完全退出 ChatGPT，再重新打开。</li>
+              <li>进入 Codex，说「打开我的宫殿」，点链接就能在浏览器里看到宫殿；聊天在 Codex 里。</li>
             </ol>
           )}
         </div>
