@@ -6,9 +6,9 @@
  * - 认不出的字段原样保留（读进来的对象直接修改，不重建）
  */
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { emptyItem, emptyPalace, SCHEMA, summaryOf, type CellSummary, type Item, type Palace } from '../shared/palace.ts'
+import { emptyItem, emptyPalace, SCHEMA, summaryOf, today, type CellSummary, type Item, type Palace } from '../shared/palace.ts'
 
 /** 用户可读的业务错误（路由返回 400，工具把 message 返回给 AI）。 */
 export class ShelfError extends Error {}
@@ -195,6 +195,27 @@ export class PalaceStore {
 
   // ---------- 写 ----------
 
+  snapshotBeforeWrite(): void {
+    const name = '.snapshots'
+    const root = join(this.dir, name), target = join(root, today())
+    try {
+      const state = lstatSync(root, { throwIfNoEntry: false })
+      if (state && !state.isDirectory()) throw new Error('快照路径不是普通目录')
+      if (existsSync(target)) return
+      mkdirSync(root, { recursive: true })
+      const temp = mkdtempSync(join(root, '.partial-'))
+      try {
+        for (const file of readdirSync(this.dir)) {
+          if (file !== name) cpSync(join(this.dir, file), join(temp, file), { recursive: true, verbatimSymlinks: true })
+        }
+        if (!existsSync(target)) renameSync(temp, target)
+      } finally { rmSync(temp, { recursive: true, force: true }) }
+      const days = readdirSync(root, { withFileTypes: true })
+        .filter(entry => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(entry.name)).map(entry => entry.name)
+      for (const old of days.sort().slice(0, -3)) rmSync(join(root, old), { recursive: true, force: true })
+    } catch (error) { console.warn('[dsh-palace] 每日快照失败，继续写入', error) }
+  }
+
   /** 格子、记忆和图片共用同一条只读边界。 */
   assertWritable(): void {
     const palace = this.refreshPalace()
@@ -260,16 +281,19 @@ export class PalaceStore {
     const result = fn(tx)
     if (result instanceof Promise) throw new Error('mutate 的回调必须是同步的')
 
+    const palaceChanged = JSON.stringify(palace) !== JSON.stringify(palaceState.value)
+    const writes = [...touched].filter(([, { item, before }]) => item === null || JSON.stringify(item) !== before)
+    if (palaceChanged || writes.length > 0 || images.length > 0) this.snapshotBeforeWrite()
+
     // 写之前核对：读取之后文件被外部改过，就拒绝提交，不覆盖别人的改动
     const changed = (file: string, was: string) => (existsSync(file) ? stamp(file) : '') !== was
-    const palaceChanged = JSON.stringify(palace) !== JSON.stringify(palaceState.value)
     if (changed(this.palaceFile, palaceState.stamp)) throw new ShelfError('palace.json 刚被其他程序修改过，请重试')
     for (const [id, t] of touched) {
       if (t.before !== '' && changed(join(this.itemsDir, `${id}.json`), t.stamp)) throw new ShelfError(`items/${id}.json 刚被其他程序修改过，请重试`)
     }
 
-    for (const [id, { item, before }] of touched) {
-      if (item === null || JSON.stringify(item) === before) continue
+    for (const [id, { item }] of writes) {
+      if (item === null) continue
       if (!existsSync(this.itemsDir)) mkdirSync(this.itemsDir, { recursive: true })
       const st = writeAtomic(join(this.itemsDir, `${id}.json`), item)
       this.items.set(id, { value: item, stamp: st, broken: false })

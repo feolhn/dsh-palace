@@ -142,6 +142,7 @@ export class Memory {
       writtenAt: nowIso(),
     }
     const file = this.pageFile(target)
+    this.store.snapshotBeforeWrite()
     mkdirSync(this.cellsDir, { recursive: true })
     const tmp = `${file}.${process.pid}.tmp`
     writeFileSync(tmp, renderPage(page), 'utf8')
@@ -178,6 +179,7 @@ export class Memory {
 
   private append(record: LinkRecord | CutRecord): void {
     this.store.assertWritable()
+    this.store.snapshotBeforeWrite()
     // 上一行没写完（中断或手改）时先补换行，免得新记录和坏行粘成一行一起被跳过
     const size = existsSync(this.linksFile) ? statSync(this.linksFile).size : 0
     const broken = size > 0 && readFileSync(this.linksFile, 'utf8').at(-1) !== '\n'
