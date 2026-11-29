@@ -30,7 +30,7 @@ export interface Cell {
 }
 
 export interface Palace {
-  schema: typeof SCHEMA
+  schema: number
   cells: Cell[]
 }
 
@@ -97,7 +97,7 @@ export interface Inspiration {
 }
 
 export interface Item {
-  schema: typeof SCHEMA
+  schema: number
   /** 等于格子 id。 */
   id: string
   source: SourceRef | null

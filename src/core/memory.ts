@@ -121,6 +121,7 @@ export class Memory {
 
   /** 整页覆写。target 是 'me' 或书 / 笔记格子的 id。 */
   writePage(target: string, input: { summary?: unknown; topics?: unknown; body: unknown }): Page {
+    this.store.assertWritable()
     if (target !== 'me') this.cellOf(target, false)
     if (typeof input.body !== 'string' || input.body.trim() === '') throw new ShelfError('正文不能为空')
     const body = input.body.trim()
@@ -176,6 +177,7 @@ export class Memory {
   }
 
   private append(record: LinkRecord | CutRecord): void {
+    this.store.assertWritable()
     // 上一行没写完（中断或手改）时先补换行，免得新记录和坏行粘成一行一起被跳过
     const size = existsSync(this.linksFile) ? statSync(this.linksFile).size : 0
     const broken = size > 0 && readFileSync(this.linksFile, 'utf8').at(-1) !== '\n'

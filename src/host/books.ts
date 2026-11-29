@@ -104,6 +104,7 @@ export function saveImage(store: PalaceStore, ref: unknown): string | undefined 
   if (source === undefined) return undefined
   const ext = IMAGE_EXTS.has(extname(source).toLowerCase()) ? extname(source).toLowerCase() : '.png'
   const name = `${newId('img')}${ext}`
+  store.assertWritable()
   copyFileSync(source, join(store.imagesDir, name))
   return name
 }
