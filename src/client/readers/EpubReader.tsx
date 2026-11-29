@@ -26,7 +26,7 @@ function sectionOf(item: Item, anchor: string | undefined): Section | undefined 
 /** onChat 带 quote：划词后「问问 AI」，把原文放进输入框 */
 export interface Embedded { onNotes: () => void; onChat?: (quote?: string) => void }
 
-export function EpubReader({ item, title, subtitle, onClose, embedded }: { item: Item; title: string; subtitle?: string; onClose: () => void; embedded?: Embedded }) {
+export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTitlePages }: { item: Item; title: string; sampleTitlePages?: boolean; subtitle?: string; onClose: () => void; embedded?: Embedded }) {
   // 浮层第一次渲染时容器还不在，用 state 记住挂载点，出现后再打开书
   const [stage, setStage] = useState<HTMLDivElement | null>(null)
   const handle = useRef<EpubHandle>()
@@ -78,7 +78,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded }: { item:
       if (destroyed) return
       const h = await mountEpub(el, {
         data,
-        demoTitlePage: (globalThis as { __PALACE_STATIC_ASSETS__?: string }).__PALACE_STATIC_ASSETS__ !== undefined &&
+        demoTitlePage: sampleTitlePages === true &&
           item.source?.type === 'epub' && item.source.path.endsWith('-title-page.epub'),
         initialLoc: item.position?.loc,
         highlights: item.cards.filter(k => k.type === 'excerpt' && k.loc?.startsWith('epubcfi(')).map(k => k.loc as string),

@@ -4,7 +4,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError, type Tool } from '@modelcontextprotocol/sdk/types.js'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv'
 import { Memory } from '../../core/memory.ts'
-import { createContextTool, createPalaceTools } from '../../core/tools.ts'
+import { createContextTool, createOpenTool, createPalaceTools } from '../../core/tools.ts'
 import type { PalaceStore } from '../../core/store.ts'
 import { addBook, saveImage } from '../books.ts'
 import { readPageTexts, SCANNED_THRESHOLD } from '../pdf.ts'
@@ -12,7 +12,7 @@ import { readPageTexts, SCANNED_THRESHOLD } from '../pdf.ts'
 const writes = new Set(['palace_add', 'palace_add_card'])
 const reads = new Set(['palace_overview', 'palace_read', 'palace_wiki_read'])
 
-export function createServer(store: PalaceStore): Server {
+export function createServer(store: PalaceStore, webUrl: string): Server {
   const memory = new Memory(store)
   const shared = createPalaceTools(store, memory, {
     addBook: (args, signal) => addBook(store, args, signal, { readVideo: false }),
@@ -21,7 +21,7 @@ export function createServer(store: PalaceStore): Server {
     saveImage: ref => typeof ref === 'string' && isAbsolute(ref) ? saveImage(store, ref) : undefined,
   }).filter(({ name }) => reads.has(name) || writes.has(name))
   const validator = new AjvJsonSchemaValidator()
-  const tools = new Map([...shared, createContextTool(memory)].map(({ name, description, parameters, execute }) => {
+  const tools = new Map([...shared, createContextTool(memory), createOpenTool(webUrl)].map(({ name, description, parameters, execute }) => {
     const required: string[] = []
     const properties = Object.fromEntries(Object.entries(parameters).map(([key, schema]) => {
       const { required: mandatory, ...property } = schema as { required?: boolean; type: string }

@@ -419,3 +419,12 @@ export function createContextTool(memory: Memory): Tool {
     async execute(args) { return memory.context({ itemId: args.item_id }) },
   }
 }
+
+export function createOpenTool(url: string): Tool {
+  return {
+    name: 'palace_open',
+    description: '打开我的记忆宫殿：返回本机浏览器可以打开的宫殿网页地址。',
+    parameters: {},
+    async execute() { return url },
+  }
+}

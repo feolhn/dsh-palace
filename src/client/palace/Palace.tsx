@@ -116,9 +116,10 @@ type Gesture =
 export interface PalaceProps {
   start?: (size: { w: number; h: number }) => { col: number; row: number; scale: number }
   footer?: ReactNode
+  sampleTitlePages?: boolean
 }
 
-export function Palace({ start, footer }: PalaceProps = {}) {
+export function Palace({ start, footer, sampleTitlePages }: PalaceProps = {}) {
   const { palace, summaries, error } = usePalace()
   const rootRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
@@ -751,7 +752,7 @@ export function Palace({ start, footer }: PalaceProps = {}) {
                   onRead={() => read(roomCell.id)} onClose={closeRoom} />
               )}
               {proj.open > 0.6 && roomMode === 'reader' && (
-                <RoomReader key={roomCell.id} cell={roomCell} onNotes={() => setRoomMode('notes')}
+                <RoomReader key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
                   onChat={(quote) => {
                     if (quote !== undefined) setSeed(v => ({ text: `「${quote}」\n`, n: (v?.n ?? 0) + 1 }))
                     // 已经开着就不挪位置
@@ -791,10 +792,10 @@ export function Palace({ start, footer }: PalaceProps = {}) {
 }
 
 /** 阅览室这一格里的阅读器（EPUB）。 */
-function RoomReader({ cell, onNotes, onChat }: { cell: Cell; onNotes: () => void; onChat: (quote?: string) => void }) {
+function RoomReader({ cell, sampleTitlePages, onNotes, onChat }: { cell: Cell; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
   const { item, error } = useItem(cell.id)
   if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? `读取失败：${error}` : '正在打开…'}</p>
-  return <EpubReader item={item} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
+  return <EpubReader item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
 }
 
 /** 分组展开时左上角：返回、改名、删除空分组。 */

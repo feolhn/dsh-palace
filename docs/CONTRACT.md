@@ -262,11 +262,13 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_link` | 在两格之间连一条联想：`why` 一句话 + 两端各至少一条证据（卡片 / 灵感 id） |
 | `palace_unlink` | 剪断两格之间的电弧 |
 
-### 6.1 本地 MCP
+### 6.1 本地 MCP 和浏览器宫殿
 
-`node lib/mcp.js` 通过 stdio 暴露 `palace_overview`、`palace_read`、`palace_add`、`palace_add_card`、`palace_wiki_read` 和 `palace_context`。后者接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片必须传 `item_id`，添加视频只保存链接，需给出 `title`。
+`node lib/mcp.js` 通过 stdio 暴露 `palace_overview`、`palace_read`、`palace_add`、`palace_add_card`、`palace_wiki_read`、`palace_context` 和 `palace_open`。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片必须传 `item_id`，添加视频只保存链接，需给出 `title`。
 
 默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。打不开已有的 `palace.json` 会报错退出。写入通过 Core 的写前核对，发现冲突时提示「数据刚被别处改过，请重试」。
+
+MCP 同时启动只监听 `127.0.0.1` 的 HTTP 服务，默认使用 4196，端口占用时改用空闲端口。`palace_open` 返回当前网页地址；网页复用 §5 的路径、同一数据目录和 `rev` 轮询。请求的 `Host` 必须是服务自身的本机地址，非 GET 请求还须带同源的 `Origin`。
 
 `node lib/mcp.js --install` 会整段替换 Codex `config.toml` 中的 `dsh-palace` 条目及其环境变量，已有文件备份为 `config.toml.bak`。
 

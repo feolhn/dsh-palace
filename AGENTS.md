@@ -40,10 +40,9 @@
 
 - 工具只在 Core 里定义一次，各宿主从这里注册。
 - 读到更高 `schema` 版本的数据时，只读不写，提示升级插件。
-- localhost 只监听 127.0.0.1。
+- localhost 只监听 127.0.0.1。浏览器入口通过 `setChatSlot` 提供聊天内容，组件无需判断宿主。
 
 以下约束目前待实现：
-- 待实现：前端只看 `/api/capabilities` 返回的能力开关，不判断自己在哪个宿主里。
 - 待实现：用户设置放在数据目录的 `settings.json` 里。现在配置写在 `cordis.patch.yml`。
 
 **记忆**（#80、#81）
@@ -62,13 +61,13 @@
 
 ```
 src/core     业务逻辑和数据读写（store、ops、memory），只依赖 Node
-src/host     宿主适配层：Harness 注册工具、注入记忆并提供 HTTP；MCP 提供本地 stdio
+src/host     宿主适配层：Harness 注册工具、注入记忆并提供 HTTP；MCP 提供本地 stdio 和宫殿网页
 src/client   React 界面：宫殿、阅览室、阅读器、分享卡片；只通过 src/client/api.ts 调后端
 src/shared   前后端共用的数据类型
 ```
 
 - **数据目录**默认在 `~/Documents/dsh-palace-data/`，包含 `palace.json`、`items/`、`images/`、`memory/`（me.md 和格子页）、`links.jsonl`（联想）。详见 `docs/CONTRACT.md`。
-- **宿主**：现在支持 DeepSeek Harness、ChatGPT 桌面端 Codex（本地 MCP）和演示站（`demo/`：一座只读的宫殿，访客自己逛，可以试着挪格子、换图标（Core 的 ops 在内存里跑，刷新复原）；宫殿和阅览室用插件的真实组件，数据在 `demo/data/`，格式和真实数据目录一样，另加 `chats.json` 放聊天记录，#107）。Claude 和 localhost 网页在规划中。
+- **宿主**：现在支持 DeepSeek Harness、ChatGPT 桌面端 Codex（本地 MCP 和浏览器宫殿）和演示站（`demo/`：一座只读的宫殿，访客自己逛，可以试着挪格子、换图标（Core 的 ops 在内存里跑，刷新复原）；宫殿和阅览室用插件的真实组件，数据在 `demo/data/`，格式和真实数据目录一样，另加 `chats.json` 放聊天记录，#107）。Claude 在规划中。
 
 ## 地图
 
