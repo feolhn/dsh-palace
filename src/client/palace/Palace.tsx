@@ -28,7 +28,7 @@ import { GroupNameDialog } from './GroupNameDialog.tsx'
 
 /** 格子边长（scale = 1 时的像素）。 */
 const B = 268
-const MIN_SCALE = 0.35
+const MIN_SCALE = 0.2
 const MAX_SCALE = 2.4
 /** 按下后移动超过这个距离才算拖动，否则算点击。 */
 const DRAG_THRESHOLD = 5

@@ -30,14 +30,19 @@ if (localStorage.getItem('dsh-palace:theme') === null) setTheme('pixel')
 /**
  * 第一次进来的镜头（轴测）。下面的 u、v 是屏幕方向的格子坐标：u = col − row 往右，v = col + row 往下。
  * 宽屏：整座宫殿（u −3…9，v −9.5…8，最上面是「臣服实验」，右边是箭头和字）尽量都露出来，1255×795 时约 39%；
- * 窄屏放不下，对准箭头指的那本书和箭头。坐标对应 demo/data/palace.json 里的位置，挪了格子这里要跟着改。
+ * 窄屏：从「臣服实验」（顶上 v ≈ −10）到箭头（尖在 u = 5、v ≈ 5，字写在箭头下面，约 150px 宽）都露出来，
+ * 393px 宽约 23%，最小 20%。坐标对应 demo/data/palace.json 里的位置，挪了格子这里要跟着改。
  */
 function startView(size: { w: number; h: number }): { col: number; row: number; scale: number } {
   const B = 268, perU = B / Math.SQRT2, perV = B / Math.sqrt(6)
-  const wide = size.w > 760
-  const scale = wide ? Math.min(0.7, Math.max(0.35, Math.min((size.w - 40) / (12 * perU), (size.h - 40) / (17.5 * perV)))) : 0.35
-  // 窄屏：箭头尖（那本书的右角，u = 5）放在离左边 28% 宽的地方，右边留够写字的位置（320px 宽也放得下）
-  const u = wide ? 3 : 5 + 0.22 * size.w / (perU * scale), v = wide ? -0.75 : 3.5
+  if (size.w > 760) {
+    const scale = Math.min(0.7, Math.max(0.35, Math.min((size.w - 40) / (12 * perU), (size.h - 40) / (17.5 * perV))))
+    return { col: (3 - 0.75) / 2, row: (-0.75 - 3) / 2, scale }
+  }
+  const scale = Math.max(0.2, Math.min(0.35, (size.w - 174) / (5 * perU), (size.h - 200) / (15.5 * perV)))
+  // 横向：引导文字的右边离屏幕右边 8px（字约 150px 宽，写在箭头下面，箭头尖在 u = 5）
+  // 纵向：「臣服实验」的图标顶（v ≈ −10）放在标题下面 y = 80，箭头和字就落在底栏上方
+  const u = 5 - (size.w / 2 - 166) / (perU * scale), v = -10 - (80 - size.h / 2) / (perV * scale)
   return { col: (u + v) / 2, row: (v - u) / 2, scale }
 }
 
