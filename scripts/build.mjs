@@ -32,8 +32,8 @@ const watch = process.argv.includes('--watch')
 
 // ---- Host ----
 await build({
-  entryPoints: [resolve(root, 'src/host/index.ts')],
-  outfile: resolve(root, 'lib/index.js'),
+  entryPoints: { index: resolve(root, 'src/host/index.ts'), mcp: resolve(root, 'src/host/mcp/index.ts') },
+  outdir: resolve(root, 'lib'),
   bundle: true,
   platform: 'node',
   format: 'esm',
@@ -74,4 +74,4 @@ await writeFile(resolve(root, 'client/client.js'), wrapped).catch(async (error) 
   await mkdir(resolve(root, 'client'), { recursive: true })
   await writeFile(resolve(root, 'client/client.js'), wrapped)
 })
-console.log(`built lib/index.js + client/client.js (${(wrapped.length / 1024).toFixed(0)} KB)`)
+console.log(`built lib/index.js + lib/mcp.js + client/client.js (${(wrapped.length / 1024).toFixed(0)} KB)`)

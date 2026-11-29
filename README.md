@@ -65,6 +65,15 @@
 
 宫殿里已经有一格「什么是 Memory Palace」。点开会在浏览器里打开一座演示宫殿，可以随便逛逛。有些书可以试读，有些只展示扉页，可以从扉页打开豆瓣读书。看完觉得用不上，删掉这个格子就行。以后想重看，点右下角的「ⓘ」。
 
+### 在 ChatGPT 桌面端的 Codex 中试用
+
+1. 在本仓库运行 `pnpm install` 和 `pnpm build`，用 `command -v node` 查看 Node.js 22 或更新版本的绝对路径。
+2. 打开 ChatGPT 桌面端的 **设置 → MCP servers → Add server**，名称填 `dsh-palace`，类型选 **STDIO**。Command 填 Node 的绝对路径，Arguments 添加一项 `<仓库绝对路径>/lib/mcp.js`。
+3. 如果 Harness 设置过 `config.dataDir`，在环境变量中把 `DSH_PALACE_DATA_DIR` 设为同一个绝对路径。保存后点 **Restart**。
+4. 新开一个 Codex 对话，输入 `/mcp` 确认服务器已连接，再发「请调用 `palace_overview` 列出宫殿里的格子」，和 Harness 中的格子核对。
+
+本实测版只读取现有宫殿。请在桌面端的 Codex 界面验证。[ChatGPT 官方 MCP 配置步骤](https://learn.chatgpt.com/docs/extend/mcp#configure-in-the-chatgpt-desktop-app)。
+
 ### 打开宫殿
 
 有三个入口，打开的是同一座宫殿：

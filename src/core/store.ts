@@ -107,14 +107,17 @@ export class PalaceStore {
   /** 每次写入 +1，前端轮询它判断是否需要刷新。 */
   rev = 1
 
-  constructor(dir: string) {
+  constructor(dir: string, { create = true } = {}) {
     this.dir = dir
     this.itemsDir = join(dir, 'items')
     this.imagesDir = join(dir, 'images')
     this.palaceFile = join(dir, 'palace.json')
-    mkdirSync(this.itemsDir, { recursive: true })
-    mkdirSync(this.imagesDir, { recursive: true })
-    this.refreshPalace()
+    if (create) {
+      mkdirSync(this.itemsDir, { recursive: true })
+      mkdirSync(this.imagesDir, { recursive: true })
+    }
+    const state = this.refreshPalace()
+    if (!create && (state.stamp === '' || state.broken)) throw new ShelfError(`无法读取 ${this.palaceFile}`)
   }
 
   // ---------- 读 ----------

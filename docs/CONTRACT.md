@@ -262,6 +262,10 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_link` | 在两格之间连一条联想：`why` 一句话 + 两端各至少一条证据（卡片 / 灵感 id） |
 | `palace_unlink` | 剪断两格之间的电弧 |
 
+### 6.1 本地 MCP 实测版
+
+`node lib/mcp.js` 通过 stdio 暴露唯一的只读工具 `palace_overview`。默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。启动时打不开已有的 `palace.json` 会报错退出。
+
 ## 7. 宫殿里的 AI 对话
 
 全屏宫殿右侧的「与宫殿对话」、打开书 / 笔记后的「与书对话」，嵌入的是 Harness **原生对话界面**，背后是真实的 Harness 会话（用户配好的模型、上面的工具、左侧会话列表里能接着聊）。

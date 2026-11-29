@@ -92,19 +92,23 @@ interface ToolSources {
   saveImage(ref: unknown): string | undefined
 }
 
+export function createOverviewTool(store: PalaceStore): Tool {
+  return {
+    name: 'palace_overview',
+    description: '查看用户的 Memory Palace（记忆宫殿）：所有分组、书、笔记的 id、进度、卡片数，以及用户当前打开的是哪个格子。'
+      + '涉及宫殿的任何操作前先调用它拿到 id。传 item_id 可查看这个格子的完整目录（含 section_id）、最近的卡片和灵感。',
+    parameters: {
+      item_id: { type: 'string', description: '可选：查看这个格子的详情' },
+    },
+    async execute(args, options) {
+      return guard(async () => (args.item_id === undefined ? describe(store, options.highlightId) : itemDetail(store, args.item_id)))
+    },
+  }
+}
+
 export function createPalaceTools(store: PalaceStore, memory: Memory, sources: ToolSources): Tool[] {
   return [
-    {
-      name: 'palace_overview',
-      description: '查看用户的 Memory Palace（记忆宫殿）：所有分组、书、笔记的 id、进度、卡片数，以及用户当前打开的是哪个格子。'
-        + '涉及宫殿的任何操作前先调用它拿到 id。传 item_id 可查看这个格子的完整目录（含 section_id）、最近的卡片和灵感。',
-      parameters: {
-        item_id: { type: 'string', description: '可选：查看这个格子的详情' },
-      },
-      async execute(args, options) {
-        return guard(async () => (args.item_id === undefined ? describe(store, options.highlightId) : itemDetail(store, args.item_id)))
-      },
-    },
+    createOverviewTool(store),
 
     {
       name: 'palace_add',
