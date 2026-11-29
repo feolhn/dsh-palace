@@ -70,7 +70,7 @@
 本地 MCP 支持 **ChatGPT 桌面端的 Codex 界面**。网页和手机端没有这个本地入口。
 
 1. 在仓库中用 Node.js 22 或更新版本运行 `pnpm install`、`pnpm build`，再运行 `node lib/mcp.js --install`。
-2. 如果 Harness 自定义了 `config.dataDir`，用 `DSH_PALACE_DATA_DIR="/数据目录的绝对路径" node lib/mcp.js --install`。安装只更新 `dsh-palace` 的条目，有旧配置时会先写 `config.toml.bak`。
+2. 如果 Harness 自定义了 `config.dataDir`，用 `DSH_PALACE_DATA_DIR="/数据目录的绝对路径" node lib/mcp.js --install`。安装会整段替换 `dsh-palace` 的配置，有旧文件时会先写 `config.toml.bak`。自定义目录需要在每次安装时传入。
 3. 重启桌面端，新开 Codex 对话，请它「调用 `palace_overview` 列出宫殿里的格子」。也可以请它把想法记到指定格子，写入后可在 Harness 里查看。
 
 需要手动配置时，打开 **设置 → 插件 → MCP → 添加 → 添加 MCP 服务器**。名称填 `dsh-palace`，类型选 **STDIO**，启动命令填 `command -v node` 输出的绝对路径，参数填一项 `<仓库绝对路径>/lib/mcp.js`。自定义数据目录时加环境变量 `DSH_PALACE_DATA_DIR`，保存后重启。 [ChatGPT 官方 MCP 配置步骤](https://learn.chatgpt.com/docs/extend/mcp#configure-in-the-chatgpt-desktop-app)

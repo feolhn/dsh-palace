@@ -28,8 +28,13 @@ test('MCP 暴露六个工具，和 Harness 交替写入后都能读到结果', a
   t.after(async () => { await client.close(); await server.close() })
   await server.connect(serverSide)
   await client.connect(clientSide)
-  assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(),
+  const { tools } = await client.listTools()
+  assert.deepEqual(tools.map(tool => tool.name).sort(),
     ['palace_add', 'palace_add_card', 'palace_context', 'palace_overview', 'palace_read', 'palace_wiki_read'])
+  for (const { name, description } of tools) {
+    assert.doesNotMatch(description, /当前打开|sha256|附件 id/, name)
+    if (name === 'palace_add') assert.doesNotMatch(description, /B 站/)
+  }
   const call = (name, args) => client.callTool({ name, arguments: args })
   assert.equal((await call('palace_add', { kind: 'note', title: '乙' })).isError, false)
   const route = createRoutes(harness, new Map()).find(r => r.path.endsWith('/palace'))
@@ -44,21 +49,26 @@ test('MCP 暴露六个工具，和 Harness 交替写入后都能读到结果', a
   await assert.rejects(call('palace_add_card', { type: 'thought', note: '无格子' }), /item_id/)
 })
 
-test('安装备份原配置，替换指定字段并保留其他配置，重跑不重复', (t) => {
+test('安装备份原配置，移除旧宫殿段并在末尾写入新段', (t) => {
   const config = join(temp(t), 'config.toml')
-  const unrelated = 'model = "test"\r\n\r\n[mcp_servers.other]\r\ncommand = "other"\r\n'
-  const before = unrelated + '\r\n[mcp_servers."dsh-palace"]\r\nenabled = false\r\ncommand = "old"\r\nargs = ["old"]\r\n\r\n[mcp_servers.dsh-palace.env]\r\nKEEP = "yes"\r\n'
+  const prefix = 'model = "test"\r\n\r\n'
+  const other = '[mcp_servers.other]\r\ncommand = "other"\r\n'
+  const suffix = '[features]\r\nexample = true'
+  const before = prefix + '[mcp_servers."dsh-palace"]\r\nenabled = false\r\nargs = [\r\n  "old",\r\n]\r\n'
+    + other + '[mcp_servers.dsh-palace.env]\r\nKEEP = "yes"\r\n' + suffix
   writeFileSync(config, before)
   installMcp(config, '/new mcp.js', '/data dir')
-  const after = readFileSync(config, 'utf8')
-  assert.equal(after, before.replace('command = "old"', `command = ${JSON.stringify(process.execPath)}`)
-    .replace('args = ["old"]', 'args = ["/new mcp.js"]').replace('KEEP =', 'DSH_PALACE_DATA_DIR = "/data dir"\r\nKEEP ='))
+  const after = prefix + other + suffix + '\r\n' + [
+    '[mcp_servers.dsh-palace]', `command = ${JSON.stringify(process.execPath)}`, 'args = ["/new mcp.js"]',
+    '', '[mcp_servers.dsh-palace.env]', 'DSH_PALACE_DATA_DIR = "/data dir"', '',
+  ].join('\r\n')
+  assert.equal(readFileSync(config, 'utf8'), after)
   assert.equal(readFileSync(config + '.bak', 'utf8'), before)
-  installMcp(config, '/new mcp.js')
+  installMcp(config, '/new mcp.js', '/data dir')
   assert.equal(readFileSync(config, 'utf8'), after)
   assert.equal(readFileSync(config + '.bak', 'utf8'), before)
 
-  const complex = unrelated + '\r\n[mcp_servers.dsh-palace]\r\nargs = [ # ]\r\n  "old",\r\n]\r\n'
+  const complex = prefix + 'mcp_servers = { dsh-palace = { command = "old" } }\r\n'
   writeFileSync(config, complex)
   assert.throws(() => installMcp(config, '/new mcp.js'), /手动设置/)
   assert.equal(readFileSync(config, 'utf8'), complex)

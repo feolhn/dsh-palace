@@ -268,7 +268,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。打不开已有的 `palace.json` 会报错退出。写入通过 Core 的写前核对，发现冲突时提示「数据刚被别处改过，请重试」。
 
-`node lib/mcp.js --install` 可更新 Codex 的 `config.toml`，已有文件备份为 `config.toml.bak`。
+`node lib/mcp.js --install` 会整段替换 Codex `config.toml` 中的 `dsh-palace` 条目及其环境变量，已有文件备份为 `config.toml.bak`。
 
 ## 7. 宫殿里的 AI 对话
 
