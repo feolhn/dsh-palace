@@ -212,7 +212,7 @@ export class PalaceStore {
       } finally { rmSync(temp, { recursive: true, force: true }) }
       const days = readdirSync(root, { withFileTypes: true })
         .filter(entry => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(entry.name)).map(entry => entry.name)
-      for (const old of days.sort().slice(0, -7)) rmSync(join(root, old), { recursive: true, force: true })
+      for (const old of days.sort().slice(0, -3)) rmSync(join(root, old), { recursive: true, force: true })
     } catch (error) { console.warn('[dsh-palace] 每日快照失败，继续写入', error) }
   }
 

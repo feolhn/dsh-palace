@@ -344,7 +344,7 @@ test('首次打开放一格「什么是 Memory Palace」：带网址、在原点
   assert.equal(store.getPalace().cells.length, 0)
 })
 
-test('每日快照在首次写入前保存数据，同日共用一份，最多保留七份', async (t) => {
+test('每日快照在首次写入前保存数据，同日共用一份，最多保留三份', async (t) => {
   const at = day => new Date(2026, 0, day, 12).getTime()
   t.mock.timers.enable({ apis: ['Date'], now: at(1) })
   const store = fresh()
@@ -360,7 +360,7 @@ test('每日快照在首次写入前保存数据，同日共用一份，最多�
     memory.writePage('me', { body: `第 ${day} 天` })
   }
   await ops.updateCell(store, { id: cell.id, title: '当天改名' })
-  assert.deepEqual(readdirSync(root).sort(), [3, 4, 5, 6, 7, 8, 9].map(day => `2026-01-0${day}`))
+  assert.deepEqual(readdirSync(root).sort(), [7, 8, 9].map(day => `2026-01-0${day}`))
   const latest = join(root, '2026-01-09')
   assert.match(readFileSync(join(latest, 'memory', 'me.md'), 'utf8'), /第 8 天/)
   assert.equal(readJson(join(latest, 'palace.json')).cells[0].title, '原始格子')
