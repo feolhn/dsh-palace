@@ -5,7 +5,7 @@
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Awesome DSH Plugin](https://img.shields.io/badge/Awesome-DSH%20Plugin-fc60a8)](https://awesome-dsh-plugin.com/)
 
-> Memory Palace：一个懂你在想什么的 AI。可以装进 DeepSeek Harness，也可以在 ChatGPT 桌面端里用。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。
+> Memory Palace：一个懂你在想什么的 AI。最适合在 DeepSeek Harness 里用，也兼容 ChatGPT 桌面端（Claude 版在开发中）。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。
 
 <p align="center">
   <img src="assets/demo-1.gif" width="49%" alt="轴测视图：书与书之间的电弧">
@@ -16,12 +16,13 @@
   <img src="assets/demo-5.gif" width="49%" alt="在格子里读 EPUB、摘录成分享卡片">
 </p>
 
-装好后，它在 Harness 里显示为 **Memory Palace**（记忆宫殿）。`dsh-palace` 是它在 npm 上的包名，安装时要输入这个名字。
+在 Harness 里装好后，它显示为 **Memory Palace**（记忆宫殿）。`dsh-palace` 是它在 npm 上的包名，安装时要输入这个名字。
 
 它适合任何「边看边记」的人：读闲书、啃教材、看网课、备考刷题，追剧、听播客或者只是记下一个念头，也都能放进来。你不用操心怎么分类、怎么排计划，记下来、聊一聊就好，剩下的交给 AI。
 
 ## 目录
 
+- [在哪里用](#在哪里用)
 - [背景](#背景)
 - [安装](#安装)
 - [在 ChatGPT 里用（测试版）](#在-chatgpt-里用测试版)
@@ -31,6 +32,16 @@
 - [维护者](#维护者)
 - [参与贡献](#参与贡献)
 - [许可证](#许可证)
+
+## 在哪里用
+
+| | DeepSeek Harness（推荐） | ChatGPT 桌面端（测试版） | Claude |
+|---|---|---|---|
+| 看宫殿 | 就在 Harness 里 | 在浏览器里打开 | 开发中 |
+| 和 AI 聊 | 在宫殿里直接聊，AI 带着记忆 | 在 Codex 里聊 | 开发中 |
+| 安装 | 在插件界面输入名字安装 | 运行三行命令 | 开发中 |
+
+几处用的是同一座宫殿，同一份数据。下文没有特别说明的，都是 Harness 里的样子。
 
 ## 背景
 
@@ -52,6 +63,8 @@
 - **皮肤**：有水彩和像素两套。点右下角的调色盘图标就能换，背景、图标、字体一起换，你记下的内容不受影响。像素皮肤另外多了 42 个运动和爱好图标（攀岩、滑雪、网球、咖啡……）。
 
 ## 安装
+
+这一节是 DeepSeek Harness 版的安装。ChatGPT 版见[下一节](#在-chatgpt-里用测试版)。
 
 **你需要**：电脑上装好 DeepSeek Harness 桌面版（0.2.x）。还没有的话，先到 [DeepSeek Harness 官网](https://www.deepseek.com/harness/) 下载安装。
 
