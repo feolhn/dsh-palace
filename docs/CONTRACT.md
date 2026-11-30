@@ -122,6 +122,8 @@ book 和 note 格子各有一个；group 没有。
 }
 ```
 
+导入的卡片可带 `importSource`。其中 `source` 标识来源（Obsidian 使用笔记库真实路径的哈希），`key` 是来源内的笔记路径，`digest` 用来识别正文和 frontmatter 的变更，`frontmatter` 保存原始文字。正文放在 `note`，保留原始换行和 Markdown。开头没有标题时加一行 `# 文件名`。同一来源、同一路径的卡片复用原 id，留在原格子；来源内容没变时保留宫殿里的人工编辑。
+
 ### Inspiration（灵感），id 前缀 `i_`
 
 ```jsonc
@@ -247,7 +249,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 ## 6. AI 工具
 
-工具定义和处理函数共用 `src/core/tools.ts`。各入口提供必要的提示和输入说明，由 Core 组装工具定义及扫描页提示。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 12 个工具由 Harness 和 MCP 共用。
+工具定义和处理函数共用 `src/core/tools.ts`。各入口提供必要的提示和输入说明，由 Core 组装工具定义及扫描页提示。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 14 个工具由 Harness 和 MCP 共用。
 
 | 工具 | 作用 |
 |---|---|
@@ -261,12 +263,14 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_remove` | 删除格子（书 / 笔记 / 空分组），连同卡片和灵感，不删原文件；调用前必须得到用户明确同意 |
 | `palace_wiki_read` | 读一页记忆：格子 id 或 `me` |
 | `palace_wiki_write` | 整页重写一页记忆（正文 ≤500 字，超了拒绝）；格子页带一句话 `summary` 和 3–5 个 `topics` |
-| `palace_link` | 在两格之间连一条联想：`why` 一句话 + 两端各至少一条证据（卡片 / 灵感 id） |
+| `palace_link` | 在两格之间连一条联想：`why` 一句话 + 两端各至少一条证据（卡片 / 灵感 id）；传 `update_why: true` 时只改已有电弧的题词，可省略 `evidence` |
 | `palace_unlink` | 剪断两格之间的电弧 |
+| `palace_scan_obsidian` | 给定本机笔记库 `path`，只读扫描文件夹、篇数、标签和双链；用 `nextOffset` 分页查看笔记 |
+| `palace_import_obsidian` | 按 `path` 导入。省略 `plan` 时按文件夹分格。方案中的每个目标用 `title` 或 `item_id` 指定格子，用 `paths` 或 `tags` 二选一选笔记。标签匹配任意一个即选入，多个目标选中同一篇会报错。首次调用返回预览，用户确认后把预览 token 作为 `confirmation` 传回 |
 
 ### 6.1 本地 MCP 和浏览器宫殿
 
-`node lib/mcp.js` 通过 stdio 暴露上表全部 12 个工具，另加 `palace_context` 和 `palace_open`，共 14 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
+`node lib/mcp.js` 通过 stdio 暴露上表全部 14 个工具，另加 `palace_context` 和 `palace_open`，共 16 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
 
 MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送。
 
@@ -302,10 +306,12 @@ MCP 同时启动只监听 `127.0.0.1` 的 HTTP 服务，默认使用 4196，端�
 ```jsonc
 { "type": "link", "id": "l_…", "from": "c_…", "to": "c_…", "why": "≤40 字", "evidence": ["k_…", "i_…"], "sessionId": "…", "createdAt": "ISO" }
 { "type": "cut", "from": "c_…", "to": "c_…", "createdAt": "ISO" }
+{ "type": "retitle", "from": "c_…", "to": "c_…", "why": "≤40 字" }
 ```
-- 存「联想」不存「弧」。电弧由有效联想按格子对聚合：股数 = 有效联想条数，`why` 取最新一条。
+- 存「联想」不存「弧」。电弧由有效联想按格子对聚合：股数 = 有效联想条数。题词默认取最新联想的 `why`，`retitle` 可覆盖，剪断时清除覆盖。
 - 有效：两端格子都在、晚于这对格子最近一次剪断、两端各还剩至少一条证据（证据卡片删了就失效）。
 - 同一对格子，每条新联想至少要带一条这对格子还没用过的证据（旧证据换组合不算）；有新证据再连一条，电弧变粗。剪断后 AI 不能自己重连，用户明确要求（`user_asked`）才行。
+- Obsidian 跨格双链每处增加一股，按来源标识 `sourceKey` 去重。源笔记删掉双链后，重新导入会保留已有电弧。剪断过的格子对不再自动导入双链。
 - 手改坏的行跳过。
 
 **对话背景**：宫殿的对话（会话建在数据目录下，或前端上报了打开的格子）每次请求附上一段背景（`systemPrompt.context`，约 6000 字以内）：使用说明、`me.md`、宫殿索引（每格一行：标题 · 一句话 · 主题词 · 最近活跃月份；当前格、它的电弧邻居和最近活跃的 30 格写整行，其余只列标题）、当前格的 wiki 和电弧。用户别的对话不附。

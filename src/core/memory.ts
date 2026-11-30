@@ -33,17 +33,21 @@ export interface LinkRecord {
   why: string
   evidence: string[]
   sessionId?: string
+  sourceKey?: string
   createdAt: string
 }
 
 export interface CutRecord { type: 'cut'; from: string; to: string; createdAt: string }
+interface RetitleRecord { type: 'retitle'; from: string; to: string; why: string }
+type MemoryRecord = LinkRecord | CutRecord | RetitleRecord
+export type ImportedLink = Pick<LinkRecord, 'from' | 'to' | 'why' | 'evidence'> & { sourceKey: string }
 
 export interface Arc {
   from: string
   to: string
   /** 股数：有效的联想条数。 */
   strands: number
-  /** 最新一条联想的理由。 */
+  /** 用户或 AI 改过的题词，默认是最新一条联想的理由。 */
   why: string
   /** 最新一条联想的时间（前端按它画亮暗）。 */
   lastAt: string
@@ -52,6 +56,13 @@ export interface Arc {
 
 /** 字数：按字符数（中文一个字算 1）。 */
 const charCount = (s: string) => [...s].length
+
+function linkWhy(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '') throw new ShelfError('要写一句理由')
+  const why = value.trim().replace(/\n/g, ' ')
+  if (charCount(why) > WHY_LIMIT) throw new ShelfError(`理由最多 ${WHY_LIMIT} 字`)
+  return why
+}
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 
@@ -94,7 +105,7 @@ export class Memory {
   readonly dir: string
   private readonly cellsDir: string
   private readonly linksFile: string
-  private cache: { stamp: string; records: (LinkRecord | CutRecord)[] } = { stamp: '', records: [] }
+  private cache: { stamp: string; records: MemoryRecord[] } = { stamp: '', records: [] }
 
   private readonly store: PalaceStore
 
@@ -160,30 +171,31 @@ export class Memory {
 
   // ---------- 联想 ----------
 
-  private records(): (LinkRecord | CutRecord)[] {
+  private records(): MemoryRecord[] {
     if (!existsSync(this.linksFile)) return []
     const st = statSync(this.linksFile)
     const stamp = `${st.mtimeMs}:${st.size}`
     if (stamp === this.cache.stamp) return this.cache.records
-    const records: (LinkRecord | CutRecord)[] = []
+    const records: MemoryRecord[] = []
     for (const line of readFileSync(this.linksFile, 'utf8').split('\n')) {
       if (line.trim() === '') continue
       try {
-        const r = JSON.parse(line) as LinkRecord | CutRecord
-        if ((r.type === 'link' || r.type === 'cut') && typeof r.from === 'string' && typeof r.to === 'string') records.push(r)
+        const r = JSON.parse(line) as MemoryRecord
+        if ((r.type === 'link' || r.type === 'cut' || (r.type === 'retitle' && typeof r.why === 'string')) && typeof r.from === 'string' && typeof r.to === 'string') records.push(r)
       } catch { /* 手改坏的行跳过，不影响其他行 */ }
     }
     this.cache = { stamp, records }
     return records
   }
 
-  private append(record: LinkRecord | CutRecord): void {
+  private append(records: MemoryRecord[]): void {
+    if (records.length === 0) return
     this.store.assertWritable()
     this.store.snapshotBeforeWrite()
     // 上一行没写完（中断或手改）时先补换行，免得新记录和坏行粘成一行一起被跳过
     const size = existsSync(this.linksFile) ? statSync(this.linksFile).size : 0
     const broken = size > 0 && readFileSync(this.linksFile, 'utf8').at(-1) !== '\n'
-    appendFileSync(this.linksFile, (broken ? '\n' : '') + JSON.stringify(record) + '\n', 'utf8')
+    appendFileSync(this.linksFile, (broken ? '\n' : '') + records.map(record => JSON.stringify(record)).join('\n') + '\n', 'utf8')
     this.store.rev += 1
   }
 
@@ -205,9 +217,7 @@ export class Memory {
     const from = this.cellOf(args.from, false)
     const to = this.cellOf(args.to, false)
     if (from.id === to.id) throw new ShelfError('不能连到自己')
-    if (typeof args.why !== 'string' || args.why.trim() === '') throw new ShelfError('要写一句理由')
-    const why = args.why.trim().replace(/\n/g, ' ')
-    if (charCount(why) > WHY_LIMIT) throw new ShelfError(`理由最多 ${WHY_LIMIT} 字`)
+    const why = linkWhy(args.why)
     if (!Array.isArray(args.evidence)) throw new ShelfError('evidence 应为卡片 / 灵感 id 的数组')
     const evidence = [...new Set(args.evidence.filter((e): e is string => typeof e === 'string'))]
     const a = recordsOf(this.store.getItem(from.id))
@@ -220,15 +230,47 @@ export class Memory {
     const used = new Set(this.validLinks().filter(l => pairKey(l.from, l.to) === pairKey(from.id, to.id)).flatMap(l => l.evidence))
     if (evidence.every(e => used.has(e))) throw new ShelfError('这些证据已经连过了；有新的卡片或灵感再连')
     const record: LinkRecord = { type: 'link', id: newId('l'), from: from.id, to: to.id, why, evidence, ...(args.sessionId ? { sessionId: args.sessionId } : {}), createdAt: nowIso() }
-    this.append(record)
+    this.append([record])
     return record
+  }
+
+  /** 导入双链按来源键去重。用户剪过的格子对继续保留断开状态。 */
+  previewImportedLinks(links: ImportedLink[]) {
+    const records = this.records()
+    const cuts = new Set(records.filter(r => r.type === 'cut').map(r => pairKey(r.from, r.to)))
+    const known = new Set(records.flatMap(r => r.type === 'link' && r.sourceKey ? [r.sourceKey] : []))
+    const active = this.validLinks()
+    const activeKeys = new Set(active.map(r => r.sourceKey))
+    const activePairs = new Set(active.map(r => pairKey(r.from, r.to)))
+    const eligible = links.filter(link => !cuts.has(pairKey(link.from, link.to)))
+    const added = eligible.filter(link => !activeKeys.has(link.sourceKey))
+    return {
+      pending: eligible.filter(link => !known.has(link.sourceKey)),
+      arcs: new Set(added.map(link => pairKey(link.from, link.to)).filter(pair => !activePairs.has(pair))).size,
+      strands: added.length,
+    }
+  }
+
+  addImportedLinks(links: ImportedLink[]): void {
+    if (links.length === 0) return
+    const { pending } = this.previewImportedLinks(links)
+    this.append(pending.map(link => ({ ...link, type: 'link' as const, id: newId('l'), why: linkWhy(link.why), createdAt: nowIso() })))
+  }
+
+  retitleLink(args: { from: unknown; to: unknown; why: unknown }): void {
+    const from = this.cellOf(args.from, false).id
+    const to = this.cellOf(args.to, false).id
+    const why = linkWhy(args.why)
+    const arc = this.arcs().find(arc => pairKey(arc.from, arc.to) === pairKey(from, to))
+    if (!arc) throw new ShelfError('这两格之间没有有效电弧')
+    if (arc.why !== why) this.append([{ type: 'retitle', from, to, why }])
   }
 
   /** 用户剪断两格之间的电弧（追加记录，不删历史）。 */
   cut(args: { from: unknown; to: unknown }): void {
     const from = this.cellOf(args.from, true)
     const to = this.cellOf(args.to, true)
-    this.append({ type: 'cut', from: from.id, to: to.id, createdAt: nowIso() })
+    this.append([{ type: 'cut', from: from.id, to: to.id, createdAt: nowIso() }])
   }
 
   /** 还有效的联想：两端格子都在、在最近一次剪断之后、两端各至少还剩一条证据。 */
@@ -240,9 +282,15 @@ export class Memory {
       if (r === undefined) { r = recordsOf(this.store.getItem(id)); recs.set(id, r) }
       return r
     }
+    const records = this.records()
     const cuts = new Map<string, string>()
-    for (const r of this.records()) if (r.type === 'cut') { const k = pairKey(r.from, r.to); if (r.createdAt > (cuts.get(k) ?? '')) cuts.set(k, r.createdAt) }
-    return this.records().filter((r): r is LinkRecord => {
+    for (const r of records) {
+      if (r.type === 'cut') {
+        const key = pairKey(r.from, r.to)
+        if (r.createdAt > (cuts.get(key) ?? '')) cuts.set(key, r.createdAt)
+      }
+    }
+    return records.filter((r): r is LinkRecord => {
       if (r.type !== 'link' || !cells.has(r.from) || !cells.has(r.to)) return false
       if (r.createdAt <= (cuts.get(pairKey(r.from, r.to)) ?? '')) return false
       const ev = Array.isArray(r.evidence) ? r.evidence : []
@@ -252,14 +300,21 @@ export class Memory {
 
   /** 电弧：按格子对聚合有效联想。 */
   arcs(): Arc[] {
+    const titles = new Map<string, string>()
+    for (const r of this.records()) {
+      if (r.type === 'cut') titles.delete(pairKey(r.from, r.to))
+      if (r.type === 'retitle') titles.set(pairKey(r.from, r.to), r.why)
+    }
     const byPair = new Map<string, LinkRecord[]>()
     for (const l of this.validLinks()) {
       const k = pairKey(l.from, l.to)
-      byPair.set(k, [...(byPair.get(k) ?? []), l])
+      const links = byPair.get(k)
+      if (links) links.push(l)
+      else byPair.set(k, [l])
     }
     return [...byPair.values()].map((links) => {
       const latest = links.reduce((x, y) => (y.createdAt >= x.createdAt ? y : x)) // 同一毫秒按写入顺序取后写的
-      return { from: latest.from, to: latest.to, strands: links.length, why: latest.why, lastAt: latest.createdAt, links }
+      return { from: latest.from, to: latest.to, strands: links.length, why: titles.get(pairKey(latest.from, latest.to)) ?? latest.why, lastAt: latest.createdAt, links }
     }).sort((x, y) => y.strands - x.strands || (y.lastAt > x.lastAt ? 1 : -1))
   }
 

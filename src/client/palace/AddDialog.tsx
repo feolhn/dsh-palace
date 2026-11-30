@@ -10,11 +10,12 @@ import { pickBook } from '../api.ts'
 import { sessionsService, useChatSlots } from '../chat/host.tsx'
 import { palaceOp } from './data.ts'
 
-export function AddDialog({ parentId, parentTitle, onAsk, onClose }: {
+export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
   parentId?: string
   parentTitle?: string
   /** 把写的内容交给 AI（打开宫殿对话并发送） */
   onAsk: (text: string) => void
+  onImport?: () => void
   onClose: () => void
 }) {
   const [mode, setMode] = useState<'ask' | 'group'>('ask')
@@ -73,6 +74,7 @@ export function AddDialog({ parentId, parentTitle, onAsk, onClose }: {
               <div className="mp-add-alt">
                 <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void pick()}>{busy ? '读取中…' : '选本地 PDF / EPUB…'}</button>
                 {parentId === undefined && <button type="button" className="mp-text-btn" onClick={() => { setMode('group'); setText('') }}>新建分组</button>}
+                {onImport && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => { onImport(); onClose() }}>从 Obsidian 导入</button>}
               </div>
             </>
           )

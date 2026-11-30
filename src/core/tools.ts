@@ -3,6 +3,7 @@
  * 其余操作用户在界面里点就行。
  */
 import * as core from './ops.ts'
+import { importBatch, type ImportBatch } from './import.ts'
 import { Memory, PAGE_LIMIT } from './memory.ts'
 import { ShelfError, type PalaceStore } from './store.ts'
 import { findSection, paceOf, progressOf, type Card, type Cell, type Inspiration, type Item } from '../shared/palace.ts'
@@ -381,16 +382,22 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       name: 'palace_link',
       description: '在两格之间连一条电弧（联想）：用户的某个想法、主题或疑问把这两格连在一起时调用。不需要两本书互相提及，连的是用户的念头。'
         + 'why 一句话说清连在哪（≤40 字，例如「都在写等待：盖茨比等绿灯，你在等 offer」）；evidence 填两端各至少一张卡片或一条灵感的 id。'
-        + '同样的证据不能重复连；有新证据就再连一条，电弧会变粗。用户剪断过的两格，除非用户明确要求，否则不要再连。',
+        + '同样的证据不能重复连；有新证据就再连一条，电弧会变粗。用户剪断过的两格，除非用户明确要求，否则不要再连。'
+        + '只改已有电弧的题词时填 update_why=true，why 从两端原文摘取，省略 evidence。',
       parameters: {
         from: { type: 'string', required: true, description: '格子 id' },
         to: { type: 'string', required: true, description: '格子 id' },
         why: { type: 'string', required: true },
-        evidence: { type: 'array', items: { type: 'string' }, required: true, description: '卡片 / 灵感 id' },
+        evidence: { type: 'array', items: { type: 'string' }, description: '连线必填：卡片 / 灵感 id' },
+        update_why: { type: 'boolean', description: '只更新现有电弧的题词' },
         user_asked: { type: 'boolean', description: '用户明确要求连（剪断过的也能重连）' },
       },
       async execute(args, options) {
         return guard(async () => {
+          if (args.update_why === true) {
+            memory.retitleLink({ from: args.from, to: args.to, why: args.why })
+            return '已更新电弧题词。'
+          }
           const link = memory.addLink({ from: args.from, to: args.to, why: args.why, evidence: args.evidence, ...options.attribution, userAsked: args.user_asked === true })
           const cells = store.getPalace().cells
           const arc = memory.arcs().find(a => a.links.some(l => l.id === link.id))
@@ -410,6 +417,51 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
         return guard(async () => {
           memory.cut({ from: args.from, to: args.to })
           return '已剪断。'
+        })
+      },
+    },
+  ]
+}
+
+interface ImportSource {
+  scan(path: unknown, offset: unknown, signal?: AbortSignal): Promise<unknown>
+  prepare(path: unknown, plan: unknown, signal?: AbortSignal): Promise<ImportBatch>
+}
+
+export function createObsidianTools(store: PalaceStore, memory: Memory, source: ImportSource): Tool[] {
+  const path = { type: 'string', required: true, description: '用户提供的笔记库文件夹绝对路径' }
+  return [
+    {
+      name: 'palace_scan_obsidian',
+      description: '只读扫描 Obsidian 笔记库。向用户询问路径后调用，按文件夹统计篇数、标签和可解析双链，每页列出最多 100 篇。和用户商量分格方案后再预览。',
+      parameters: { path, offset: { type: 'integer', minimum: 0, description: '下一页起点，使用上次返回的 nextOffset' } },
+      async execute(args, options) {
+        return guard(async () => JSON.stringify(await source.scan(args.path, args.offset, options.signal)))
+      },
+    },
+    {
+      name: 'palace_import_obsidian',
+      description: '导入 Obsidian 笔记。plan 省略时按文件夹建格；扁平笔记库按标签和双链商量分格。plan 每个目标用 paths 或 tags 选笔记，二选一，再指定新格子标题或已有格子 id。'
+        + '先省略 confirmation 获取新增格子、卡片和电弧的预览，向用户复述并等确认，再用相同方案和预览的 token 调用。'
+        + '双链自动连线。导入后按结果里的两端笔记路径读原文，必要时用 palace_link 的 update_why 改顺题词。',
+      parameters: {
+        path,
+        plan: {
+          type: 'array', items: { type: 'object', additionalProperties: false, properties: {
+            title: { type: 'string', description: '新笔记格子标题' },
+            item_id: { type: 'string', description: '已有书或笔记格子 id' },
+            paths: { type: 'array', items: { type: 'string' }, description: '扫描返回的笔记相对路径' },
+            tags: { type: 'array', items: { type: 'string' }, description: '扫描返回的标签，匹配其中任意一个就选入' },
+          } },
+        },
+        confirmation: { type: 'string', description: '仅在用户确认后传入预览返回的 token' },
+      },
+      async execute(args, options) {
+        return guard(async () => {
+          if (args.confirmation !== undefined && typeof args.confirmation !== 'string') throw new ShelfError('确认值必须是预览返回的 token')
+          const batch = await source.prepare(args.path, args.plan, options.signal)
+          options.signal?.throwIfAborted()
+          return JSON.stringify(await importBatch(store, memory, batch, args.confirmation))
         })
       },
     },
