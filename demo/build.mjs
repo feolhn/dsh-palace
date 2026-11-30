@@ -1,25 +1,13 @@
 // 演示站构建：demo/src → demo/dist（Cloudflare Pages 发布这个目录）。先在 demo/ 里 npm ci，再 node demo/build.mjs [--serve]
 import { build } from 'esbuild'
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { rawPlugin } from '../scripts/raw-plugin.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = resolve(here, 'dist')
 const vendor = resolve(here, '../vendor')
-
-/** 和插件构建一样支持 `import x from 'file?raw'` */
-const raw = {
-  name: 'raw',
-  setup(b) {
-    b.onResolve({ filter: /\?raw$/ }, async (a) => {
-      const r = await b.resolve(a.path.slice(0, -4), { resolveDir: a.resolveDir, kind: 'import-statement' })
-      return { path: r.path, namespace: 'raw' }
-    })
-    b.onLoad({ filter: /.*/, namespace: 'raw' }, async a => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }))
-  },
-}
 
 /** 演示站不读 PDF：宫殿组件间接引入的 pdf.js 换成空壳，不用装这个大依赖 */
 const noPdf = {
@@ -50,7 +38,7 @@ await build({
   target: 'es2022',
   jsx: 'automatic',
   minify: true,
-  plugins: [noPdf, raw, nodeStub],
+  plugins: [noPdf, rawPlugin, nodeStub],
   // 演示入口和共享组件统一用这一份 React，避免同时打进根目录的依赖。
   alias: {
     react: resolve(here, 'node_modules/react'),

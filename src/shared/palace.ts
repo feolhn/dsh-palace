@@ -63,6 +63,12 @@ export interface Chapter {
   sections: Section[]
 }
 
+export interface OutlineInput {
+  title: string
+  loc?: string
+  sections?: (string | { title: string; loc?: string })[]
+}
+
 export type CardType = 'excerpt' | 'thought' | 'mistake'
 export type MistakeStatus = 'todo' | 'mastered'
 

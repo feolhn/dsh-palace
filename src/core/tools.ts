@@ -84,18 +84,25 @@ interface Tool {
   execute(args: ToolArgs, options: ToolOptions): Promise<string>
 }
 
-/** 读原文和解析附件由调用方提供，工具参数和业务逻辑共用。 */
+/** 原文、附件和随入口变化的提示由调用方提供。 */
 interface ToolSources {
   addBook(args: { file?: unknown; url?: unknown; title?: unknown; subtitle?: unknown; parentId?: unknown; targetDate?: unknown }, signal?: AbortSignal): Promise<Cell>
   readPageTexts(path: string, pages: number[]): Promise<{ page: number; text: string }[]>
   scannedThreshold: number
+  scannedPageHelp: string
+  videoHelp: string
+  imageHelp: string
+  imageDescription: string
+  currentItem: boolean
+  wikiReadHelp: string
   saveImage(ref: unknown): string | undefined
 }
 
-export function createOverviewTool(store: PalaceStore): Tool {
+function createOverviewTool(store: PalaceStore, currentItem: boolean): Tool {
   return {
     name: 'palace_overview',
-    description: '查看用户的 Memory Palace（记忆宫殿）：所有分组、书、笔记的 id、进度、卡片数，以及用户当前打开的是哪个格子。'
+    description: '查看用户的 Memory Palace（记忆宫殿）：所有分组、书、笔记的 id、进度、卡片数'
+      + (currentItem ? '，以及用户当前打开的是哪个格子' : '') + '。'
       + '涉及宫殿的任何操作前先调用它拿到 id。传 item_id 可查看这个格子的完整目录（含 section_id）、最近的卡片和灵感。',
     parameters: {
       item_id: { type: 'string', description: '可选：查看这个格子的详情' },
@@ -107,20 +114,18 @@ export function createOverviewTool(store: PalaceStore): Tool {
 }
 
 export function createPalaceTools(store: PalaceStore, memory: Memory, sources: ToolSources): Tool[] {
+  const itemId = sources.currentItem
+    ? { type: 'string' }
+    : { type: 'string', minLength: 1, required: true, description: '目标格子 id' }
   return [
-    createOverviewTool(store),
+    createOverviewTool(store, sources.currentItem),
 
     {
       name: 'palace_add',
       description: '往宫殿里放东西。kind=group 新建分组（title）；kind=note 新建笔记格子（title，用于没有原文的东西：日记、心情、追剧）；'
         + 'kind=book 添加 PDF / EPUB（path 为绝对路径）或视频（url，剧、综艺、课都算），可选 title、subtitle（备注：格子上标题上方的一行小字，用户想填什么都行，常见是作者或另一种语言的书名）。title 用书的原名，大小写照原书（如 Invention of Nature），不带文件名里的 - _ 《》 等符号；外文书可把中文译名放 subtitle、target_date（YYYY-MM-DD）。'
         + 'parent_id 填分组 id 可以直接放进分组（分组里不能再放分组）。'
-        + '视频链接按平台处理：B 站（带 BV 号或 b23.tv 短链）直接传 url，会自动读出分 P / 合集和每一集的链接，title 可不填；'
-        + 'YouTube：传 url 和视频或播放列表的标题；其他平台（Netflix、爱奇艺、芒果 TV、腾讯视频、课程网站……）：从链接和用户的话认出作品，title 用作品的正式名，传 url。'
-        + '这两类建好后先停下：告诉用户已经放进来了，问要不要上网查分集和每一集的链接（要花一两分钟）；用户在原话里已经要了目录就直接查。'
-        + '查的时候分季就一季一章，用 palace_set_outline 写入（每集尽量带 url）；连载中的只写已经查实的集数，查不到链接就只写标题。'
-        + '同样的规矩适用于任何要花时间的补全（上网查目录、读很多页……）：先建格子，再问用户；几秒内就能完成的（B 站接口、PDF 书签、EPUB 目录）照旧自动做。'
-        + '没有原文、也不需要按集打勾的（比如只是想聊一部剧），用 kind=note。',
+        + sources.videoHelp,
       parameters: {
         kind: { type: 'string', enum: ['group', 'note', 'book'], required: true },
         title: { type: 'string' },
@@ -189,7 +194,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
           let out = texts.map(t => `=== 第 ${t.page} 页 ===\n${t.text || '（无文字）'}`).join('\n\n')
           if (scanned.length > 0) {
             out += `\n\n注意：第 ${scanned.join('、')} 页没有文字层（可能是扫描件）。`
-              + '如果对话里附有这些页的图片，请直接看图识别；否则请用户在右侧笔记本里重新勾选这些页（会把页面图片发到对话）。'
+              + '如果对话里附有这些页的图片，请直接看图识别；' + sources.scannedPageHelp
           }
           return out
         })
@@ -281,15 +286,16 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       name: 'palace_add_card',
       description: '记一张卡片。type=mistake 错题：用户发来错题截图并说「记错题」时调用，先看图把题目完整转成文字写进 quote（含选项），能判断的话把答案和解析写进 answer；'
         + 'type=excerpt 摘录：quote 是原文，note 是用户的想法；type=thought 想法：只有 note。'
-        + 'image 填对话里图片的本地只读路径（图片说明中的 read-only path），没有路径就填附件 id（sha256:...）。'
-        + 'item_id 不填时记到用户当前打开的格子；section_id 不填时，摘录和错题默认挂到当前在学的那一节。',
+        + sources.imageHelp
+        + (sources.currentItem ? 'item_id 不填时记到用户当前打开的格子；' : 'item_id 填目标格子 id；')
+        + 'section_id 不填时，摘录和错题默认挂到当前在学的那一节。',
       parameters: {
         type: { type: 'string', enum: ['mistake', 'excerpt', 'thought'], required: true },
         quote: { type: 'string', description: '原文或题目' },
         note: { type: 'string', description: '想法、批注或错因（用户说了才填）' },
         answer: { type: 'string', description: '错题的答案与解析' },
-        image: { type: 'string', description: '截图的本地路径或附件 id' },
-        item_id: { type: 'string' },
+        image: { type: 'string', description: sources.imageDescription },
+        item_id: itemId,
         section_id: { type: 'string' },
       },
       async execute(args, options) {
@@ -311,11 +317,11 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       name: 'palace_add_inspiration',
       description: '把这次对话存成一条「灵感」：用户说「存成灵感」「记下来」之类时调用。'
         + '用用户的口吻、简洁地总结这次对话里用户的想法和得出的结论（不是复述 AI 说了什么），body 用 Markdown，几段即可；title 一句话点题。'
-        + 'item_id 不填时存到用户当前打开的格子。',
+        + (sources.currentItem ? 'item_id 不填时存到用户当前打开的格子。' : 'item_id 必须填目标格子 id。'),
       parameters: {
         title: { type: 'string', required: true },
         body: { type: 'string', required: true },
-        item_id: { type: 'string' },
+        item_id: itemId,
         card_ids: { type: 'array', items: { type: 'string' }, description: '可选：这次对话涉及的卡片' },
       },
       async execute(args, options) {
@@ -329,7 +335,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
     },
     {
       name: 'palace_wiki_read',
-      description: '读一页记忆：target 填格子 id 读这一格的 wiki（一句话、主题词、正文），填 me 读「关于用户」。当前格子和 me 已经在对话背景里，读别的格子时才需要调用。',
+      description: '读一页记忆：target 填格子 id 读这一格的 wiki（一句话、主题词、正文），填 me 读「关于用户」。' + sources.wikiReadHelp,
       parameters: {
         target: { type: 'string', required: true, description: '格子 id 或 me' },
       },
@@ -410,11 +416,11 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
   ]
 }
 
-/** 留给 MCP 注册，和 Harness 注入共用同一份背景正文。 */
-export function createContextTool(memory: Memory): Tool {
+/** 和自动注入共用同一份背景正文。 */
+export function createContextTool(memory: Memory, help = ''): Tool {
   return {
     name: 'palace_context',
-    description: '读取 Memory Palace 的记忆背景，可指定格子 id。',
+    description: '读取 Memory Palace 的记忆背景，可指定格子 id。' + help,
     parameters: { item_id: { type: 'string' } },
     async execute(args) { return memory.context({ itemId: args.item_id }) },
   }

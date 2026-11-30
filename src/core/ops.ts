@@ -7,7 +7,7 @@
 import {
   emptyItem, findSection, isDateString,
   type Card, type CardType, type Cell, type CellKind, type Chapter, type Inspiration,
-  type Item, type Palace, type Section, type SourceRef,
+  type Item, type OutlineInput, type Palace, type Section, type SourceRef,
 } from '../shared/palace.ts'
 import { assertCellId, newId, nowIso, ShelfError, type PalaceStore, type Tx } from './store.ts'
 
@@ -280,12 +280,6 @@ export async function setPosition(store: Store, args: { id: unknown; loc: unknow
 }
 
 // ---------- 进度 ----------
-
-export interface OutlineInput {
-  title: string
-  loc?: string
-  sections?: (string | { title: string; loc?: string })[]
-}
 
 /**
  * 把 {章, 节[]} 输入转成带 id 的目录。没有节的章自动生成同名节。

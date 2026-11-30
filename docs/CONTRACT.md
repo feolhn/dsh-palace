@@ -247,7 +247,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 ## 6. AI 工具
 
-工具定义和处理函数共用 `src/core/tools.ts`。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 12 个工具由 Harness 和 MCP 共用。
+工具定义和处理函数共用 `src/core/tools.ts`。各入口提供必要的提示和输入说明，由 Core 组装工具定义及扫描页提示。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 12 个工具由 Harness 和 MCP 共用。
 
 | 工具 | 作用 |
 |---|---|

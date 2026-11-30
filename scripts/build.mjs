@@ -3,6 +3,7 @@ import { build } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { rawPlugin } from './raw-plugin.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'))
@@ -14,19 +15,6 @@ const PLATFORM_MODULES = [
   '@deepseek-ai/dsh-client-store', '@deepseek-ai/dsh-client-ui-slots',
   '@deepseek-ai/dsh-client-ui-primitives', '@deepseek-ai/dsh-client-ui-dockkit',
 ]
-
-/** 支持 `import x from 'file?raw'`：以文本形式内联。 */
-const rawPlugin = {
-  name: 'raw',
-  setup(b) {
-    b.onResolve({ filter: /\?raw$/ }, async (args) => {
-      const target = args.path.slice(0, -4)
-      const result = await b.resolve(target, { resolveDir: args.resolveDir, kind: 'import-statement' })
-      return { path: result.path, namespace: 'raw' }
-    })
-    b.onLoad({ filter: /.*/, namespace: 'raw' }, async args => ({ contents: await readFile(args.path, 'utf8'), loader: 'text' }))
-  },
-}
 
 const watch = process.argv.includes('--watch')
 

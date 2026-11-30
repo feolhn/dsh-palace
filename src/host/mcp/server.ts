@@ -37,24 +37,18 @@ export function createServer(store: PalaceStore, webUrl: string): Server {
     addBook: (args, signal) => addBook(store, args, signal, { readVideo: false }),
     readPageTexts,
     scannedThreshold: SCANNED_THRESHOLD,
+    scannedPageHelp: '否则请读取本机 PDF 对应页的图片，或请用户把这些页的截图附到 Codex 对话。',
+    videoHelp: '视频填 url 和正式作品名 title，先保存链接。',
+    imageHelp: 'image 填本机图片的绝对路径。',
+    imageDescription: '截图的本机绝对路径',
+    currentItem: false,
+    wikiReadHelp: '需要背景时先调用 palace_context；更新记忆前先读取旧页。',
     saveImage: ref => typeof ref === 'string' && isAbsolute(ref) ? saveImage(store, ref) : undefined,
   })
   const validator = new AjvJsonSchemaValidator()
-  const tools = new Map([...shared, createContextTool(memory), createOpenTool(webUrl)].map(({ name, description, parameters, execute }) => {
-    const fields = { ...parameters }
-    if (name === 'palace_add_card' || name === 'palace_add_inspiration') {
-      fields.item_id = { type: 'string', minLength: 1, required: true, description: '目标格子 id' }
-    }
-    if (name === 'palace_add_card') fields.image = { type: 'string', description: '截图的本机绝对路径' }
-    const inputSchema = jsonSchema({ type: 'object', properties: fields, additionalProperties: false }) as Tool['inputSchema']
-    description = description.replace('，以及用户当前打开的是哪个格子', '')
-      .replace('image 填对话里图片的本地只读路径（图片说明中的 read-only path），没有路径就填附件 id（sha256:...）。', 'image 填本机图片的绝对路径。')
-      .replace('item_id 不填时记到用户当前打开的格子；', 'item_id 填目标格子 id；')
-      .replace('item_id 不填时存到用户当前打开的格子。', 'item_id 必须填目标格子 id。')
-      .replace('当前格子和 me 已经在对话背景里，读别的格子时才需要调用。', '需要背景时先调用 palace_context；更新记忆前先读取旧页。')
-    if (name === 'palace_context') description += '开始宫殿话题或切换格子时先调用；记忆不会自动注入 Codex 对话。'
-    if (name === 'palace_add') description = description.split('视频链接按平台处理：')[0]
-      + '视频填 url 和正式作品名 title，先保存链接。'
+  const context = createContextTool(memory, '开始宫殿话题或切换格子时先调用；记忆不会自动注入 Codex 对话。')
+  const tools = new Map([...shared, context, createOpenTool(webUrl)].map(({ name, description, parameters, execute }) => {
+    const inputSchema = jsonSchema({ type: 'object', properties: parameters, additionalProperties: false }) as Tool['inputSchema']
     const tool = { name, description, inputSchema, annotations: { readOnlyHint: reads.has(name), destructiveHint: destructive.has(name) } }
     return [name, { tool, execute, validate: validator.getValidator<Record<string, unknown>>(inputSchema) }] as const
   }))
@@ -67,7 +61,6 @@ export function createServer(store: PalaceStore, webUrl: string): Server {
     const args = entry.validate(params.arguments ?? {})
     if (!args.valid) throw new McpError(ErrorCode.InvalidParams, args.errorMessage)
     let text = await entry.execute(args.data, { signal })
-    text = text.replace('否则请用户在右侧笔记本里重新勾选这些页（会把页面图片发到对话）。', '否则请读取本机 PDF 对应页的图片，或请用户把这些页的截图附到 Codex 对话。')
     if (/^操作失败：(?:palace\.json|items\/[^\n]+\.json) 刚被其他程序修改过，请重试$/.test(text)) {
       text = '操作失败：数据刚被别处改过，请重试'
     }

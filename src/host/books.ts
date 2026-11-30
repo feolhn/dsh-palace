@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { basename, extname, isAbsolute, join } from 'node:path'
 import * as core from '../core/ops.ts'
 import { newId, ShelfError, type PalaceStore } from '../core/store.ts'
-import type { SourceRef } from '../shared/palace.ts'
+import type { OutlineInput, SourceRef } from '../shared/palace.ts'
 import { isBilibili, readVideoCourse } from './bilibili.ts'
 import { readPdfInfo } from './pdf.ts'
 
@@ -23,7 +23,7 @@ export async function addBook(store: PalaceStore, args: { file?: unknown; url?: 
   const cancelled = () => { if (signal?.aborted) throw new ShelfError('已取消') }
   let source: SourceRef
   let title: string
-  let outline: core.OutlineInput[] = []
+  let outline: OutlineInput[] = []
   let outlineSource: 'bookmarks' | 'video' | undefined
   if (typeof args.url === 'string' && args.url.trim() !== '') {
     const url = args.url.trim()
