@@ -59,6 +59,8 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   assert.equal(context.content[0].text, new Memory(harness).context({ itemId: note.id }))
   await assert.rejects(call('palace_add_card', { type: 'thought', note: '无格子' }), /item_id/)
   await assert.rejects(call('palace_add_inspiration', { title: '无格子', body: '正文' }), /item_id/)
+  await assert.rejects(call('palace_add_card', { item_id: '', type: 'thought', note: '无格子' }), /item_id/)
+  await assert.rejects(call('palace_add_inspiration', { item_id: '', title: '无格子', body: '正文' }), /item_id/)
   await assert.rejects(call('palace_set_outline', { item_id: note.id, chapters: [{ sections: [] }] }), /title/)
   await assert.rejects(call('palace_set_outline', { item_id: note.id, chapters: [{ title: '章', sections: [{}] }] }), /title/)
   await assert.rejects(call('palace_set_target_dates', { items: [{ item_id: note.id }] }), /target_date/)
@@ -70,8 +72,10 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   assert.equal(harness.getItem(book.id).targetDate, '2099-01-01')
   assert.equal((await call('palace_add_inspiration', { item_id: note.id, title: '想法', body: '我想循序渐进。' })).isError, false)
   assert.equal(harness.getItem(note.id).inspirations[0].body, '我想循序渐进。')
-  assert.equal((await call('palace_wiki_write', { target: note.id, body: '最近在整理学习方法。', summary: '学习方法', topics: ['学习', '实践', '进度'] })).isError, false)
-  assert.match((await call('palace_context', { item_id: note.id })).content[0].text, /整理学习方法/)
+  const body = '最近在整理学习方法。否则请用户在右侧笔记本里重新勾选这些页（会把页面图片发到对话）。'
+  assert.equal((await call('palace_wiki_write', { target: note.id, body, summary: '学习方法', topics: ['学习', '实践', '进度'] })).isError, false)
+  assert.ok((await call('palace_context', { item_id: note.id })).content[0].text.includes(body))
+  assert.ok((await call('palace_wiki_read', { target: note.id })).content[0].text.includes(body))
   assert.equal((await call('palace_add_card', { item_id: book.id, type: 'thought', note: '循序渐进' })).isError, false)
   const evidence = [harness.getItem(note.id).inspirations[0].id, harness.getItem(book.id).cards[0].id]
   assert.equal((await call('palace_link', { from: note.id, to: book.id, why: '循序渐进', evidence: evidence.slice(0, 1), user_asked: true })).isError, true)
@@ -81,9 +85,6 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   assert.equal(new Memory(harness).arcs().length, 0)
   assert.equal((await call('palace_remove', { item_id: book.id })).isError, false)
   assert.ok(!harness.getPalace().cells.some(c => c.id === book.id))
-
-  const coreTools = readFileSync(new URL('../src/core/tools.ts', import.meta.url), 'utf8')
-  assert.ok(coreTools.includes('否则请用户在右侧笔记本里重新勾选这些页（会把页面图片发到对话）。'))
 })
 
 test('安装备份原配置，移除旧宫殿段并在末尾写入新段', (t) => {

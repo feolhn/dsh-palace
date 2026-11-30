@@ -2,7 +2,7 @@
  * EPUB 阅读器（epub.js）。脚本不打进插件主包，第一次打开时才从 Host 的 asset 接口加载（WORK §5.4）。
  * 这里只管渲染和事件，存位置、记卡片由外面的界面负责（CONTRACT §4.2）。
  */
-import type { OutlineInput } from '../../core/ops.ts'
+import type { OutlineInput } from '../../shared/palace.ts'
 import { apiUrl } from '../api.ts'
 import { wordFromPoint } from './lookup.ts'
 

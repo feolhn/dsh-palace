@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -13,7 +13,21 @@ import { apply } from '../src/host/index.ts'
 import { saveImage } from '../src/host/books.ts'
 import { SCHEMA } from '../src/shared/palace.ts'
 
-const src = fileURLToPath(new URL('../src/', import.meta.url))
+const root = fileURLToPath(new URL('../', import.meta.url))
+const localPath = path => relative(root, path).split(sep).join('/')
+const modules = ts.sys.readDirectory(root, ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
+  ['**/node_modules/**', 'demo/dist/**'], ['src/**/*', 'demo/**/*']).map(path => {
+  const source = readFileSync(path, 'utf8')
+  const { importedFiles, referencedFiles, typeReferenceDirectives } = ts.preProcessFile(source, true, true)
+  return {
+    file: localPath(path),
+    source,
+    refs: [...importedFiles, ...referencedFiles, ...typeReferenceDirectives].map(({ fileName: specifier }) => ({
+      specifier,
+      target: specifier.startsWith('.') ? localPath(resolve(dirname(path), specifier)) : specifier,
+    })),
+  }
+})
 function fresh(t) {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-boundary-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -21,16 +35,48 @@ function fresh(t) {
 }
 
 test('Core 和共享模块只引用 Node、Core 或共享模块', () => {
-  for (const area of ['core', 'shared']) {
-    const dir = join(src, area)
-    for (const name of readdirSync(dir, { recursive: true }).filter(name => /\.[cm]?tsx?$/.test(name))) {
-      const file = join(dir, name)
-      const { importedFiles, referencedFiles, typeReferenceDirectives } = ts.preProcessFile(readFileSync(file, 'utf8'), true, true)
-      for (const { fileName } of [...importedFiles, ...referencedFiles, ...typeReferenceDirectives]) {
-        const target = relative(src, resolve(dirname(file), fileName))
-        assert.ok(fileName.startsWith('node:') || (fileName.startsWith('.') && /^(core|shared)\//.test(target)), `${area}/${name} 引用了 ${fileName}`)
-      }
+  for (const { file, refs } of modules.filter(module => /^src\/(core|shared)\//.test(module.file))) {
+    for (const { specifier, target } of refs) {
+      assert.ok(specifier.startsWith('node:') || (specifier.startsWith('.') && /^src\/(core|shared)\//.test(target)), `${file} 引用了 ${specifier}`)
     }
+  }
+})
+
+for (const [description, from, forbidden] of [
+  ['前端不引用 Core 或宿主', 'src/client/', /^src\/(core|host)(\/|$)/],
+  ['插件源码不引用演示站', 'src/', /^demo(\/|$)/],
+  ['演示站不引用宿主', 'demo/', /^src\/host(\/|$)/],
+]) {
+  test(description, () => {
+    for (const { file, refs } of modules.filter(module => module.file.startsWith(from))) {
+      for (const { specifier, target } of refs) assert.doesNotMatch(target, forbidden, `${file} 引用了 ${specifier}`)
+    }
+  })
+}
+
+test('宿主 SDK 只由对应的适配模块引用', () => {
+  const harness = new Set(['src/host/index.ts', 'src/host/tools.ts', 'src/client/index.tsx', 'src/client/chat/host.tsx'])
+  for (const { file, refs } of modules) {
+    for (const { specifier } of refs) {
+      if (specifier.startsWith('@deepseek-ai/')) assert.ok(harness.has(file), `${file} 引用了 ${specifier}`)
+      if (specifier.startsWith('@modelcontextprotocol/')) assert.ok(file.startsWith('src/host/mcp/'), `${file} 引用了 ${specifier}`)
+    }
+  }
+})
+
+test('聊天插槽只由独立入口安装', () => {
+  const entries = new Set(['src/client/standalone.tsx', 'src/client/localhost.tsx', 'demo/src/main.tsx'])
+  for (const { file, source } of modules) {
+    if (entries.has(file)) continue
+    const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
+    function visit(node) {
+      if (ts.isIdentifier(node) && (node.text === 'setChatSlot' || node.text === 'mountStandalone')) {
+        const definition = file === 'src/client/chat/host.tsx' && ts.isFunctionDeclaration(node.parent) && node.parent.name === node
+        assert.ok(definition, `${file} 引用了 ${node.text}`)
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(tree)
   }
 })
 

@@ -33,6 +33,17 @@ export function createTools(store: PalaceStore, active: ActiveItems, memory = ne
     addBook: (args, signal) => addBook(store, args, signal),
     readPageTexts,
     scannedThreshold: SCANNED_THRESHOLD,
+    scannedPageHelp: '否则请用户在右侧笔记本里重新勾选这些页（会把页面图片发到对话）。',
+    videoHelp: '视频链接按平台处理：B 站（带 BV 号或 b23.tv 短链）直接传 url，会自动读出分 P / 合集和每一集的链接，title 可不填；'
+      + 'YouTube：传 url 和视频或播放列表的标题；其他平台（Netflix、爱奇艺、芒果 TV、腾讯视频、课程网站……）：从链接和用户的话认出作品，title 用作品的正式名，传 url。'
+      + '这两类建好后先停下：告诉用户已经放进来了，问要不要上网查分集和每一集的链接（要花一两分钟）；用户在原话里已经要了目录就直接查。'
+      + '查的时候分季就一季一章，用 palace_set_outline 写入（每集尽量带 url）；连载中的只写已经查实的集数，查不到链接就只写标题。'
+      + '同样的规矩适用于任何要花时间的补全（上网查目录、读很多页……）：先建格子，再问用户；几秒内就能完成的（B 站接口、PDF 书签、EPUB 目录）照旧自动做。'
+      + '没有原文、也不需要按集打勾的（比如只是想聊一部剧），用 kind=note。',
+    imageHelp: 'image 填对话里图片的本地只读路径（图片说明中的 read-only path），没有路径就填附件 id（sha256:...）。',
+    imageDescription: '截图的本地路径或附件 id',
+    currentItem: true,
+    wikiReadHelp: '当前格子和 me 已经在对话背景里，读别的格子时才需要调用。',
     saveImage: ref => saveImage(store, ref),
   }).map(({ execute, ...definition }) => defineTool({
     ...definition,
