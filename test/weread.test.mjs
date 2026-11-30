@@ -70,13 +70,16 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
       case '/book/bookmarklist':
         assert.equal(req.bookId, 'a')
         return Response.json({ updated: [
-          { bookmarkId: 'x', markText: extraMark ? '原划线已修改' : '原划线', chapterUid: 11 },
+          { bookmarkId: 'x', markText: extraMark ? '原划线已修改' : '原划线', chapterUid: 11, range: '200-220' },
           ...(extraMark ? [{ bookmarkId: 'y', markText: '新划线', chapterUid: 11 }] : []),
         ] })
       case '/review/list/mine':
         assert.equal(req.bookid, 'a')
         return Response.json(req.synckey === 0 ? {
-          reviews: [{ review: { reviewId: 'x', abstract: '引文', content: '随想', chapterUid: 10 } }], hasMore: 1, synckey: 9,
+          reviews: [
+            { review: { reviewId: 'x', abstract: '引文', content: '随想', chapterUid: 10, range: '200-220' } },
+            { review: { reviewId: 'merged', abstract: '原划线', content: '划线随想', chapterUid: '11', range: '200-220' } },
+          ], hasMore: 1, synckey: 9,
         } : { reviews: [{ review: { reviewId: 'z', content: '书评' } }], hasMore: 0 })
       default: throw new Error('没有设置假的回包')
     }
@@ -120,6 +123,8 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   assert.equal(excerpt.sectionId, chapter.sections[0].id)
   assert.deepEqual([mark.type, mark.quote, excerpt.type, excerpt.quote, excerpt.note, thought.type, thought.note],
     ['excerpt', '原划线', 'excerpt', '引文', '随想', 'thought', '书评'])
+  assert.equal(mark.note, '划线随想')
+  assert.equal(item.cards.filter(card => card.quote === '原划线').length, 1)
   await updateCard(store, { id: a.id, cardId: mark.id, note: '用户补充' })
 
   extraMark = true

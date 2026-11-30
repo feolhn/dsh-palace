@@ -47,8 +47,11 @@ type Id = string | number
 type Book = { bookId: string; title: string; author?: string; category?: string; finishReading?: number; readUpdateTime?: number; publishTime?: string; readerLink?: string; deepLink?: string }
 type Notebook = { bookId: string; book?: Book; noteCount?: number; reviewCount?: number; sort: number }
 type Chapter = { chapterUid: Id; title: string; level: number }
-type Mark = { bookmarkId: Id; chapterUid?: Id; markText: string }
-type Review = { review: { reviewId: Id; chapterUid?: Id; abstract?: string; content?: string } }
+type Position = { chapterUid?: Id; range?: string }
+type Mark = Position & { bookmarkId: Id; markText: string }
+type Review = { review: Position & { reviewId: Id; abstract?: string; content?: string } }
+const positionKey = ({ chapterUid, range }: Position) =>
+  chapterUid != null && range?.trim() ? JSON.stringify([String(chapterUid), range]) : undefined
 type Group = ImportBatch['groups'][number]
 type Reply = { errcode?: number; hasMore?: number; synckey?: number }
 const responseList = {
@@ -174,11 +177,22 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
           reviews(),
         ])
         const cards = new Map<string, Group['cards'][number]>()
+        const highlights = new Map<string, Group['cards'][number]>()
         for (const row of marks.updated) if (row.markText?.trim()) {
           const key = JSON.stringify([id, 'bookmark', row.bookmarkId])
-          cards.set(key, { key, type: 'excerpt', quote: row.markText, sectionKey: row.chapterUid?.toString() })
+          const card = { key, type: 'excerpt' as const, quote: row.markText, sectionKey: row.chapterUid?.toString() }
+          cards.set(key, card)
+          const position = positionKey(row)
+          if (position !== undefined) highlights.set(position, card)
         }
-        for (const { review: row } of notes) if (row.abstract?.trim() || row.content?.trim()) {
+        const reviewsById = new Map(notes.map(({ review }) => [review.reviewId, review]))
+        for (const row of reviewsById.values()) if (row.abstract?.trim() || row.content?.trim()) {
+          const position = positionKey(row)
+          const highlight = position === undefined ? undefined : highlights.get(position)
+          if (highlight) {
+            if (row.content?.trim()) highlight.note = highlight.note ? highlight.note + '\n\n' + row.content : row.content
+            continue
+          }
           const key = JSON.stringify([id, 'review', row.reviewId])
           cards.set(key, { key, type: row.abstract?.trim() ? 'excerpt' : 'thought', quote: row.abstract || undefined, note: row.content, sectionKey: row.chapterUid?.toString() })
         }

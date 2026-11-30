@@ -271,7 +271,7 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_scan_weread` | 查询微信读书书架及笔记概况，返回可选的 `bookId` 和阅读范围线索 |
 | `palace_import_weread` | `plan` 是要导入的 `bookId` 列表。先获取预览 token，用户确认后用同一方案和 token 作为 `confirmation` 写入 |
 
-微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。重复导入只补新增，已有卡片和目录保留。
+微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。划线与想法的章节 UID 和范围相同时，想法并入划线卡片的 `note`。重复导入只补新增，已有卡片和目录保留。
 
 ### 6.1 本地 MCP 和浏览器宫殿
 
