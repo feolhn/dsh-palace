@@ -25,7 +25,7 @@ export function createTools(store: PalaceStore, active: ActiveItems, memory = ne
       return `\n（提示：这一格的 wiki 之后新增了 ${debt} 条卡片 / 灵感，聊完方便时用 palace_wiki_write 更新；不用打断用户。）`
     }
     nudged.add(key)
-    return '\n（提示：如果这条和宫殿里别的格子有关——同一个念头、主题或疑问——可以用 palace_link 连一条电弧。）'
+    return '\n（提示：如果这条和宫殿里别的格子有关——同一个念头、主题或疑问——可以向用户提出联系，得到认可后再用 palace_link 连电弧。）'
   }
   const activeOf = (exec: { agent?: { id: string } }) => (exec.agent ? active.get(exec.agent.id) : undefined)
 

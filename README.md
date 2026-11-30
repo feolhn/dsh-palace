@@ -5,7 +5,7 @@
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-0.2.x-4d6bfe)](https://github.com/deepseek-ai/deepseek-harness)
 [![Awesome DSH Plugin](https://img.shields.io/badge/Awesome-DSH%20Plugin-fc60a8)](https://awesome-dsh-plugin.com/)
 
-> Memory Palace：一个懂你在想什么的 AI。最适合在 DeepSeek Harness 里用，也兼容 ChatGPT 桌面端（Claude 版在开发中）。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。
+> Memory Palace：一个懂你在想什么的 AI。支持 DeepSeek Harness 和 Codex（Claude 版在开发中）。把书、课、剧和随手的念头放进一座宫殿，你只管记、只管聊，AI 帮你整理，也慢慢记住你。
 
 <p align="center">
   <img src="assets/demo-1.gif" width="49%" alt="轴测视图：书与书之间的电弧">
@@ -87,6 +87,18 @@
 
 已经在 Harness 里用过的话，打开的就是你原来那座宫殿；没用过的话，会新建一座。
 
+**从当前源码安装到 Codex**（适合使用本仓库中的改造版）：在仓库目录执行：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node lib/mcp.js --install
+```
+
+安装器会备份 Codex 的 `config.toml`，只替换 `dsh-palace` 配置段。退出并重新打开你正在使用的 Codex 桌面端（或 ChatGPT 桌面端的 Codex），在新对话中说「打开我的宫殿」。源码安装后请保留仓库目录，每次更新后重新构建；移动仓库后需重新运行安装命令。
+
+如果安装器提示配置格式复杂，可用 Codex CLI 注册：首次运行安装器时，默认数据会在写配置前初始化；随后运行 `codex mcp add dsh-palace -- node /仓库绝对路径/lib/mcp.js`（路径含空格时加引号）。自定义数据目录需已有 `palace.json`，用 `--env DSH_PALACE_DATA_DIR=/数据目录` 传给 `codex mcp add`。不需要配置 DeepSeek API Key。
+
 ## 使用
 
 ### 打开宫殿
@@ -132,7 +144,9 @@
 
 - 聊天在 Codex 里进行，上面这些话都可以直接对 Codex 说。
 - 浏览器里的宫殿能看、能挪格子、能记卡片，但不能在里面聊天。点 AI 光球会跳回 Codex，新开一个对话，里面已经写好你正在看的是哪一格，接着打字就行。
-- 目前在 ChatGPT 里，AI 能看宫殿、读格子、新建格子、记卡片，也能读到记忆；整理目录、存灵感、更新记忆、连电弧，暂时还要回到 Harness 里做。
+- Codex 已支持查看宫殿、读取 PDF、新建与删除格子、记卡片、整理目录、设置目标日期、保存灵感、读写记忆以及连接和剪断电弧。删除格子前会确认，联系经你认可后才建立。
+- 开始宫殿话题或切换格子时，Codex 通过 `palace_context` 读取背景；它不会像 Harness 一样把记忆自动注入每轮对话。
+- 浏览器跳转会带上格子信息和读取记忆的提示；如果无法跳转，展开「没有跳转？复制这段话到 Codex」，复制到对话中即可。
 
 ## 数据存在哪
 
