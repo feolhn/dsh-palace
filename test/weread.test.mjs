@@ -66,11 +66,14 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
           { chapterUid: 10, title: '一章', level: 1 },
           { chapterUid: 11, title: '一节', level: 2 },
           { chapterUid: 12, title: '三级标题', level: 3 },
+          { chapterUid: 13, title: '没有层级的章' },
+          { chapterUid: 14, title: '  ' },
+          { chapterUid: 15, title: '另一章' },
         ] })
       case '/book/bookmarklist':
         assert.equal(req.bookId, 'a')
         return Response.json({ updated: [
-          { bookmarkId: 'x', markText: extraMark ? '原划线已修改' : '原划线', chapterUid: 11, range: '200-220' },
+          { bookmarkId: 'x', markText: extraMark ? '原划线已修改' : '原划线', chapterUid: 13, range: '200-220' },
           ...(extraMark ? [{ bookmarkId: 'y', markText: '新划线', chapterUid: 11 }] : []),
         ] })
       case '/review/list/mine':
@@ -78,7 +81,7 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
         return Response.json(req.synckey === 0 ? {
           reviews: [
             { review: { reviewId: 'x', abstract: '引文', content: '随想', chapterUid: 10, range: '200-220' } },
-            { review: { reviewId: 'merged', abstract: '原划线', content: '划线随想', chapterUid: '11', range: '200-220' } },
+            { review: { reviewId: 'merged', abstract: '原划线', content: '划线随想', chapterUid: '13', range: '200-220' } },
           ], hasMore: 1, synckey: 9,
         } : { reviews: [{ review: { reviewId: 'z', content: '书评' } }], hasMore: 0 })
       default: throw new Error('没有设置假的回包')
@@ -117,9 +120,11 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   assert.deepEqual(store.getItem(b.id).chapters, [])
   const item = store.getItem(a.id)
   const [mark, excerpt, thought] = item.cards
-  const [chapter] = item.chapters
+  assert.deepEqual(item.chapters.map(chapter => chapter.title), ['一章', '没有层级的章', '另一章'])
+  const [chapter, flat] = item.chapters
   assert.deepEqual(chapter.sections.map(section => section.title), ['一章', '一节'])
-  assert.equal(mark.sectionId, chapter.sections[1].id)
+  assert.equal(flat.sections[0].loc, '13')
+  assert.equal(mark.sectionId, flat.sections[0].id)
   assert.equal(excerpt.sectionId, chapter.sections[0].id)
   assert.deepEqual([mark.type, mark.quote, excerpt.type, excerpt.quote, excerpt.note, thought.type, thought.note],
     ['excerpt', '原划线', 'excerpt', '引文', '随想', 'thought', '书评'])

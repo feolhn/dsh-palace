@@ -46,7 +46,7 @@ export function wereadKey(key?: unknown, file = keyFile, dataDir?: string): bool
 type Id = string | number
 type Book = { bookId: string; title: string; author?: string; category?: string; finishReading?: number; readUpdateTime?: number; publishTime?: string; readerLink?: string; deepLink?: string }
 type Notebook = { bookId: string; book?: Book; noteCount?: number; reviewCount?: number; sort: number }
-type Chapter = { chapterUid: Id; title: string; level: number }
+type Chapter = { chapterUid: Id; title?: string; level?: number }
 type Position = { chapterUid?: Id; range?: string }
 type Mark = Position & { bookmarkId: Id; markText: string }
 type Review = { review: Position & { reviewId: Id; abstract?: string; content?: string } }
@@ -62,9 +62,12 @@ const responseList = {
 function outline(chapters: Chapter[], cards: Group['cards']): OutlineInput[] {
   const result: OutlineInput[] = []
   for (const chapter of chapters) {
-    const row = { title: chapter.title, loc: String(chapter.chapterUid), sections: [] as { title: string; loc: string }[] }
-    if (chapter.level === 1 || (chapter.level === 2 && !result.length)) result.push(row)
-    else if (chapter.level === 2) result.at(-1)!.sections!.push({ title: row.title, loc: row.loc })
+    const title = chapter.title?.trim()
+    if (!title) continue
+    const level = chapter.level ?? 1
+    const row = { title, loc: String(chapter.chapterUid), sections: [] as { title: string; loc: string }[] }
+    if (level === 1 || (level === 2 && !result.length)) result.push(row)
+    else if (level === 2) result.at(-1)!.sections!.push({ title: row.title, loc: row.loc })
   }
   const marked = new Set(cards.map(card => card.sectionKey))
   for (const row of result) {
