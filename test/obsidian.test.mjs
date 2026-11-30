@@ -28,6 +28,7 @@ test('Obsidian 扫描与导入会预览、保留原文和双链，并支持重�
   const memory = new Memory(store)
   const tools = createTools(store, new Map(), memory)
   const call = (name, args) => tools.find(tool => tool.name === name).execute(args, {})
+  assert.match(await call('palace_scan_obsidian', { path, offset: -1 }), /非负整数/)
   const scan = JSON.parse(await call('palace_scan_obsidian', { path }))
   assert.equal(scan.count, 3)
   assert.equal(scan.links, 3)
