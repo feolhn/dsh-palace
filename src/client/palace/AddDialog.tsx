@@ -95,12 +95,21 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
             </>
           )
           : mode === 'weread' ? <>
-            <input type="password" aria-label="微信读书 API Key" autoComplete="off" value={text} autoFocus
-              placeholder={saved ? '已保存，可粘贴新的 Key 更换' : '粘贴 API Key'} onChange={e => setText(e.target.value)} />
-            <div className="mp-add-alt">
-              <a href="https://weread.qq.com/r/weread-skills" target="_blank" rel="noreferrer">去领取</a>
+            <ol className="mp-weread-steps">
+              <li>
+                <a className="mp-weread-get" href="https://weread.qq.com/r/weread-skills" target="_blank" rel="noreferrer">打开微信读书官方页面，复制 API Key <span aria-hidden="true">↗</span></a>
+                <small>登录微信读书后，页面上有一串以 wrk- 开头的 Key。</small>
+              </li>
+              <li>
+                <span>粘贴到这里{saved ? '（已保存，粘贴新的可以更换）' : ''}</span>
+                <input type="password" aria-label="微信读书 API Key" autoComplete="off" value={text} autoFocus
+                  placeholder={saved ? '已保存' : 'wrk-…'} onChange={e => setText(e.target.value)} />
+              </li>
+              <li><span>继续后，在对话里和 AI 商量要导入哪些书。</span></li>
+            </ol>
+            <p className="mp-weread-note">Key 只保存在这台电脑上，不会发给 AI。
               {saved && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>删除已保存的 Key</button>}
-            </div>
+            </p>
           </> : <input value={text} autoFocus placeholder="分组名" onChange={e => setText(e.target.value)} />}
 
         {error && <p className="mp-error">{error}</p>}
