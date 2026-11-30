@@ -6,7 +6,7 @@
  * 分组展开时，放进这个分组。
  */
 import { useEffect, useRef, useState } from 'react'
-import { pickBook } from '../api.ts'
+import { pickBook, post } from '../api.ts'
 import { sessionsService, useChatSlots } from '../chat/host.tsx'
 import { palaceOp } from './data.ts'
 
@@ -15,11 +15,12 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
   parentTitle?: string
   /** 把写的内容交给 AI（打开宫殿对话并发送） */
   onAsk: (text: string) => void
-  onImport?: () => void
+  onImport?: (source: 'obsidian' | 'weread') => void
   onClose: () => void
 }) {
-  const [mode, setMode] = useState<'ask' | 'group'>('ask')
+  const [mode, setMode] = useState<'ask' | 'group' | 'weread'>('ask')
   const [text, setText] = useState('')
+  const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const chat = useChatSlots() !== undefined && sessionsService() !== undefined
@@ -28,13 +29,13 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
   const abort = useRef<AbortController>()
   useEffect(() => () => abort.current?.abort(), [])
 
-  const run = async (op: () => Promise<unknown>) => {
+  const run = async (op: () => Promise<unknown>, close = true) => {
     setBusy(true)
     setError(undefined)
     abort.current = new AbortController()
     try {
       await op()
-      onClose()
+      if (close) onClose()
     } catch (e) {
       if (abort.current?.signal.aborted) return
       setError((e as Error).message)
@@ -49,7 +50,19 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
     if (path) await run(() => palaceOp('addBook', { file: path, parentId }, abort.current?.signal))
   }
 
+  const setWereadKey = async (key?: string | null) => {
+    setSaved((await post<{ saved: boolean }>('weread-key', { key })).saved)
+    setText('')
+  }
   const submit = () => {
+    if (mode === 'weread') {
+      if (busy || (!text && !saved)) return
+      void run(async () => {
+        if (text) await setWereadKey(text.trim())
+        onImport?.('weread')
+      })
+      return
+    }
     const t = text.trim()
     if (t === '' || busy) return
     if (mode === 'group') { void run(() => palaceOp('addCell', { kind: 'group', title: t })); return }
@@ -62,7 +75,7 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
     <div className="mp-dialog-backdrop" onPointerDown={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose() }}>
       <form className="mp-dialog" onSubmit={(e) => { e.preventDefault(); submit() }}>
         <div className="mp-dialog-head">
-          <h2>{mode === 'group' ? '新建分组' : '放进宫殿'}</h2>
+          <h2>{mode === 'weread' ? '从微信读书导入' : mode === 'group' ? '新建分组' : '放进宫殿'}</h2>
           <button type="button" className="mp-text-btn" onClick={onClose}>取消</button>
         </div>
         {mode === 'ask'
@@ -74,15 +87,25 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
               <div className="mp-add-alt">
                 <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void pick()}>{busy ? '读取中…' : '选本地 PDF / EPUB…'}</button>
                 {parentId === undefined && <button type="button" className="mp-text-btn" onClick={() => { setMode('group'); setText('') }}>新建分组</button>}
-                {onImport && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => { onImport(); onClose() }}>从 Obsidian 导入</button>}
+                {onImport && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => { onImport('obsidian'); onClose() }}>从 Obsidian 导入</button>}
+                {onImport && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => {
+                  setMode('weread'); setText(''); void run(() => setWereadKey(), false)
+                }}>从微信读书导入</button>}
               </div>
             </>
           )
-          : <input value={text} autoFocus placeholder="分组名" onChange={e => setText(e.target.value)} />}
+          : mode === 'weread' ? <>
+            <input type="password" aria-label="微信读书 API Key" autoComplete="off" value={text} autoFocus
+              placeholder={saved ? '已保存，可粘贴新的 Key 更换' : '粘贴 API Key'} onChange={e => setText(e.target.value)} />
+            <div className="mp-add-alt">
+              <a href="https://weread.qq.com/r/weread-skills" target="_blank" rel="noreferrer">去领取</a>
+              {saved && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>删除已保存的 Key</button>}
+            </div>
+          </> : <input value={text} autoFocus placeholder="分组名" onChange={e => setText(e.target.value)} />}
 
         {error && <p className="mp-error">{error}</p>}
         <div className="mp-dialog-actions">
-          <button type="submit" className="mp-text-btn mp-primary" disabled={text.trim() === '' || busy}>{mode === 'group' ? '建好' : '交给 AI'}</button>
+          <button type="submit" className="mp-text-btn mp-primary" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? '保存并继续' : '继续') : mode === 'group' ? '建好' : '交给 AI'}</button>
         </div>
       </form>
     </div>

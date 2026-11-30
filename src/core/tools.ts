@@ -468,6 +468,36 @@ export function createObsidianTools(store: PalaceStore, memory: Memory, source: 
   ]
 }
 
+export function createWeReadTools(store: PalaceStore, memory: Memory, source: {
+  scan(signal?: AbortSignal): Promise<unknown>
+  prepare(plan: unknown, confirming: boolean, signal?: AbortSignal): Promise<ImportBatch>
+}): Tool[] {
+  return [
+    {
+      name: 'palace_scan_weread',
+      description: '预览微信读书书架和有划线或想法的书。用户提出导入时，先用这些信息商量要导入哪些书。',
+      parameters: {},
+      async execute(_args, { signal }) { return guard(async () => JSON.stringify(await source.scan(signal))) },
+    },
+    {
+      name: 'palace_import_weread',
+      description: '把选中的微信读书书和笔记导入宫殿。plan 填扫描得到的 bookId 列表。先省略 confirmation 进行预览，等用户确认后用同一方案和预览的 token 写入。',
+      parameters: {
+        plan: { type: 'array', required: true, items: { type: 'string' } },
+        confirmation: { type: 'string' },
+      },
+      async execute({ plan, confirmation }, { signal }) {
+        return guard(async () => {
+          if (confirmation !== undefined && typeof confirmation !== 'string') throw new ShelfError('请使用预览返回的 token')
+          const batch = await source.prepare(plan, confirmation !== undefined, signal)
+          if (signal?.aborted) throw new ShelfError('微信读书导入已取消')
+          return JSON.stringify(await importBatch(store, memory, batch, confirmation, true))
+        })
+      },
+    },
+  ]
+}
+
 /** 和自动注入共用同一份背景正文。 */
 export function createContextTool(memory: Memory, help = ''): Tool {
   return {

@@ -2,9 +2,10 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { Memory } from '../../core/memory.ts'
 import type { PalaceStore } from '../../core/store.ts'
-import { createObsidianTools, createPalaceTools } from '../../core/tools.ts'
+import { createObsidianTools, createPalaceTools, createWeReadTools } from '../../core/tools.ts'
 import { addBook, saveImage } from '../books.ts'
 import { obsidian } from '../obsidian.ts'
+import { weread } from '../weread.ts'
 import { readPageTexts, SCANNED_THRESHOLD } from '../pdf.ts'
 import type { ActiveItems } from '../routes.ts'
 
@@ -47,7 +48,7 @@ export function createTools(store: PalaceStore, active: ActiveItems, memory = ne
     wikiReadHelp: '当前格子和 me 已经在对话背景里，读别的格子时才需要调用。',
     saveImage: ref => saveImage(store, ref),
   })
-  return [...shared, ...createObsidianTools(store, memory, obsidian)].map(({ execute, ...definition }) => defineTool({
+  return [...shared, ...createObsidianTools(store, memory, obsidian), ...createWeReadTools(store, memory, weread)].map(({ execute, ...definition }) => defineTool({
     ...definition,
     output: stringOut,
     async execute(args, exec) {

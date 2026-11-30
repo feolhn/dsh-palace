@@ -13,6 +13,7 @@ import { Memory } from '../core/memory.ts'
 import { assertCellId, ShelfError, type PalaceStore } from '../core/store.ts'
 import { findSection, type Item } from '../shared/palace.ts'
 import { addBook } from './books.ts'
+import { wereadKey } from './weread.ts'
 import { lookupWord, WORD } from './dictionary.ts'
 import { pdfjsDistDir, readPageTexts, SCANNED_THRESHOLD } from './pdf.ts'
 
@@ -149,6 +150,7 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
   })
 
   return [
+    route('POST', 'weread-key', ({ body }) => json({ ok: true, saved: wereadKey(body.key, undefined, store.dir) })),
     route('GET', 'palace', () => json({
       ok: true, rev: store.rev, palace: store.getPalace(), summaries: store.summaries(), dataDir: displayPath(store.dir),
     })),

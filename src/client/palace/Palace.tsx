@@ -102,7 +102,10 @@ const ORB_CHAT = { w: 340, h: 520 }
 /** 空对话时可以点的开头（设计稿原文；宫殿的第二条是新加的）。 */
 const BOOK_PROMPTS = ['这段文字，让我想起……', '这个想法与我读过的书，有什么联系？']
 const PALACE_PROMPTS = ['这个想法与我读过的书，有什么联系？', '最近读的几本书，可以放在一起看吗？']
-const IMPORT_DRAFT = '我想导入我的 Obsidian 笔记库。请先问我文件夹路径，再帮我商量分格方案。'
+const IMPORT_DRAFT = {
+  obsidian: '我想导入我的 Obsidian 笔记库。请先问我文件夹路径，再帮我商量分格方案。',
+  weread: '我想从微信读书导入书和笔记。请先看看书架，再和我商量导入范围。',
+}
 const VIEW_KEY = 'dsh-palace:view'
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -511,7 +514,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     const { cell } = gesture
     if (!gesture.moved) {
       // 轴测视图里分组本来就是展开的
-      if (cell.href !== undefined) { openLink(cell.id); return }
+      if (cell.kind === 'note' && cell.href !== undefined) { openLink(cell.id); return }
       if (cell.kind === 'group') { if (!spreading && openGroup !== cell.id) enterGroup(cell) } else { setOrbChat(undefined); setSelected(cell.id) } // 首页的光球对话先收起，不和「与书对话」同时出现（#66）
       return
     }
@@ -791,9 +794,9 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       })()}
       {adding && <AddDialog parentId={group?.id} parentTitle={group?.title} onClose={() => setAdding(false)}
         onAsk={text => { setAsk(v => ({ text, n: (v?.n ?? 0) + 1 })); openAddChat() }}
-        onImport={onImport ? () => onImport(IMPORT_DRAFT) : chatSlots && sessionsService() ? () => {
+        onImport={onImport ? source => onImport(IMPORT_DRAFT[source]) : chatSlots && sessionsService() ? source => {
           setAsk(undefined)
-          setSeed(v => ({ text: IMPORT_DRAFT, n: (v?.n ?? 0) + 1 }))
+          setSeed(v => ({ text: IMPORT_DRAFT[source], n: (v?.n ?? 0) + 1 }))
           openAddChat()
         } : undefined} />}
       {naming !== undefined && <GroupNameDialog group={naming} onClose={() => setNaming(undefined)} />}

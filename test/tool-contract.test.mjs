@@ -46,7 +46,7 @@ test('Harness 原有 12 个工具的契约快照', async (t) => {
   await call('remove', { item_id: b })
 
   const fixture = new URL('./fixtures/harness-tools.jsonl', import.meta.url)
-  const snapshot = tools.filter(tool => !tool.name.endsWith('_obsidian')).map(({ name, description, parameters, output }) =>
+  const snapshot = tools.filter(tool => !/_(obsidian|weread)$/.test(tool.name)).map(({ name, description, parameters, output }) =>
     JSON.stringify({ name, description, parameters, output: output.schema, rendered: output.render({}, '示例'), results: results.get(name) }),
   ).join('\n') + '\n'
   assert.equal(snapshot, readFileSync(fixture, 'utf8'))
