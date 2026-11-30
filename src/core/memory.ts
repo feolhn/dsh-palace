@@ -290,24 +290,11 @@ export class Memory {
         if (r.createdAt > (cuts.get(key) ?? '')) cuts.set(key, r.createdAt)
       }
     }
-    const imported = new Map<string, Set<string>>()
-    const seen = new Set<string>()
-    return records.flatMap(r => {
-      if (r.type !== 'link' || !cells.has(r.from) || !cells.has(r.to)) return []
-      if (r.createdAt <= (cuts.get(pairKey(r.from, r.to)) ?? '')) return []
+    return records.filter((r): r is LinkRecord => {
+      if (r.type !== 'link' || !cells.has(r.from) || !cells.has(r.to)) return false
+      if (r.createdAt <= (cuts.get(pairKey(r.from, r.to)) ?? '')) return false
       const ev = Array.isArray(r.evidence) ? r.evidence : []
-      if (!ev.some(e => recordsFor(r.from).has(e)) || !ev.some(e => recordsFor(r.to).has(e))) return []
-      if (r.sourceKey !== undefined) {
-        if (cuts.has(pairKey(r.from, r.to)) || seen.has(r.sourceKey)) return []
-        let keys = imported.get(r.from)
-        if (!keys) {
-          keys = new Set(this.store.getItem(r.from).cards.flatMap(card => card.importSource?.linkKeys ?? []))
-          imported.set(r.from, keys)
-        }
-        if (!keys.has(r.sourceKey)) return []
-        seen.add(r.sourceKey)
-      }
-      return [r]
+      return ev.some(e => recordsFor(r.from).has(e)) && ev.some(e => recordsFor(r.to).has(e))
     })
   }
 

@@ -9,6 +9,15 @@ import { expandHome } from './books.ts'
 type Note = ImportBatch['groups'][number]['cards'][number] & { tags: string[] }
 type Link = ImportBatch['links'][number]
 
+function withTitle(note: string, filename: string, raw: string): string {
+  const opening = note.replace(/^(?:\uFEFF)?(?:[ \t]*\r?\n)*/, '')
+  if (/^ {0,3}#{1,6}(?:[ \t]|\r?\n|$)/.test(opening)
+    || /^ {0,3}\S[^\r\n]*\r?\n {0,3}(?:=+|-+)[ \t]*(?:\r?\n|$)/.test(opening)) return note
+  const title = posix.basename(filename).replace(/\.md$/i, '').replace(/[\r\n]+/g, ' ')
+  const newline = raw.match(/\r?\n/)?.[0] ?? '\n'
+  return `# ${title}${newline}${newline}${note}`
+}
+
 async function readVault(path: unknown, signal?: AbortSignal) {
   if (typeof path !== 'string' || !isAbsolute(expandHome(path))) throw new ShelfError('请提供 Obsidian 笔记库的绝对路径')
   const notes: Note[] = []
@@ -59,7 +68,7 @@ async function readVault(path: unknown, signal?: AbortSignal) {
             references.push({ from: key, to: target, why })
           }
         }
-        notes.push({ key, note, frontmatter, tags: [...tags].sort() })
+        notes.push({ key, note: withTitle(note, key, raw), frontmatter, tags: [...tags].sort() })
       }
     }
     await walk('')
@@ -91,6 +100,7 @@ interface Group {
   title?: unknown
   item_id?: unknown
   paths?: unknown
+  tags?: unknown
 }
 
 export const obsidian = {
@@ -137,13 +147,18 @@ export const obsidian = {
       const byPath = new Map(notes.map(note => [note.key, note]))
       for (const group of plan as Group[]) {
         if (!group || typeof group !== 'object') throw new ShelfError('分格方案无效')
-        const { title, item_id: itemId, paths } = group
-        if (!Array.isArray(paths) || paths.length === 0) throw new ShelfError('每个目标至少选一篇笔记')
-        const cards = paths.map(key => {
-          const note = typeof key === 'string' ? byPath.get(key) : undefined
-          if (!note) throw new ShelfError(`方案中的笔记不存在：${String(key)}`)
+        const { title, item_id: itemId, paths, tags } = group
+        if ((paths === undefined) === (tags === undefined)) throw new ShelfError('每个目标请在 paths 和 tags 中选一项')
+        const selection = paths ?? tags
+        if (!Array.isArray(selection) || selection.length === 0 || selection.some(value => typeof value !== 'string' || !value.trim())) {
+          throw new ShelfError('paths 或 tags 必须是非空的文字列表')
+        }
+        const cards = paths === undefined ? notes.filter(note => note.tags.some(tag => selection.includes(tag))) : selection.map(key => {
+          const note = byPath.get(key)
+          if (!note) throw new ShelfError(`方案中的笔记不存在：${key}`)
           return note
         })
+        if (cards.length === 0) throw new ShelfError('所选标签没有匹配的笔记')
         if (typeof itemId === 'string' && itemId) groups.push({ key: itemId, itemId, title: '', cards })
         else if (itemId === undefined && typeof title === 'string' && title.trim()) groups.push({ key: 'title:' + title.trim(), title: title.trim(), cards })
         else throw new ShelfError('每个目标请填已有格子 item_id 或新格子 title')

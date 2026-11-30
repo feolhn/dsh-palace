@@ -43,7 +43,7 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
       const card: Card = {
         ...(previous?.card ?? { id: stableId('k', batch.source, input.key), type: 'thought', createdAt: at }),
         note: previous?.card.importSource?.digest === content ? previous.card.note : input.note,
-        importSource: { source: batch.source, key: input.key, digest: content, frontmatter: input.frontmatter, linkKeys: [] },
+        importSource: { source: batch.source, key: input.key, digest: content, frontmatter: input.frontmatter },
       }
       selected.set(input.key, { cell: previous?.cell ?? target!, card, previous: previous?.card })
     }
@@ -59,13 +59,11 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
     const occurrence = (occurrences.get(pair) ?? 0) + 1
     occurrences.set(pair, occurrence)
     const sourceKey = digest([batch.source, pair, occurrence, from.cell.id, to.cell.id])
-    from.card.importSource!.linkKeys.push(sourceKey)
     links.push({ sourceKey, from: from.cell.id, to: to.cell.id, why: link.why, evidence: [from.card.id, to.card.id], fromPath: link.from, toPath: link.to })
   }
 
   const changed = [...selected.values()].filter(({ previous, card }) =>
-    previous === undefined || previous.importSource?.digest !== card.importSource?.digest
-      || JSON.stringify(previous.importSource?.linkKeys) !== JSON.stringify(card.importSource?.linkKeys))
+    previous === undefined || previous.importSource?.digest !== card.importSource?.digest)
   const { pending, arcs, strands } = memory.previewImportedLinks(
     links.map(({ sourceKey, from, to, why, evidence }) => ({ sourceKey, from, to, why, evidence })),
   )

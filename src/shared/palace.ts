@@ -89,7 +89,7 @@ export interface Card {
   image?: string
   createdAt: string
   /** 外部导入的身份和原始元数据。 */
-  importSource?: { source: string; key: string; digest: string; frontmatter?: string; linkKeys: string[] }
+  importSource?: { source: string; key: string; digest: string; frontmatter?: string }
   /** 分享卡片的排版草稿，由 share 模块定义，core 原样保存。 */
   share?: unknown
 }

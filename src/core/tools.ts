@@ -441,7 +441,7 @@ export function createObsidianTools(store: PalaceStore, memory: Memory, source: 
     },
     {
       name: 'palace_import_obsidian',
-      description: '导入 Obsidian 笔记。plan 省略时按文件夹建格；扁平笔记库按标签和双链商量分格，用 plan 指定新格子标题或已有书格 id 及库内相对路径列表。'
+      description: '导入 Obsidian 笔记。plan 省略时按文件夹建格；扁平笔记库按标签和双链商量分格。plan 每个目标用 paths 或 tags 选笔记，二选一，再指定新格子标题或已有格子 id。'
         + '先省略 confirmation 获取新增格子、卡片和电弧的预览，向用户复述并等确认，再用相同方案和预览的 token 调用。'
         + '双链自动连线。导入后按结果里的两端笔记路径读原文，必要时用 palace_link 的 update_why 改顺题词。',
       parameters: {
@@ -450,7 +450,8 @@ export function createObsidianTools(store: PalaceStore, memory: Memory, source: 
           type: 'array', items: { type: 'object', additionalProperties: false, properties: {
             title: { type: 'string', description: '新笔记格子标题' },
             item_id: { type: 'string', description: '已有书或笔记格子 id' },
-            paths: { type: 'array', items: { type: 'string' }, required: true, description: '扫描返回的笔记相对路径' },
+            paths: { type: 'array', items: { type: 'string' }, description: '扫描返回的笔记相对路径' },
+            tags: { type: 'array', items: { type: 'string' }, description: '扫描返回的标签，匹配其中任意一个就选入' },
           } },
         },
         confirmation: { type: 'string', description: '仅在用户确认后传入预览返回的 token' },
