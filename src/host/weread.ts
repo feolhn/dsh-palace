@@ -157,6 +157,7 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
       if (confirming && prepared?.key === key && prepared.plan === fingerprint) return prepared.batch
       if (confirming) throw new ShelfError('微信读书导入预览已变化，请重新预览并确认')
       const { books } = listing?.key === key ? listing.data : await shelf(key, signal)
+      // 本次预览复用扫描结果。下次直接同步重新查笔记概况，才能发现原来没有笔记的书新增了笔记。
       listing = undefined
       const ids = explicit ?? [...books.keys()].filter(imported)
       if (!ids.length) throw new ShelfError('没有可同步的书，请先选书导入')
@@ -167,12 +168,10 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
         const href = [book.readerLink, book.deepLink].find(link => typeof link === 'string' && /^https?:\/\//.test(link))
         const group: Group = { key: id, kind: 'book', title: book.title, href, cards: [] }
         groups.push(group)
-        if (imported(id)) {
-          const { book: { progress, finishTime } } = await request<Reply & { book: { progress?: number; finishTime?: number } }>(key, '/book/getprogress', { bookId: id }, signal)
-          if (typeof progress === 'number' && Number.isInteger(progress) && progress >= 0 && progress <= 100) {
-            const finish = progress === 100 && typeof finishTime === 'number' && finishTime > 0 ? new Date(finishTime * 1000) : undefined
-            group.progress = { percent: progress / 100, finishedAt: finish && Number.isFinite(finish.getTime()) ? today(finish) : undefined }
-          }
+        const { book: { progress, finishTime } } = await request<Reply & { book: { progress?: number; finishTime?: number } }>(key, '/book/getprogress', { bookId: id }, signal)
+        if (typeof progress === 'number' && Number.isInteger(progress) && progress >= 0 && progress <= 100) {
+          const finish = progress === 100 && typeof finishTime === 'number' && finishTime > 0 ? new Date(finishTime * 1000) : undefined
+          group.progress = { percent: progress / 100, finishedAt: finish && Number.isFinite(finish.getTime()) ? today(finish) : undefined }
         }
         if (!book.hasNotes) continue
         const reviews = async () => {

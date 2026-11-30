@@ -271,7 +271,7 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_scan_weread` | 查询微信读书书架及笔记概况，返回 `bookId`、阅读范围线索和是否已导入（`imported`） |
 | `palace_import_weread` | `plan` 是要导入的 `bookId` 列表，省略时同步已导入的书。预览给出新增和更新的卡片数及进度，用户确认后用同一方案和 token 作为 `confirmation` 写入 |
 
-微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。划线与想法的章节 UID 和范围相同时，想法并入划线卡片的 `note`。同步按来源 id 去重，仅写新增或内容发生变化的卡片。来源删掉的划线、未变的卡片和已有目录保留。对已导入的书，`/book/getprogress` 的 0–100 百分数换成 0–1 存在 `position.percent`，`position.loc` 为空，只有 100 且有读完时间时写 `finishedAt`。
+微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。划线与想法的章节 UID 和范围相同时，想法并入划线卡片的 `note`。同步按来源 id 去重，仅写新增或内容发生变化的卡片。来源删掉的划线、未变的卡片和已有目录保留。对本次方案里的书，`/book/getprogress` 的 0–100 百分数换成 0–1 存在 `position.percent`，`position.loc` 为空，只有 100 且有读完时间时写 `finishedAt`，其余情况保留已有的读完标记。
 
 ### 6.1 本地 MCP 和浏览器宫殿
 

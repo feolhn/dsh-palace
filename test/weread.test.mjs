@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Memory } from '../src/core/memory.ts'
-import { updateCard } from '../src/core/ops.ts'
+import { updateCard, updateItem } from '../src/core/ops.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import { createWeReadTools } from '../src/core/tools.ts'
 import { summaryOf, today } from '../src/shared/palace.ts'
@@ -60,7 +60,7 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
           ? { books: [{ bookId: 'a', noteCount: 1, reviewCount: 2, sort: 7 }], hasMore: 1 }
           : { books: [{ bookId: 'b', bookmarkCount: 2, sort: 3 }, { bookId: 'c', noteCount: 1, sort: 2 }], hasMore: 0 })
       case '/book/getprogress':
-        assert.ok(['a', 'b'].includes(req.bookId), '只请求已导入的电子书')
+        assert.ok(['a', 'b'].includes(req.bookId), '只请求本次方案里的电子书')
         return Response.json({ book: { progress: req.bookId === 'a' ? percent : 1, ...(req.bookId === 'a' ? { finishTime } : {}) } })
       case '/book/chapterinfo':
         assert.equal(req.bookId, 'a')
@@ -113,7 +113,8 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   assert.equal(calls.filter(req => req.api_name === '/shelf/sync').length, 1)
   assert.deepEqual(calls.filter(req => req.api_name === '/review/list/mine').map(req => req.synckey), [0, 9])
   assert.equal(peak, 3)
-  assert.ok(!calls.some(req => req.api_name === '/book/getprogress'))
+  assert.deepEqual(calls.filter(req => req.api_name === '/book/getprogress').map(req => req.bookId), ['a', 'b'])
+  assert.deepEqual(preview.progress.map(({ bookId, percent }) => [bookId, percent]), [['a', 63], ['b', 1]])
   const count = calls.length
   key = fakeKey + '-replacement'
   assert.match(await run({ plan, confirmation: preview.token }), /重新预览/)
@@ -127,6 +128,8 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   assert.equal(a.href, 'https://weread.qq.com/web/reader/fixture')
   assert.deepEqual(store.getItem(b.id).chapters, [])
   const item = store.getItem(a.id)
+  assert.equal(summaryOf(item).percent, 0.63)
+  assert.equal(summaryOf(store.getItem(b.id)).percent, 0.01)
   const [mark, excerpt, thought] = item.cards
   assert.deepEqual(item.chapters.map(chapter => chapter.title), ['一章', '没有层级的章', '另一章'])
   const [chapter, flat] = item.chapters
@@ -142,14 +145,15 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
 
   await t.test('第二次导入默认同步已导入的书，只补新增划线', async () => {
     extraMark = true
+    percent = 73
     const scan = JSON.parse(await tools[0].execute({}, {}))
     assert.deepEqual(scan.books.map(book => book.imported), [true, true, false])
     const again = JSON.parse(await run({}))
     assert.equal(again.cells, 0)
     assert.equal(again.cards, 1)
     assert.equal(again.updatedCards, 0)
-    assert.deepEqual(again.progress.map(({ bookId, percent }) => [bookId, percent]), [['a', 63], ['b', 1]])
-    assert.equal(store.getItem(a.id).position, undefined)
+    assert.deepEqual(again.progress.map(({ bookId, percent }) => [bookId, percent]), [['a', 73], ['b', 1]])
+    assert.equal(store.getItem(a.id).position.percent, 0.63)
     const count = calls.length
     await run({ confirmation: again.token })
     assert.equal(calls.length, count)
@@ -158,7 +162,7 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
     assert.equal(updated.cards.length, 4)
     assert.deepEqual(updated.cards[0], { ...mark, note: '用户补充' })
     assert.equal(updated.cards.at(-1).sectionId, chapter.sections[1].id)
-    assert.equal(summaryOf(updated).percent, 0.63)
+    assert.equal(summaryOf(updated).percent, 0.73)
     assert.equal(summaryOf(store.getItem(b.id)).percent, 0.01)
   })
 
@@ -178,12 +182,14 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   })
 
   await t.test('百分比用于进度环，有读完时间才标记读完', async () => {
+    await updateItem(store, { id: b.id, finishedAt: '2025-01-01' })
     percent = 100
     let preview = JSON.parse(await run({}))
     assert.deepEqual(preview.progress[0], { bookId: 'a', title: '甲', percent: 100, finished: false })
     await run({ confirmation: preview.token })
     assert.equal(summaryOf(store.getItem(a.id)).percent, 1)
     assert.equal(summaryOf(store.getItem(a.id)).finished, false)
+    assert.equal(store.getItem(b.id).finishedAt, '2025-01-01')
 
     finishTime = 1760000000
     preview = JSON.parse(await run({}))

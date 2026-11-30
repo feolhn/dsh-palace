@@ -43,11 +43,13 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
       newCells.set(id, target)
     }
     if (target && group.chapters?.length && (newCells.has(id) || store.getItem(id).chapters.length === 0)) outlines.set(id, group.chapters)
-    if (target?.kind === 'book' && group.progress && !newCells.has(id)) {
+    if (target?.kind === 'book' && group.progress) {
       const { percent, finishedAt } = group.progress
-      const item = store.getItem(id)
-      progress.push({ bookId: group.key, title: target.title, percent: Math.round(percent * 100), finished: finishedAt !== undefined })
-      if (item.position?.loc !== '' || item.position.percent !== percent || item.finishedAt !== finishedAt) progressWrites.set(id, group.progress)
+      const item = newCells.has(id) ? undefined : store.getItem(id)
+      progress.push({ bookId: group.key, title: target.title, percent: Math.round(percent * 100), finished: (finishedAt ?? item?.finishedAt) !== undefined })
+      if (item?.position?.loc !== '' || item.position.percent !== percent || (finishedAt !== undefined && item.finishedAt !== finishedAt)) {
+        progressWrites.set(id, group.progress)
+      }
     }
     for (const input of group.cards) {
       if (selected.has(input.key)) throw new ShelfError(`方案里重复出现：${input.key}`)
@@ -100,8 +102,7 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
       for (const [id, { percent, finishedAt }] of progressWrites) {
         const item = tx.item(id)
         item.position = { loc: '', percent }
-        if (finishedAt === undefined) delete item.finishedAt
-        else item.finishedAt = finishedAt
+        if (finishedAt !== undefined) item.finishedAt = finishedAt
       }
       for (const [id, chapters] of outlines) tx.item(id).chapters = buildChapters(chapters)
       for (const { cell, card, previous, sectionKey } of changed) {
