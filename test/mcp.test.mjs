@@ -33,7 +33,7 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   await client.connect(clientSide)
   const { tools } = await client.listTools()
   assert.deepEqual(tools.map(tool => tool.name).sort(),
-    ['palace_add', 'palace_add_card', 'palace_add_inspiration', 'palace_context', 'palace_import_obsidian', 'palace_link', 'palace_open', 'palace_overview', 'palace_read', 'palace_remove', 'palace_scan_obsidian', 'palace_set_outline', 'palace_set_target_dates', 'palace_unlink', 'palace_wiki_read', 'palace_wiki_write'])
+    ['palace_add', 'palace_add_card', 'palace_add_inspiration', 'palace_context', 'palace_import_obsidian', 'palace_import_weread', 'palace_link', 'palace_open', 'palace_overview', 'palace_read', 'palace_remove', 'palace_scan_obsidian', 'palace_scan_weread', 'palace_set_outline', 'palace_set_target_dates', 'palace_unlink', 'palace_wiki_read', 'palace_wiki_write'])
   for (const { name, description } of tools) {
     assert.doesNotMatch(description, /当前打开|sha256|附件 id|已经在对话背景里/, name)
     if (name === 'palace_add') assert.doesNotMatch(description, /B 站/)
@@ -42,7 +42,7 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   }
   assert.match(client.getInstructions(), /先调用 palace_context/)
   for (const tool of tools) {
-    assert.equal(tool.annotations.readOnlyHint, ['palace_context', 'palace_open', 'palace_overview', 'palace_read', 'palace_scan_obsidian', 'palace_wiki_read'].includes(tool.name))
+    assert.equal(tool.annotations.readOnlyHint, ['palace_context', 'palace_open', 'palace_overview', 'palace_read', 'palace_scan_obsidian', 'palace_scan_weread', 'palace_wiki_read'].includes(tool.name))
     assert.equal(tool.annotations.destructiveHint, ['palace_remove', 'palace_unlink'].includes(tool.name), tool.name)
   }
   const call = (name, args) => client.callTool({ name, arguments: args })

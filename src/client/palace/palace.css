@@ -170,6 +170,14 @@
 .mp-add-alt { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; }
 .mp-add-alt .mp-text-btn { opacity: .7; }
 .mp-add-alt .mp-text-btn:hover { opacity: 1; }
+.mp-weread-steps { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 1.6; }
+.mp-weread-steps li > span, .mp-weread-steps small { display: block; }
+.mp-weread-steps small { margin-top: 4px; font-size: 11px; opacity: .6; }
+.mp-weread-steps input { margin-top: 6px; }
+.mp-root .mp-weread-get { display: inline-block; padding: 7px 14px; border: 1px solid var(--mp-edge, #ffffffcc); background: var(--mp-hover, #fffcf259); color: inherit; text-decoration: none; }
+.mp-root .mp-weread-get:hover { filter: brightness(1.05); }
+.mp-weread-note { margin: 14px 0 0; font-size: 11px; opacity: .65; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.mp-hard .mp-weread-get { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-dialog-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
 
 /* ---------- AI 对话（嵌入 Harness 原生对话，外框按设计稿的「与宫殿对话」） ---------- */

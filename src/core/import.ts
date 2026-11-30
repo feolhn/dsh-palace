@@ -1,20 +1,23 @@
 import { createHash } from 'node:crypto'
-import { emptyItem, type Card, type Cell } from '../shared/palace.ts'
+import { emptyItem, type Card, type Cell, type OutlineInput } from '../shared/palace.ts'
 import { type ImportedLink, Memory } from './memory.ts'
-import { firstEmptySlot } from './ops.ts'
+import { buildChapters, firstEmptySlot } from './ops.ts'
 import { nowIso, ShelfError, type PalaceStore } from './store.ts'
 
 /** 各来源先转换成同一份导入数据，再由 Core 预览和写入。 */
 export interface ImportBatch {
   source: string
-  groups: { key: string; title: string; itemId?: string; cards: { key: string; note: string; frontmatter?: string }[] }[]
+  groups: {
+    key: string; title: string; itemId?: string; kind?: 'book' | 'note'; href?: string; chapters?: OutlineInput[]
+    cards: { key: string; note?: string; frontmatter?: string; type?: 'thought' | 'excerpt'; quote?: string; sectionKey?: string }[]
+  }[]
   links: { from: string; to: string; why: string }[]
 }
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 const stableId = (prefix: string, ...key: string[]) => `${prefix}_${digest(key).slice(0, 10)}`
 
-export async function importBatch(store: PalaceStore, memory: Memory, batch: ImportBatch, confirmation?: string) {
+export async function importBatch(store: PalaceStore, memory: Memory, batch: ImportBatch, confirmation?: string, onlyNew = false) {
   const palace = store.getPalace()
   const cells = new Map(palace.cells.map(cell => [cell.id, cell]))
   const placed = new Map<string, { cell: Cell; card: Card }>()
@@ -25,27 +28,29 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
     }
   }
   const newCells = new Map<string, Cell>()
-  const selected = new Map<string, { cell: Cell; card: Card; previous?: Card }>()
+  const outlines = new Map<string, OutlineInput[]>()
+  const selected = new Map<string, { cell: Cell; card: Card; previous?: Card; sectionKey?: string }>()
   const at = nowIso()
   for (const group of batch.groups) {
     const id = group.itemId ?? stableId('c', batch.source, group.key)
     let target = cells.get(id) ?? newCells.get(id)
     if (group.itemId !== undefined && (target === undefined || target.kind === 'group')) throw new ShelfError('导入目标必须是已有的书或笔记格子')
+    if (target === undefined && (group.kind === 'book' || group.cards.some(card => !placed.has(card.key)))) {
+      target = { id, kind: group.kind ?? 'note', title: group.title, href: group.href, parentId: null, col: 0, row: 0, createdAt: at }
+      newCells.set(id, target)
+    }
+    if (target && group.chapters?.length && (newCells.has(id) || store.getItem(id).chapters.length === 0)) outlines.set(id, group.chapters)
     for (const input of group.cards) {
       if (selected.has(input.key)) throw new ShelfError(`方案里重复出现：${input.key}`)
       const previous = placed.get(input.key)
       if (previous && group.itemId !== undefined && previous.cell.id !== group.itemId) throw new ShelfError(`已导入的笔记留在原格子：${input.key}`)
-      if (previous === undefined && target === undefined) {
-        target = { id, kind: 'note', title: group.title, parentId: null, col: 0, row: 0, createdAt: at }
-        newCells.set(id, target)
-      }
-      const content = digest([input.note, input.frontmatter])
+      const content = digest(input.type === undefined ? [input.note, input.frontmatter] : [input.type, input.note, input.quote, input.sectionKey])
       const card: Card = {
-        ...(previous?.card ?? { id: stableId('k', batch.source, input.key), type: 'thought', createdAt: at }),
+        ...(previous?.card ?? { id: stableId('k', batch.source, input.key), type: input.type ?? 'thought', quote: input.quote, createdAt: at }),
         note: previous?.card.importSource?.digest === content ? previous.card.note : input.note,
         importSource: { source: batch.source, key: input.key, digest: content, frontmatter: input.frontmatter },
       }
-      selected.set(input.key, { cell: previous?.cell ?? target!, card, previous: previous?.card })
+      selected.set(input.key, { cell: previous?.cell ?? target!, card, previous: previous?.card, sectionKey: input.sectionKey })
     }
   }
 
@@ -63,7 +68,7 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
   }
 
   const changed = [...selected.values()].filter(({ previous, card }) =>
-    previous === undefined || previous.importSource?.digest !== card.importSource?.digest)
+    previous === undefined || (!onlyNew && previous.importSource?.digest !== card.importSource?.digest))
   const { pending, arcs, strands } = memory.previewImportedLinks(
     links.map(({ sourceKey, from, to, why, evidence }) => ({ sourceKey, from, to, why, evidence })),
   )
@@ -71,18 +76,21 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
     cells: newCells.size, cards: changed.filter(x => !x.previous).length,
     updatedCards: changed.filter(x => x.previous).length, arcs, strands,
   }
-  const token = digest([batch, [...selected].map(([key, x]) => [key, x.cell.id, x.previous?.id]), links, pending, summary])
+  const token = digest([batch, [...selected].map(([key, x]) => [key, x.cell.id, x.previous?.id]), links, pending, [...outlines.keys()], summary])
   if (confirmation === undefined) return { preview: true, ...summary, token }
   if (confirmation !== token) throw new ShelfError('笔记、方案或宫殿已变化，请重新预览并确认')
-  if (changed.length || newCells.size) {
+  if (changed.length || newCells.size || outlines.size) {
     await store.mutate(tx => {
       for (const cell of newCells.values()) {
         Object.assign(cell, firstEmptySlot(tx.palace, null))
         tx.palace.cells.push(cell)
         tx.createItem(emptyItem(cell.id, null))
       }
-      for (const { cell, card, previous } of changed) {
-        const cards = tx.item(cell.id).cards
+      for (const [id, chapters] of outlines) tx.item(id).chapters = buildChapters(chapters)
+      for (const { cell, card, previous, sectionKey } of changed) {
+        const item = tx.item(cell.id)
+        if (sectionKey !== undefined) card.sectionId = item.chapters.flatMap(chapter => chapter.sections).find(section => section.loc === sectionKey)?.id
+        const { cards } = item
         const index = previous === undefined ? -1 : cards.findIndex(value => value.id === previous.id)
         if (index === -1) cards.push(card)
         else cards[index] = card

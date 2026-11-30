@@ -242,6 +242,7 @@ function mountEpub(el: HTMLElement, opts: {
 | GET | `arcs` | `{ rev, arcs }`：电弧，`[{ from, to, strands, why, lastAt, links }]`，按股数排序（见 §8） |
 | POST | `cut-arc` | `{ from, to }`：用户剪断两格之间的电弧 |
 | GET | `lookup?word=` | `{ supported, definition, lemma? }`：查词（#43），用 macOS 自带词典（Dictionary Services，经 osascript JXA，单词作参数传入）；`lemma` 是变形词的原形和释义；非 macOS `supported: false` |
+| POST | `weread-key` | 查询 `{}`、保存 `{ key: string }` 或删除 `{ key: null }`，只返回 `{ saved }`，文件是数据目录外的 `~/.dsh-palace/weread.json`（权限 `0600`） |
 | POST | `open-dictionary` | `{ word }`：在系统「词典」App 里打开完整词条 |
 | GET | `chat-workspace` | `{ cwd }`：数据目录的绝对路径，前端把它登记成工作区「Memory Palace」，宫殿里的 AI 对话建在这里（见 §7） |
 
@@ -249,7 +250,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 ## 6. AI 工具
 
-工具定义和处理函数共用 `src/core/tools.ts`。各入口提供必要的提示和输入说明，由 Core 组装工具定义及扫描页提示。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 14 个工具由 Harness 和 MCP 共用。
+工具定义和处理函数共用 `src/core/tools.ts`。各入口提供必要的提示和输入说明，由 Core 组装工具定义及扫描页提示。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 16 个工具由 Harness 和 MCP 共用。
 
 | 工具 | 作用 |
 |---|---|
@@ -267,10 +268,14 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_unlink` | 剪断两格之间的电弧 |
 | `palace_scan_obsidian` | 给定本机笔记库 `path`，只读扫描文件夹、篇数、标签和双链；用 `nextOffset` 分页查看笔记 |
 | `palace_import_obsidian` | 按 `path` 导入。省略 `plan` 时按文件夹分格。方案中的每个目标用 `title` 或 `item_id` 指定格子，用 `paths` 或 `tags` 二选一选笔记。标签匹配任意一个即选入，多个目标选中同一篇会报错。首次调用返回预览，用户确认后把预览 token 作为 `confirmation` 传回 |
+| `palace_scan_weread` | 查询微信读书书架及笔记概况，返回可选的 `bookId` 和阅读范围线索 |
+| `palace_import_weread` | `plan` 是要导入的 `bookId` 列表。先获取预览 token，用户确认后用同一方案和 token 作为 `confirmation` 写入 |
+
+微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。划线与想法的章节 UID 和范围相同时，想法并入划线卡片的 `note`。重复导入只补新增，已有卡片和目录保留。
 
 ### 6.1 本地 MCP 和浏览器宫殿
 
-`node lib/mcp.js` 通过 stdio 暴露上表全部 14 个工具，另加 `palace_context` 和 `palace_open`，共 16 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
+`node lib/mcp.js` 通过 stdio 暴露上表全部 16 个工具，另加 `palace_context` 和 `palace_open`，共 18 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
 
 MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送。
 

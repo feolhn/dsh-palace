@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
+import { Memory } from '../src/core/memory.ts'
+import { updateCard } from '../src/core/ops.ts'
+import { PalaceStore } from '../src/core/store.ts'
+import { createWeReadTools } from '../src/core/tools.ts'
+import { createWeRead, wereadKey } from '../src/host/weread.ts'
+
+const fakeKey = 'wrk-fixture-only'
+function temp(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-weread-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  return dir
+}
+
+test('微信读书凭据以 0600 保存，可替换和删除，并拒绝存入宫殿数据目录', t => {
+  const dir = temp(t)
+  const file = join(dir, 'local', 'weread.json')
+  assert.equal(wereadKey(undefined, file), false)
+  assert.throws(() => wereadKey(fakeKey, file, dir), /数据目录外/)
+  assert.equal(wereadKey(fakeKey, file), true)
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  assert.equal(wereadKey(undefined, file), true)
+  assert.equal(wereadKey(fakeKey + '-replacement', file), true)
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { key: fakeKey + '-replacement' })
+  assert.equal(wereadKey(null, file), false)
+  assert.equal(wereadKey(undefined, file), false)
+})
+
+test('扫描分页、预览确认、章节挂载和去重通过，确认时复用已预览数据', async t => {
+  const calls = []
+  let running = 0, peak = 0, extraMark = false, rateLimit = true
+  const fetcher = async (url, init) => {
+    const req = JSON.parse(init.body)
+    const { api_name } = req
+    calls.push(req)
+    assert.equal(url, 'https://i.weread.qq.com/api/agent/gateway')
+    assert.equal(init.headers.Authorization, 'Bearer ' + fakeKey)
+    assert.equal(init.redirect, 'error')
+    assert.match(req.skill_version, /^1\.0\./)
+    assert.ok(!('params' in req))
+    running += 1
+    peak = Math.max(peak, running)
+    await delay(1, undefined, { signal: init.signal }).finally(() => { running -= 1 })
+    switch (api_name) {
+      case '/shelf/sync':
+        return Response.json({ books: [
+          { bookId: 'a', title: '甲', finishReading: 1, readerLink: 'https://weread.qq.com/web/reader/fixture' },
+          { bookId: 'b', title: '乙' },
+        ], albums: [{}], mp: { entry: true } })
+      case '/user/notebooks':
+        return Response.json(req.lastSort === undefined
+          ? { books: [{ bookId: 'a', noteCount: 1, reviewCount: 2, sort: 7 }], hasMore: 1 }
+          : { books: [{ bookId: 'b', bookmarkCount: 2, sort: 3 }], hasMore: 0 })
+      case '/book/chapterinfo':
+        assert.equal(req.bookId, 'a')
+        if (rateLimit) {
+          rateLimit = false
+          return new Response(null, { status: 429, headers: { 'retry-after': '0' } })
+        }
+        return Response.json({ chapters: [
+          { chapterUid: 10, title: '一章', level: 1 },
+          { chapterUid: 11, title: '一节', level: 2 },
+          { chapterUid: 12, title: '三级标题', level: 3 },
+          { chapterUid: 13, title: '没有层级的章' },
+          { chapterUid: 14, title: '  ' },
+          { chapterUid: 15, title: '另一章' },
+        ] })
+      case '/book/bookmarklist':
+        assert.equal(req.bookId, 'a')
+        return Response.json({ updated: [
+          { bookmarkId: 'x', markText: extraMark ? '原划线已修改' : '原划线', chapterUid: 13, range: '200-220' },
+          ...(extraMark ? [{ bookmarkId: 'y', markText: '新划线', chapterUid: 11 }] : []),
+        ] })
+      case '/review/list/mine':
+        assert.equal(req.bookid, 'a')
+        return Response.json(req.synckey === 0 ? {
+          reviews: [
+            { review: { reviewId: 'x', abstract: '引文', content: '随想', chapterUid: 10, range: '200-220' } },
+            { review: { reviewId: 'merged', abstract: '原划线', content: '划线随想', chapterUid: '13', range: '200-220' } },
+          ], hasMore: 1, synckey: 9,
+        } : { reviews: [{ review: { reviewId: 'z', content: '书评' } }], hasMore: 0 })
+      default: throw new Error('没有设置假的回包')
+    }
+  }
+  let key = fakeKey
+  const store = new PalaceStore(temp(t))
+  const tools = createWeReadTools(store, new Memory(store), createWeRead(fetcher, () => key))
+  const scan = JSON.parse(await tools[0].execute({}, {}))
+  assert.equal(scan.total, 4)
+  assert.equal(scan.withNotes, 1)
+  assert.equal(scan.books[0].finished, true)
+  assert.deepEqual(calls.filter(call => call.api_name === '/user/notebooks').map(req => req.lastSort), [undefined, 7])
+
+  const run = args => tools[1].execute(args, {})
+  const plan = ['a', 'b']
+  assert.match(await run({ plan, confirmation: 'invalid' }), /重新预览/)
+  const preview = JSON.parse(await run({ plan }))
+  assert.equal(preview.cells, 2)
+  assert.equal(preview.cards, 3)
+  assert.equal(store.getPalace().cells.length, 0)
+  assert.equal(calls.filter(req => req.api_name === '/shelf/sync').length, 1)
+  assert.deepEqual(calls.filter(req => req.api_name === '/review/list/mine').map(req => req.synckey), [0, 9])
+  assert.equal(peak, 3)
+  const count = calls.length
+  key = fakeKey + '-replacement'
+  assert.match(await run({ plan, confirmation: preview.token }), /重新预览/)
+  key = fakeKey
+  assert.match(await run({ plan, confirmation: 'invalid' }), /重新预览/)
+  assert.equal(JSON.parse(await run({ plan, confirmation: preview.token })).cards, 3)
+  assert.equal(calls.length, count)
+
+  const [a, b] = store.getPalace().cells
+  assert.equal(a.kind, 'book')
+  assert.equal(a.href, 'https://weread.qq.com/web/reader/fixture')
+  assert.deepEqual(store.getItem(b.id).chapters, [])
+  const item = store.getItem(a.id)
+  const [mark, excerpt, thought] = item.cards
+  assert.deepEqual(item.chapters.map(chapter => chapter.title), ['一章', '没有层级的章', '另一章'])
+  const [chapter, flat] = item.chapters
+  assert.deepEqual(chapter.sections.map(section => section.title), ['一章', '一节'])
+  assert.equal(flat.sections[0].loc, '13')
+  assert.equal(mark.sectionId, flat.sections[0].id)
+  assert.equal(excerpt.sectionId, chapter.sections[0].id)
+  assert.deepEqual([mark.type, mark.quote, excerpt.type, excerpt.quote, excerpt.note, thought.type, thought.note],
+    ['excerpt', '原划线', 'excerpt', '引文', '随想', 'thought', '书评'])
+  assert.equal(mark.note, '划线随想')
+  assert.equal(item.cards.filter(card => card.quote === '原划线').length, 1)
+  await updateCard(store, { id: a.id, cardId: mark.id, note: '用户补充' })
+
+  extraMark = true
+  const again = JSON.parse(await run({ plan }))
+  assert.equal(again.cards, 1)
+  assert.equal(again.updatedCards, 0)
+  await run({ plan, confirmation: again.token })
+  assert.deepEqual(store.getPalace().cells.map(cell => cell.id), [a.id, b.id])
+  const updated = store.getItem(a.id)
+  assert.equal(updated.cards.length, 4)
+  assert.deepEqual(updated.cards[0], { ...mark, note: '用户补充' })
+  assert.equal(updated.cards.at(-1).sectionId, chapter.sections[1].id)
+})
+
+test('微信读书请求取消及上游错误只返回固定提示', async () => {
+  const source = createWeRead(async () => Response.json({ errcode: 401, errmsg: fakeKey }), () => fakeKey)
+  await assert.rejects(source.scan(), { message: '微信读书鉴权失败，请更换 API Key' })
+  let called = false
+  const canceled = createWeRead(async () => { called = true; throw Error(fakeKey) }, () => fakeKey)
+  await assert.rejects(canceled.scan(AbortSignal.abort()), { message: '微信读书导入已取消' })
+  assert.equal(called, false)
+  await assert.rejects(canceled.scan(), { message: '连接微信读书失败或超时，请重试' })
+})
