@@ -434,7 +434,7 @@ export function createObsidianTools(store: PalaceStore, memory: Memory, source: 
     {
       name: 'palace_scan_obsidian',
       description: '只读扫描 Obsidian 笔记库。向用户询问路径后调用，按文件夹统计篇数、标签和可解析双链，每页列出最多 100 篇。和用户商量分格方案后再预览。',
-      parameters: { path, offset: { type: 'integer', minimum: 0, description: '下一页起点，使用上次返回的 nextOffset' } },
+      parameters: { path, offset: { type: 'integer', description: '下一页起点，使用上次返回的 nextOffset' } },
       async execute(args, options) {
         return guard(async () => JSON.stringify(await source.scan(args.path, args.offset, options.signal)))
       },
