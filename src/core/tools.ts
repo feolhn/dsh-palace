@@ -3,7 +3,7 @@
  * 其余操作用户在界面里点就行。
  */
 import * as core from './ops.ts'
-import { importBatch, type ImportBatch } from './import.ts'
+import { importBatch, stableId, type ImportBatch } from './import.ts'
 import { Memory, PAGE_LIMIT } from './memory.ts'
 import { ShelfError, type PalaceStore } from './store.ts'
 import { findSection, paceOf, progressOf, type Card, type Cell, type Inspiration, type Item } from '../shared/palace.ts'
@@ -469,29 +469,33 @@ export function createObsidianTools(store: PalaceStore, memory: Memory, source: 
 }
 
 export function createWeReadTools(store: PalaceStore, memory: Memory, source: {
-  scan(signal?: AbortSignal): Promise<unknown>
-  prepare(plan: unknown, confirming: boolean, signal?: AbortSignal): Promise<ImportBatch>
+  scan(signal?: AbortSignal, imported?: (id: string) => boolean): Promise<unknown>
+  prepare(plan: unknown, confirming: boolean, signal: AbortSignal | undefined, imported: (id: string) => boolean): Promise<ImportBatch>
 }): Tool[] {
+  const importedBooks = () => {
+    const ids = new Set(store.getPalace().cells.filter(cell => cell.kind === 'book').map(cell => cell.id))
+    return (bookId: string) => ids.has(stableId('c', 'weread', bookId))
+  }
   return [
     {
       name: 'palace_scan_weread',
-      description: '预览微信读书书架和有划线或想法的书。用户提出导入时，先用这些信息商量要导入哪些书。',
+      description: '查看微信读书书架及笔记。同步或再次从入口导入时，默认预览已导入的书；有笔记但未导入的书只提示，用户明确选中才导入。',
       parameters: {},
-      async execute(_args, { signal }) { return guard(async () => JSON.stringify(await source.scan(signal))) },
+      async execute(_args, { signal }) { return guard(async () => JSON.stringify(await source.scan(signal, importedBooks()))) },
     },
     {
       name: 'palace_import_weread',
-      description: '把选中的微信读书书和笔记导入宫殿。plan 填扫描得到的 bookId 列表。先省略 confirmation 进行预览，等用户确认后用同一方案和预览的 token 写入。',
+      description: '导入或同步微信读书。同步先扫描，省略 plan 默认同步已导入的书；明确选书才传 bookId 列表。先省略 confirmation，向用户说明新增、更新的卡片数和阅读百分比；用户确认后用同一方案和预览 token 写入。',
       parameters: {
-        plan: { type: 'array', required: true, items: { type: 'string' } },
+        plan: { type: 'array', items: { type: 'string' } },
         confirmation: { type: 'string' },
       },
       async execute({ plan, confirmation }, { signal }) {
         return guard(async () => {
           if (confirmation !== undefined && typeof confirmation !== 'string') throw new ShelfError('请使用预览返回的 token')
-          const batch = await source.prepare(plan, confirmation !== undefined, signal)
+          const batch = await source.prepare(plan, confirmation !== undefined, signal, importedBooks())
           if (signal?.aborted) throw new ShelfError('微信读书导入已取消')
-          return JSON.stringify(await importBatch(store, memory, batch, confirmation, true))
+          return JSON.stringify(await importBatch(store, memory, batch, confirmation))
         })
       },
     },

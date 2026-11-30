@@ -113,6 +113,7 @@ export interface Item {
   finishedAt?: string
   outlineSource?: 'bookmarks' | 'toc' | 'ai' | 'video' | 'manual'
   chapters: Chapter[]
+  /** 外部阅读进度只存百分比，loc 为空。 */
   position?: { loc: string; percent: number }
   cards: Card[]
   inspirations: Inspiration[]
@@ -177,7 +178,7 @@ export interface CellSummary {
   source?: SourceType
   /** 阅读起止月份（YYYY-MM）：开始 = 最早一次打勾 / 记卡片 / 存灵感，结束 = 读完；格子右边竖排显示（Discussion #37）。 */
   period?: { start: string; end?: string }
-  /** 0–1 的阅读进度：读完是 1；EPUB 用阅读位置，其他按打勾的节；没法算就没有。 */
+  /** 0–1 的阅读进度：读完是 1；优先用 EPUB 位置或外部阅读进度，其余按打勾的节。 */
   percent?: number
 }
 
@@ -219,7 +220,7 @@ function monthOf(iso: string): string {
 
 function percentOf(item: Item, done: number, total: number): number | undefined {
   if (item.finishedAt !== undefined) return 1
-  if (item.source?.type === 'epub' && item.position !== undefined) return item.position.percent
+  if (item.position && (item.source?.type === 'epub' || (item.source === null && item.position.loc === ''))) return item.position.percent
   return total > 0 ? done / total : undefined
 }
 
