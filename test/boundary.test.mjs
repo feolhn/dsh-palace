@@ -9,7 +9,7 @@ import { Memory } from '../src/core/memory.ts'
 import { addCard, addCell, deleteCell } from '../src/core/ops.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import { createContextTool } from '../src/core/tools.ts'
-import { apply } from '../src/host/index.ts'
+import { apply } from '../src/host/harness/index.ts'
 import { saveImage } from '../src/host/books.ts'
 import { SCHEMA } from '../src/shared/palace.ts'
 
@@ -55,7 +55,7 @@ for (const [description, from, forbidden] of [
 }
 
 test('宿主 SDK 只由对应的适配模块引用', () => {
-  const harness = new Set(['src/host/index.ts', 'src/host/tools.ts', 'src/client/index.tsx', 'src/client/chat/host.tsx'])
+  const harness = new Set(['src/host/harness/index.ts', 'src/host/harness/tools.ts', 'src/client/index.tsx', 'src/client/chat/host.tsx'])
   for (const { file, refs } of modules) {
     for (const { specifier } of refs) {
       if (specifier.startsWith('@deepseek-ai/')) assert.ok(harness.has(file), `${file} 引用了 ${specifier}`)

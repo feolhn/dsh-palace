@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { PalaceStore } from '../src/core/store.ts'
-import { createTools } from '../src/host/tools.ts'
+import { createTools } from '../src/host/harness/tools.ts'
 
 test('Harness 的 12 个工具保持原有契约', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-tool-contract-'))
