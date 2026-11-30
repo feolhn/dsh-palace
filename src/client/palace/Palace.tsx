@@ -19,6 +19,7 @@ import { Moon, percentText } from './Moon.tsx'
 import { iconOf } from './icons.ts'
 import { ReadBook } from './ReadBook.tsx'
 import { PalaceChat } from '../chat/PalaceChat.tsx'
+import { sessionsService, useChatSlots } from '../chat/host.tsx'
 import { palaceOp, useArcs, usePalace } from './data.ts'
 import { Arcs } from './Arcs.tsx'
 import { delta, matrixOf, project, spreadDrop, spreadLayout, unproject, type Matrix, type SpreadLayout } from './projection.ts'
@@ -101,6 +102,7 @@ const ORB_CHAT = { w: 340, h: 520 }
 /** 空对话时可以点的开头（设计稿原文；宫殿的第二条是新加的）。 */
 const BOOK_PROMPTS = ['这段文字，让我想起……', '这个想法与我读过的书，有什么联系？']
 const PALACE_PROMPTS = ['这个想法与我读过的书，有什么联系？', '最近读的几本书，可以放在一起看吗？']
+const IMPORT_DRAFT = '我想导入我的 Obsidian 笔记库。请先问我文件夹路径，再帮我商量分格方案。'
 const VIEW_KEY = 'dsh-palace:view'
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -117,10 +119,12 @@ export interface PalaceProps {
   start?: (size: { w: number; h: number }) => { col: number; row: number; scale: number }
   footer?: ReactNode
   sampleTitlePages?: boolean
+  onImport?: (draft: string) => void
 }
 
-export function Palace({ start, footer, sampleTitlePages }: PalaceProps = {}) {
+export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProps = {}) {
   const { palace, summaries, error } = usePalace()
+  const chatSlots = useChatSlots()
   const rootRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
   const [cam, setCam] = useState<Camera>()
@@ -135,6 +139,7 @@ export function Palace({ start, footer, sampleTitlePages }: PalaceProps = {}) {
   /** 「＋」里写的内容：打开宫殿对话后替用户发出去（#123） */
   const [ask, setAsk] = useState<{ text: string; n: number }>()
   const addAt = useRef<Rect>()
+  const openAddChat = () => setOrbChat(o => o ?? addAt.current ?? { x: size.w - 200, y: Math.max(95, size.h - ORB_CHAT.h - 90), w: 0, h: 0 })
   const [orbNoRoom, setOrbNoRoom] = useState(false)
   const [openGroup, setOpenGroup] = useState<string>()
   /** 分组展开程度 0–1（进出分组时镜头推近 / 拉远，约 650ms，原型 groupProgress）。 */
@@ -778,14 +783,19 @@ export function Palace({ start, footer, sampleTitlePages }: PalaceProps = {}) {
         return reader && roomCell !== undefined
           ? <PalaceChat key={`orb-${roomCell.id}`} scope={roomCell.id} itemId={roomCell.id} dock={dock} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} seed={seed}
               onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} onClose={() => setOrbChat(undefined)} />
-          : <PalaceChat key="orb-palace" scope="palace" dock={dock} heading="与宫殿对话" context="把读过的书，与此刻的想法放在一起。" prompts={PALACE_PROMPTS} send={ask} onClose={() => setOrbChat(undefined)} />
+          : <PalaceChat key="orb-palace" scope="palace" dock={dock} heading="与宫殿对话" context="把读过的书，与此刻的想法放在一起。" prompts={PALACE_PROMPTS} seed={seed} send={ask} onClose={() => setOrbChat(undefined)} />
       })()}
       {reading !== undefined && palace?.cells.some(c => c.id === reading) && (() => {
         const c = palace.cells.find(x => x.id === reading) as Cell
         return <ReadBook key={c.id} id={c.id} title={c.title} subtitle={c.subtitle} onClose={() => setReading(undefined)} onError={setOpError} />
       })()}
       {adding && <AddDialog parentId={group?.id} parentTitle={group?.title} onClose={() => setAdding(false)}
-        onAsk={text => { setAsk(v => ({ text, n: (v?.n ?? 0) + 1 })); setOrbChat(o => o ?? addAt.current ?? { x: size.w - 200, y: Math.max(95, size.h - ORB_CHAT.h - 90), w: 0, h: 0 }) }} />}
+        onAsk={text => { setAsk(v => ({ text, n: (v?.n ?? 0) + 1 })); openAddChat() }}
+        onImport={onImport ? () => onImport(IMPORT_DRAFT) : chatSlots && sessionsService() ? () => {
+          setAsk(undefined)
+          setSeed(v => ({ text: IMPORT_DRAFT, n: (v?.n ?? 0) + 1 }))
+          openAddChat()
+        } : undefined} />}
       {naming !== undefined && <GroupNameDialog group={naming} onClose={() => setNaming(undefined)} />}
     </div>
   )

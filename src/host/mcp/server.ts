@@ -4,13 +4,14 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError, type Tool } from '@modelcontextprotocol/sdk/types.js'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv'
 import { Memory } from '../../core/memory.ts'
-import { createContextTool, createOpenTool, createPalaceTools } from '../../core/tools.ts'
+import { createContextTool, createObsidianTools, createOpenTool, createPalaceTools } from '../../core/tools.ts'
 import type { PalaceStore } from '../../core/store.ts'
 import { addBook, saveImage } from '../books.ts'
+import { obsidian } from '../obsidian.ts'
 import { readPageTexts, SCANNED_THRESHOLD } from '../pdf.ts'
 
 const destructive = new Set(['palace_remove', 'palace_unlink'])
-const reads = new Set(['palace_overview', 'palace_read', 'palace_wiki_read', 'palace_context', 'palace_open'])
+const reads = new Set(['palace_overview', 'palace_read', 'palace_wiki_read', 'palace_context', 'palace_open', 'palace_scan_obsidian'])
 
 // Core 使用字段上的 required 布尔值，MCP 使用对象上的 required 名单；嵌套目录也要转换。
 function jsonSchema(value: unknown): Record<string, any> {
@@ -47,7 +48,7 @@ export function createServer(store: PalaceStore, webUrl: string): Server {
   })
   const validator = new AjvJsonSchemaValidator()
   const context = createContextTool(memory, '开始宫殿话题或切换格子时先调用；记忆不会自动注入 Codex 对话。')
-  const tools = new Map([...shared, context, createOpenTool(webUrl)].map(({ name, description, parameters, execute }) => {
+  const tools = new Map([...shared, ...createObsidianTools(store, memory, obsidian), context, createOpenTool(webUrl)].map(({ name, description, parameters, execute }) => {
     const inputSchema = jsonSchema({ type: 'object', properties: parameters, additionalProperties: false }) as Tool['inputSchema']
     const tool = { name, description, inputSchema, annotations: { readOnlyHint: reads.has(name), destructiveHint: destructive.has(name) } }
     return [name, { tool, execute, validate: validator.getValidator<Record<string, unknown>>(inputSchema) }] as const

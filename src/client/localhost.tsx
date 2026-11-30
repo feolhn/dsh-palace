@@ -2,7 +2,7 @@ import shareCss from './share/share.css?raw'
 import { mountStandalone, PalaceStage } from './standalone.tsx'
 
 /** 浏览器里的宫殿没有聊天后端：版式照抄 Harness 空对话的引导，点哪条都跳到 Codex 新对话，预填好、由用户发送。 */
-mountStandalone(<PalaceStage />, ({ itemId, context, prompts = [], draft }) => {
+mountStandalone(<PalaceStage onImport={draft => { location.href = `codex://new?prompt=${encodeURIComponent(draft)}` }} />, ({ itemId, context, prompts = [], draft }) => {
   const lead = itemId === undefined ? '我在看我的记忆宫殿。' : `我在看${context ?? '这个格子'}（item_id=${itemId}）。`
   const codex = (text = '') => `codex://new?prompt=${encodeURIComponent(`${lead}请先读取 palace_context，再接着聊。${text}`)}`
   return (
