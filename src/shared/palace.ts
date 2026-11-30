@@ -113,6 +113,7 @@ export interface Item {
   finishedAt?: string
   outlineSource?: 'bookmarks' | 'toc' | 'ai' | 'video' | 'manual'
   chapters: Chapter[]
+  /** 微信读书进度的 loc 为 weread:<章节 UID>，未知时为空。 */
   position?: { loc: string; percent: number }
   cards: Card[]
   inspirations: Inspiration[]
@@ -177,7 +178,7 @@ export interface CellSummary {
   source?: SourceType
   /** 阅读起止月份（YYYY-MM）：开始 = 最早一次打勾 / 记卡片 / 存灵感，结束 = 读完；格子右边竖排显示（Discussion #37）。 */
   period?: { start: string; end?: string }
-  /** 0–1 的阅读进度：读完是 1；EPUB 用阅读位置，其他按打勾的节；没法算就没有。 */
+  /** 0–1 的阅读进度：读完是 1；优先用 EPUB 位置或外部阅读进度，其余按打勾的节。 */
   percent?: number
 }
 
@@ -217,9 +218,15 @@ function monthOf(iso: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(0, 7) : today(new Date(iso)).slice(0, 7)
 }
 
+export function weReadPosition(item: Item): Item['position'] {
+  const { position } = item
+  return item.source === null && position && (position.loc === '' || position.loc.startsWith('weread:')) ? position : undefined
+}
+
 function percentOf(item: Item, done: number, total: number): number | undefined {
   if (item.finishedAt !== undefined) return 1
-  if (item.source?.type === 'epub' && item.position !== undefined) return item.position.percent
+  const position = item.source?.type === 'epub' ? item.position : weReadPosition(item)
+  if (position) return position.percent
   return total > 0 ? done / total : undefined
 }
 

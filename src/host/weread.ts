@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { ImportBatch } from '../core/import.ts'
 import { ShelfError } from '../core/store.ts'
-import type { OutlineInput } from '../shared/palace.ts'
+import { today, type OutlineInput } from '../shared/palace.ts'
 
 const GATEWAY = 'https://i.weread.qq.com/api/agent/gateway'
 const SKILL_VERSION = '1.0.6'
@@ -56,10 +56,10 @@ type Group = ImportBatch['groups'][number]
 type Reply = { errcode?: number; hasMore?: number; synckey?: number }
 const responseList = {
   '/shelf/sync': 'books', '/user/notebooks': 'books', '/review/list/mine': 'reviews',
-  '/book/chapterinfo': 'chapters', '/book/bookmarklist': 'updated',
+  '/book/chapterinfo': 'chapters', '/book/bookmarklist': 'updated', '/book/getprogress': 'book',
 } as const
 
-function outline(chapters: Chapter[], cards: Group['cards']): OutlineInput[] {
+function outline(chapters: Chapter[], cards: Group['cards'], chapterUid?: string): OutlineInput[] {
   const result: OutlineInput[] = []
   for (const chapter of chapters) {
     const title = chapter.title?.trim()
@@ -69,7 +69,7 @@ function outline(chapters: Chapter[], cards: Group['cards']): OutlineInput[] {
     if (level === 1 || (level === 2 && !result.length)) result.push(row)
     else if (level === 2) result.at(-1)!.sections!.push({ title: row.title, loc: row.loc })
   }
-  const marked = new Set(cards.map(card => card.sectionKey))
+  const marked = new Set([chapterUid, ...cards.map(card => card.sectionKey)])
   for (const row of result) {
     if (row.sections?.length && row.loc && marked.has(row.loc)) row.sections.unshift({ title: row.title, loc: row.loc })
   }
@@ -107,7 +107,8 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
       }
       if (code === 401 || code === 403) throw new ShelfError('微信读书鉴权失败，请更换 API Key')
       if (!response.ok || !data || Number(data.errcode ?? 0) !== 0) throw new ShelfError('微信读书接口暂时不可用，请稍后重试')
-      if (!Array.isArray(data[responseList[api_name] as keyof T])) throw new ShelfError('微信读书回包不完整，请重试')
+      const value = data[responseList[api_name] as keyof T]
+      if (api_name === '/book/getprogress' ? !value || typeof value !== 'object' || Array.isArray(value) : !Array.isArray(value)) throw new ShelfError('微信读书回包不完整，请重试')
       return data
     } catch (error) {
       if (error instanceof ShelfError) throw error
@@ -140,21 +141,26 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
   let listing: { key: string; data: Awaited<ReturnType<typeof shelf>> } | undefined
   let prepared: { key: string; plan: string; batch: ImportBatch } | undefined
   return {
-    async scan(signal?: AbortSignal) {
+    async scan(signal?: AbortSignal, imported = (_id: string) => false) {
       const key = currentKey()
       listing = { key, data: await shelf(key, signal) }
       prepared = undefined
       const { books, total } = listing.data
       return { total, withNotes: [...books.values()].filter(book => book.hasNotes).length, books: [...books.values()].map(
         ({ bookId, title, author, category, finishReading, readUpdateTime, publishTime, hasNotes }) =>
-          ({ bookId, title, author, category, finished: finishReading === 1, readUpdateTime, publishTime, hasNotes })) }
+          ({ bookId, title, author, category, finished: finishReading === 1, readUpdateTime, publishTime, hasNotes, imported: imported(bookId) })) }
     },
-    async prepare(plan: unknown, confirming: boolean, signal?: AbortSignal): Promise<ImportBatch> {
-      if (!Array.isArray(plan) || plan.length === 0 || plan.some(id => typeof id !== 'string' || !id)) throw new ShelfError('请提供要导入的 bookId 列表')
-      const key = currentKey(), ids = [...new Set<string>(plan)], fingerprint = JSON.stringify(ids)
+    async prepare(plan: unknown, confirming: boolean, signal: AbortSignal | undefined, imported: (id: string) => boolean): Promise<ImportBatch> {
+      if (plan !== undefined && (!Array.isArray(plan) || plan.length === 0 || plan.some(id => typeof id !== 'string' || !id))) throw new ShelfError('请提供要导入的 bookId 列表')
+      const key = currentKey(), explicit = plan === undefined ? undefined : [...new Set<string>(plan as string[])]
+      const fingerprint = JSON.stringify(explicit ?? null)
       if (confirming && prepared?.key === key && prepared.plan === fingerprint) return prepared.batch
       if (confirming) throw new ShelfError('微信读书导入预览已变化，请重新预览并确认')
       const { books } = listing?.key === key ? listing.data : await shelf(key, signal)
+      // 本次预览复用扫描结果。下次直接同步重新查笔记概况，才能发现原来没有笔记的书新增了笔记。
+      listing = undefined
+      const ids = explicit ?? [...books.keys()].filter(imported)
+      if (!ids.length) throw new ShelfError('没有可同步的书，请先选书导入')
       const groups: Group[] = []
       for (const id of ids) {
         const book = books.get(id)
@@ -162,6 +168,11 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
         const href = [book.readerLink, book.deepLink].find(link => typeof link === 'string' && /^https?:\/\//.test(link))
         const group: Group = { key: id, kind: 'book', title: book.title, href, cards: [] }
         groups.push(group)
+        const { book: { progress, finishTime, chapterUid } } = await request<Reply & { book: { progress?: number; finishTime?: number; chapterUid?: Id } }>(key, '/book/getprogress', { bookId: id }, signal)
+        if (typeof progress === 'number' && Number.isInteger(progress) && progress >= 0 && progress <= 100) {
+          const finish = progress === 100 && typeof finishTime === 'number' && finishTime > 0 ? new Date(finishTime * 1000) : undefined
+          group.progress = { percent: progress / 100, chapterUid: chapterUid?.toString(), finishedAt: finish && Number.isFinite(finish.getTime()) ? today(finish) : undefined }
+        }
         if (!book.hasNotes) continue
         const reviews = async () => {
           const rows: Review[] = []
@@ -200,7 +211,7 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
           cards.set(key, { key, type: row.abstract?.trim() ? 'excerpt' : 'thought', quote: row.abstract || undefined, note: row.content, sectionKey: row.chapterUid?.toString() })
         }
         group.cards = [...cards.values()]
-        group.chapters = outline(toc.chapters, group.cards)
+        group.chapters = outline(toc.chapters, group.cards, group.progress?.chapterUid)
       }
       const batch = { source: 'weread', groups, links: [] }
       prepared = { key, plan: fingerprint, batch }

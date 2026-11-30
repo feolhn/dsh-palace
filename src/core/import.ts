@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { emptyItem, type Card, type Cell, type OutlineInput } from '../shared/palace.ts'
+import { emptyItem, type Card, type Cell, type Chapter, type OutlineInput } from '../shared/palace.ts'
 import { type ImportedLink, Memory } from './memory.ts'
 import { buildChapters, firstEmptySlot } from './ops.ts'
 import { nowIso, ShelfError, type PalaceStore } from './store.ts'
@@ -9,15 +9,16 @@ export interface ImportBatch {
   source: string
   groups: {
     key: string; title: string; itemId?: string; kind?: 'book' | 'note'; href?: string; chapters?: OutlineInput[]
+    progress?: { percent: number; finishedAt?: string; chapterUid?: string }
     cards: { key: string; note?: string; frontmatter?: string; type?: 'thought' | 'excerpt'; quote?: string; sectionKey?: string }[]
   }[]
   links: { from: string; to: string; why: string }[]
 }
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-const stableId = (prefix: string, ...key: string[]) => `${prefix}_${digest(key).slice(0, 10)}`
+export const stableId = (prefix: string, ...key: string[]) => `${prefix}_${digest(key).slice(0, 10)}`
 
-export async function importBatch(store: PalaceStore, memory: Memory, batch: ImportBatch, confirmation?: string, onlyNew = false) {
+export async function importBatch(store: PalaceStore, memory: Memory, batch: ImportBatch, confirmation?: string) {
   const palace = store.getPalace()
   const cells = new Map(palace.cells.map(cell => [cell.id, cell]))
   const placed = new Map<string, { cell: Cell; card: Card }>()
@@ -28,7 +29,9 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
     }
   }
   const newCells = new Map<string, Cell>()
-  const outlines = new Map<string, OutlineInput[]>()
+  const outlines = new Map<string, Chapter[]>()
+  const progress: { bookId: string; title: string; percent: number; finished: boolean; markRead: number }[] = []
+  const progressWrites = new Map<string, { percent: number; finishedAt?: string; loc: string; mark: number[] }>()
   const selected = new Map<string, { cell: Cell; card: Card; previous?: Card; sectionKey?: string }>()
   const at = nowIso()
   for (const group of batch.groups) {
@@ -39,14 +42,27 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
       target = { id, kind: group.kind ?? 'note', title: group.title, href: group.href, parentId: null, col: 0, row: 0, createdAt: at }
       newCells.set(id, target)
     }
-    if (target && group.chapters?.length && (newCells.has(id) || store.getItem(id).chapters.length === 0)) outlines.set(id, group.chapters)
+    if (target && group.chapters?.length && (newCells.has(id) || store.getItem(id).chapters.length === 0)) outlines.set(id, buildChapters(group.chapters))
+    if (target?.kind === 'book' && group.progress) {
+      const { percent, finishedAt, chapterUid } = group.progress
+      const item = newCells.has(id) ? undefined : store.getItem(id)
+      const sections = (outlines.get(id) ?? item?.chapters ?? []).flatMap(chapter => chapter.sections)
+      const current = chapterUid === undefined ? -1 : sections.findIndex(section => section.loc === chapterUid)
+      const mark = sections.slice(0, Math.max(0, current)).flatMap((section, index) => section.done ? [] : [index])
+      const loc = current < 0 ? '' : 'weread:' + chapterUid
+      progress.push({ bookId: group.key, title: target.title, percent: Math.round(percent * 100), finished: (finishedAt ?? item?.finishedAt) !== undefined, markRead: mark.length })
+      if (mark.length || item?.position?.loc !== loc || item.position.percent !== percent || (finishedAt !== undefined && item.finishedAt !== finishedAt)) {
+        progressWrites.set(id, { percent, finishedAt, loc, mark })
+      }
+    }
     for (const input of group.cards) {
       if (selected.has(input.key)) throw new ShelfError(`方案里重复出现：${input.key}`)
       const previous = placed.get(input.key)
       if (previous && group.itemId !== undefined && previous.cell.id !== group.itemId) throw new ShelfError(`已导入的笔记留在原格子：${input.key}`)
       const content = digest(input.type === undefined ? [input.note, input.frontmatter] : [input.type, input.note, input.quote, input.sectionKey])
       const card: Card = {
-        ...(previous?.card ?? { id: stableId('k', batch.source, input.key), type: input.type ?? 'thought', quote: input.quote, createdAt: at }),
+        ...(previous?.card ?? { id: stableId('k', batch.source, input.key), type: 'thought', createdAt: at }),
+        ...(input.type !== undefined ? { type: input.type, quote: input.quote } : {}),
         note: previous?.card.importSource?.digest === content ? previous.card.note : input.note,
         importSource: { source: batch.source, key: input.key, digest: content, frontmatter: input.frontmatter },
       }
@@ -68,25 +84,36 @@ export async function importBatch(store: PalaceStore, memory: Memory, batch: Imp
   }
 
   const changed = [...selected.values()].filter(({ previous, card }) =>
-    previous === undefined || (!onlyNew && previous.importSource?.digest !== card.importSource?.digest))
+    previous?.importSource?.digest !== card.importSource?.digest)
   const { pending, arcs, strands } = memory.previewImportedLinks(
     links.map(({ sourceKey, from, to, why, evidence }) => ({ sourceKey, from, to, why, evidence })),
   )
   const summary = {
     cells: newCells.size, cards: changed.filter(x => !x.previous).length,
     updatedCards: changed.filter(x => x.previous).length, arcs, strands,
+    ...(progress.length ? { progress } : {}),
   }
-  const token = digest([batch, [...selected].map(([key, x]) => [key, x.cell.id, x.previous?.id]), links, pending, [...outlines.keys()], summary])
+  const token = digest([batch, [...selected].map(([key, x]) => [key, x.cell.id, x.previous?.id]), links, pending, [...outlines.keys()], [...progressWrites], summary])
   if (confirmation === undefined) return { preview: true, ...summary, token }
   if (confirmation !== token) throw new ShelfError('笔记、方案或宫殿已变化，请重新预览并确认')
-  if (changed.length || newCells.size || outlines.size) {
+  if (changed.length || newCells.size || outlines.size || progressWrites.size) {
     await store.mutate(tx => {
       for (const cell of newCells.values()) {
         Object.assign(cell, firstEmptySlot(tx.palace, null))
         tx.palace.cells.push(cell)
         tx.createItem(emptyItem(cell.id, null))
       }
-      for (const [id, chapters] of outlines) tx.item(id).chapters = buildChapters(chapters)
+      for (const [id, chapters] of outlines) tx.item(id).chapters = chapters
+      for (const [id, { percent, finishedAt, loc, mark }] of progressWrites) {
+        const item = tx.item(id)
+        item.position = { loc, percent }
+        if (finishedAt !== undefined) item.finishedAt = finishedAt
+        const sections = item.chapters.flatMap(chapter => chapter.sections)
+        for (const index of mark) {
+          const section = sections[index]
+          if (section && !section.done) Object.assign(section, { done: true, doneAt: at })
+        }
+      }
       for (const { cell, card, previous, sectionKey } of changed) {
         const item = tx.item(cell.id)
         if (sectionKey !== undefined) card.sectionId = item.chapters.flatMap(chapter => chapter.sections).find(section => section.loc === sectionKey)?.id

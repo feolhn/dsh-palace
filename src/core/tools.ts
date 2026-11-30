@@ -3,10 +3,10 @@
  * 其余操作用户在界面里点就行。
  */
 import * as core from './ops.ts'
-import { importBatch, type ImportBatch } from './import.ts'
+import { importBatch, stableId, type ImportBatch } from './import.ts'
 import { Memory, PAGE_LIMIT } from './memory.ts'
 import { ShelfError, type PalaceStore } from './store.ts'
-import { findSection, paceOf, progressOf, type Card, type Cell, type Inspiration, type Item } from '../shared/palace.ts'
+import { findSection, paceOf, progressOf, weReadPosition, type Card, type Cell, type Inspiration, type Item } from '../shared/palace.ts'
 const KIND_LABEL = { book: '书', note: '笔记', group: '分组' } as const
 const CARD_LABEL = { excerpt: '摘录', thought: '想法', mistake: '错题' } as const
 
@@ -18,11 +18,15 @@ function cellLine(store: PalaceStore, c: Cell, active: string | undefined): stri
     const pace = paceOf(item)
     const todo = item.cards.filter(k => k.type === 'mistake' && k.status === 'todo').length
     if (item.source !== null) line += ` 原文 ${item.source.type}${item.source.type === 'pdf' ? ` ${item.source.pageCount} 页` : ''}`
-    if (p.total > 0) line += ` 进度 ${p.done}/${p.total} 节`
+    const external = weReadPosition(item)
+    if (external) {
+      const chapter = item.chapters.findIndex(chapter => chapter.sections.some(section => 'weread:' + section.loc === external.loc)) + 1
+      line += ` 已读 ${Math.round(external.percent * 100)}%${chapter ? `，读到第 ${chapter} 章` : ''}（来自微信读书）`
+    } else if (p.total > 0) line += ` 进度 ${p.done}/${p.total} 节`
     else if (item.source?.type === 'pdf') line += '（还没有目录）'
     if (item.targetDate) line += ` 目标日期 ${item.targetDate}`
     if (pace?.perDay !== undefined && pace.remaining > 0) line += ` 每天约 ${pace.perDay} 节`
-    if (p.current) line += ` 当前：${p.current.chapter.title} › ${p.current.section.title}`
+    if (!external && p.current) line += ` 当前：${p.current.chapter.title} › ${p.current.section.title}`
     if (item.cards.length > 0) line += ` 卡片 ${item.cards.length} 张${todo > 0 ? `（待重做错题 ${todo}）` : ''}`
     if (item.inspirations.length > 0) line += ` 灵感 ${item.inspirations.length} 条`
   }
@@ -469,29 +473,33 @@ export function createObsidianTools(store: PalaceStore, memory: Memory, source: 
 }
 
 export function createWeReadTools(store: PalaceStore, memory: Memory, source: {
-  scan(signal?: AbortSignal): Promise<unknown>
-  prepare(plan: unknown, confirming: boolean, signal?: AbortSignal): Promise<ImportBatch>
+  scan(signal?: AbortSignal, imported?: (id: string) => boolean): Promise<unknown>
+  prepare(plan: unknown, confirming: boolean, signal: AbortSignal | undefined, imported: (id: string) => boolean): Promise<ImportBatch>
 }): Tool[] {
+  const importedBooks = () => {
+    const ids = new Set(store.getPalace().cells.filter(cell => cell.kind === 'book').map(cell => cell.id))
+    return (bookId: string) => ids.has(stableId('c', 'weread', bookId))
+  }
   return [
     {
       name: 'palace_scan_weread',
-      description: '预览微信读书书架和有划线或想法的书。用户提出导入时，先用这些信息商量要导入哪些书。',
+      description: '查看微信读书书架及笔记。同步或再次从入口导入时，默认预览已导入的书；有笔记但未导入的书只提示，用户明确选中才导入。',
       parameters: {},
-      async execute(_args, { signal }) { return guard(async () => JSON.stringify(await source.scan(signal))) },
+      async execute(_args, { signal }) { return guard(async () => JSON.stringify(await source.scan(signal, importedBooks()))) },
     },
     {
       name: 'palace_import_weread',
-      description: '把选中的微信读书书和笔记导入宫殿。plan 填扫描得到的 bookId 列表。先省略 confirmation 进行预览，等用户确认后用同一方案和预览的 token 写入。',
+      description: '导入或同步微信读书。同步先扫描，省略 plan 默认同步已导入的书；明确选书才传 bookId 列表。先省略 confirmation，向用户说明新增、更新的卡片数、阅读百分比和将标记为已读的节数（markRead）；用户确认后用同一方案和预览 token 写入。',
       parameters: {
-        plan: { type: 'array', required: true, items: { type: 'string' } },
+        plan: { type: 'array', items: { type: 'string' } },
         confirmation: { type: 'string' },
       },
       async execute({ plan, confirmation }, { signal }) {
         return guard(async () => {
           if (confirmation !== undefined && typeof confirmation !== 'string') throw new ShelfError('请使用预览返回的 token')
-          const batch = await source.prepare(plan, confirmation !== undefined, signal)
+          const batch = await source.prepare(plan, confirmation !== undefined, signal, importedBooks())
           if (signal?.aborted) throw new ShelfError('微信读书导入已取消')
-          return JSON.stringify(await importBatch(store, memory, batch, confirmation, true))
+          return JSON.stringify(await importBatch(store, memory, batch, confirmation))
         })
       },
     },
