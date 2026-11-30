@@ -29,7 +29,6 @@ const instructions = 'Memory Palace 是用户本机的知识与记忆库。仅�
   + '操作前用 palace_overview 核实格子 id，写卡片和灵感必须显式传 item_id。'
   + '只记用户表达过的事实和想法，不把 AI 的推测记成用户观点；更新记忆前先读旧页，保留仍然有效的信息。'
   + '用户要求保存对话时用 palace_add_inspiration，必要时更新格子记忆；纯功能操作不强行更新记忆。'
-  + '只有用户明确要求或认可联系才调用 palace_link，why 摘自两端证据或用户原话，两端各提供证据 id。'
   + '删除前说明目标及卡片、灵感数量并取得用户明确同意。网页由 palace_open 返回，聊天仍在 Codex 中进行。'
 
 export function createServer(store: PalaceStore, webUrl: string): Server {

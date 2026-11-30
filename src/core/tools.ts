@@ -374,7 +374,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
     {
       name: 'palace_link',
       description: '在两格之间连一条电弧（联想）：用户的某个想法、主题或疑问把这两格连在一起时调用。不需要两本书互相提及，连的是用户的念头。'
-        + '只有用户明确要求或认可这条联系时才调用。why 是图上的题词（≤40 字），摘自两端证据或用户原话，不自己造句；evidence 填两端各至少一张卡片或一条灵感的 id。'
+        + 'why 一句话说清连在哪（≤40 字，例如「都在写等待：盖茨比等绿灯，你在等 offer」）；evidence 填两端各至少一张卡片或一条灵感的 id。'
         + '同样的证据不能重复连；有新证据就再连一条，电弧会变粗。用户剪断过的两格，除非用户明确要求，否则不要再连。',
       parameters: {
         from: { type: 'string', required: true, description: '格子 id' },

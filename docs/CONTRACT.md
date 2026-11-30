@@ -261,16 +261,16 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_remove` | 删除格子（书 / 笔记 / 空分组），连同卡片和灵感，不删原文件；调用前必须得到用户明确同意 |
 | `palace_wiki_read` | 读一页记忆：格子 id 或 `me` |
 | `palace_wiki_write` | 整页重写一页记忆（正文 ≤500 字，超了拒绝）；格子页带一句话 `summary` 和 3–5 个 `topics` |
-| `palace_link` | 在两格之间连一条联想：`why` 摘自证据或用户原话（用户认可联系后才建立）+ 两端各至少一条证据（卡片 / 灵感 id） |
+| `palace_link` | 在两格之间连一条联想：`why` 一句话 + 两端各至少一条证据（卡片 / 灵感 id） |
 | `palace_unlink` | 剪断两格之间的电弧 |
 
 ### 6.1 本地 MCP 和浏览器宫殿
 
 `node lib/mcp.js` 通过 stdio 暴露上表全部 12 个工具，另加 `palace_context` 和 `palace_open`，共 14 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
 
-MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实，联系须经用户认可。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送。
+MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送。
 
-Core 字段上的 `required: true` 递归转换成 MCP 对象的 `required` 数组，包括目录和批量日期参数。只读工具标记 `readOnlyHint`；删除、覆盖目录、覆盖日期、覆盖记忆和剪断电弧标记 `destructiveHint`。这些标记供客户端参考，不替代工具说明中的用户确认要求。
+Core 字段上的 `required: true` 递归转换成 MCP 对象的 `required` 数组，包括目录和批量日期参数。只读工具标记 `readOnlyHint`；删除格子和剪断电弧标记 `destructiveHint`。这些标记供客户端参考，不替代工具说明中的用户确认要求。
 
 默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。打不开已有的 `palace.json` 会报错退出。写入通过 Core 的写前核对，发现冲突时提示「数据刚被别处改过，请重试」。
 
