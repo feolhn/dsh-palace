@@ -1,11 +1,11 @@
 /** DeepSeek Harness 的工具注册和对话默认值。 */
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { Memory } from '../core/memory.ts'
-import type { PalaceStore } from '../core/store.ts'
-import { createPalaceTools } from '../core/tools.ts'
-import { addBook, saveImage } from './books.ts'
-import { readPageTexts, SCANNED_THRESHOLD } from './pdf.ts'
-import type { ActiveItems } from './routes.ts'
+import { Memory } from '../../core/memory.ts'
+import type { PalaceStore } from '../../core/store.ts'
+import { createPalaceTools } from '../../core/tools.ts'
+import { addBook, saveImage } from '../books.ts'
+import { readPageTexts, SCANNED_THRESHOLD } from '../pdf.ts'
+import type { ActiveItems } from '../routes.ts'
 
 const stringOut = {
   schema: { type: 'string' as const },

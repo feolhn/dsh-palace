@@ -27,7 +27,7 @@ const hostOptions = {
   external: ['@deepseek-ai/*', 'pdfjs-dist', 'pdfjs-dist/*'],
   logLevel: 'warning',
 }
-await build({ ...hostOptions, entryPoints: [resolve(root, 'src/host/index.ts')], outfile: resolve(root, 'lib/index.js') })
+await build({ ...hostOptions, entryPoints: [resolve(root, 'src/host/harness/index.ts')], outfile: resolve(root, 'lib/index.js') })
 await build({
   ...hostOptions,
   entryPoints: [resolve(root, 'src/host/mcp/index.ts')],

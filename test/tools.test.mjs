@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { PalaceStore } from '../src/core/store.ts'
 import * as core from '../src/core/ops.ts'
-import { createTools } from '../src/host/tools.ts'
+import { createTools } from '../src/host/harness/tools.ts'
 
 function setup() {
   const store = new PalaceStore(mkdtempSync(join(tmpdir(), 'dsh-tools-')))

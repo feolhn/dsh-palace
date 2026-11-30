@@ -48,7 +48,7 @@
 **记忆**（#80、#81）
 - 优先改提示词，不加数据结构。不加 `topic` 字段，也不建主题词库。
 - 电弧的 why 是图上的题词：从两端证据的原话，或用户自己说过的话里摘，不自己造句。
-- 只有用户自己把两格连起来，或者认同了 AI 提出的联系，才连电弧。
+- AI 发现有证据的联系时可以直接连电弧。用户不认可时剪断，剪断后只有用户明确要求才重连。
 - 「一直带着的」背景保持精简，细节交给工具按需去查，不加大注入量。
 
 **文档**
@@ -60,10 +60,12 @@
 ## 当前架构
 
 ```
-src/core     业务逻辑和数据读写（store、ops、memory），只依赖 Node
-src/host     宿主适配层：Harness 注册工具、注入记忆并提供 HTTP；MCP 提供本地 stdio 和宫殿网页
-src/client   React 界面：宫殿、阅览室、阅读器、分享卡片；只通过 src/client/api.ts 调后端
-src/shared   前后端共用的数据类型
+src/core          业务逻辑和数据读写（store、ops、memory），只依赖 Node
+src/host          宿主共用的 Node 服务（routes、books、pdf、bilibili、dictionary）
+src/host/harness  注册工具、注入记忆并挂载 HTTP 路由
+src/host/mcp      本地 stdio 和宫殿网页
+src/client        React 界面：宫殿、阅览室、阅读器、分享卡片；只通过 src/client/api.ts 调后端
+src/shared        前后端共用的数据类型
 ```
 
 - **数据目录**默认在 `~/Documents/dsh-palace-data/`，包含 `palace.json`、`items/`、`images/`、`memory/`（me.md 和格子页）、`links.jsonl`（联想）。详见 `docs/CONTRACT.md`。
