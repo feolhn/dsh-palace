@@ -9,7 +9,7 @@ import type { PalaceStore } from '../../core/store.ts'
 import { addBook, saveImage } from '../books.ts'
 import { readPageTexts, SCANNED_THRESHOLD } from '../pdf.ts'
 
-const destructive = new Set(['palace_remove', 'palace_set_outline', 'palace_set_target_dates', 'palace_wiki_write', 'palace_unlink'])
+const destructive = new Set(['palace_remove', 'palace_unlink'])
 const reads = new Set(['palace_overview', 'palace_read', 'palace_wiki_read', 'palace_context', 'palace_open'])
 
 // Core 使用字段上的 required 布尔值，MCP 使用对象上的 required 名单；嵌套目录也要转换。

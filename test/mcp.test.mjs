@@ -35,14 +35,16 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   assert.deepEqual(tools.map(tool => tool.name).sort(),
     ['palace_add', 'palace_add_card', 'palace_add_inspiration', 'palace_context', 'palace_link', 'palace_open', 'palace_overview', 'palace_read', 'palace_remove', 'palace_set_outline', 'palace_set_target_dates', 'palace_unlink', 'palace_wiki_read', 'palace_wiki_write'])
   for (const { name, description } of tools) {
-    assert.doesNotMatch(description, /当前打开|sha256|附件 id/, name)
+    assert.doesNotMatch(description, /当前打开|sha256|附件 id|已经在对话背景里/, name)
     if (name === 'palace_add') assert.doesNotMatch(description, /B 站/)
+    if (name === 'palace_add_inspiration') assert.match(description, /item_id 必须填目标格子 id/)
+    if (name === 'palace_wiki_read') assert.match(description, /需要背景时先调用 palace_context；更新记忆前先读取旧页/)
   }
   assert.match(client.getInstructions(), /先调用 palace_context/)
   for (const tool of tools) {
     assert.equal(tool.annotations.readOnlyHint, ['palace_context', 'palace_open', 'palace_overview', 'palace_read', 'palace_wiki_read'].includes(tool.name))
+    assert.equal(tool.annotations.destructiveHint, ['palace_remove', 'palace_unlink'].includes(tool.name), tool.name)
   }
-  assert.equal(tools.find(t => t.name === 'palace_remove').annotations.destructiveHint, true)
   const call = (name, args) => client.callTool({ name, arguments: args })
   assert.equal((await call('palace_open', {})).content[0].text, url)
   assert.equal((await call('palace_add', { kind: 'note', title: '乙' })).isError, false)
@@ -79,6 +81,27 @@ test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', a
   assert.equal(new Memory(harness).arcs().length, 0)
   assert.equal((await call('palace_remove', { item_id: book.id })).isError, false)
   assert.ok(!harness.getPalace().cells.some(c => c.id === book.id))
+
+  // 一页没有文字层的 PDF，用来触发扫描页提示。
+  const pdf = join(dir, 'blank.pdf')
+  let data = '%PDF-1.4\n'
+  const offsets = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>',
+  ].map((object, i) => {
+    const offset = data.length
+    data += `${i + 1} 0 obj\n${object}\nendobj\n`
+    return offset
+  })
+  const startXref = data.length
+  data += `xref\n0 4\n0000000000 65535 f \n${offsets.map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('')}`
+  writeFileSync(pdf, data + `trailer\n<< /Root 1 0 R /Size 4 >>\nstartxref\n${startXref}\n%%EOF\n`)
+  const scanned = await addCell(harness, { kind: 'book', title: '扫描页', source: { type: 'pdf', path: pdf, pageCount: 1 } })
+  const pages = await call('palace_read', { item_id: scanned.id, pages: [1] })
+  assert.equal(pages.isError, false, pages.content[0].text)
+  assert.match(pages.content[0].text, /第 1 页没有文字层[\s\S]*截图附到 Codex 对话/)
+  assert.doesNotMatch(pages.content[0].text, /右侧笔记本/)
 })
 
 test('安装备份原配置，移除旧宫殿段并在末尾写入新段', (t) => {

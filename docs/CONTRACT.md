@@ -268,7 +268,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 `node lib/mcp.js` 通过 stdio 暴露上表全部 12 个工具，另加 `palace_context` 和 `palace_open`，共 14 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
 
-MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实，联系须经用户认可。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送；另提供可复制的文本作为跳转失败时的备用入口。
+MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实，联系须经用户认可。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送。
 
 Core 字段上的 `required: true` 递归转换成 MCP 对象的 `required` 数组，包括目录和批量日期参数。只读工具标记 `readOnlyHint`；删除、覆盖目录、覆盖日期、覆盖记忆和剪断电弧标记 `destructiveHint`。这些标记供客户端参考，不替代工具说明中的用户确认要求。
 

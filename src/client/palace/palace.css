@@ -210,9 +210,6 @@
   border: 1px solid var(--mp-edge, #ffffffcc); background: var(--mp-hover, #fffcf259); cursor: pointer; }
 .mp-root .mp-codex-go:hover { filter: brightness(1.05); }
 .mp-root .mp-codex .mp-chat-prompt { cursor: pointer; }
-.mp-codex-fallback { margin-top: 14px; font-size: 11px; }
-.mp-codex-fallback summary { cursor: pointer; }
-.mp-codex-fallback textarea { box-sizing: border-box; width: 100%; margin-top: 8px; padding: 8px; font: inherit; color: inherit; background: var(--mp-fill, #fffcf21a); border: 1px solid var(--mp-edge, #ffffffcc); resize: vertical; }
 .mp-codex-hint { margin-top: 14px !important; font-size: 9px; opacity: .55; }
 .mp-hard .mp-codex-go { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-chatting .mp-footer { right: min(436px, calc(100% - 290px)); } /* 对话面板开着时让到它左边；窄了就折行 */
