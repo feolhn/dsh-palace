@@ -247,7 +247,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 ## 6. AI 工具
 
-工具定义和处理函数共用 `src/core/tools.ts`。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列的是 Harness 注册的工具。
+工具定义和处理函数共用 `src/core/tools.ts`。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 12 个工具由 Harness 和 MCP 共用。
 
 | 工具 | 作用 |
 |---|---|
@@ -266,7 +266,11 @@ function mountEpub(el: HTMLElement, opts: {
 
 ### 6.1 本地 MCP 和浏览器宫殿
 
-`node lib/mcp.js` 通过 stdio 暴露 `palace_overview`、`palace_read`、`palace_add`、`palace_add_card`、`palace_wiki_read`、`palace_context` 和 `palace_open`。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片必须传 `item_id`，添加视频只保存链接，需给出 `title`。
+`node lib/mcp.js` 通过 stdio 暴露上表全部 12 个工具，另加 `palace_context` 和 `palace_open`，共 14 个。`palace_context` 接收可选的 `item_id`，直接返回 `Memory.context` 正文。记卡片和存灵感必须显式传非空 `item_id`，不会从浏览器或其他对话推断。添加视频只保存链接，需给出 `title`；分集可随后用 `palace_set_outline` 写入。
+
+MCP 初始化的 `instructions` 提示 Codex 在开始宫殿话题或切换格子时先读 `palace_context`，更新记忆前读旧页，只记用户事实。它不是 Harness 的逐轮背景注入。浏览器跳转使用 `codex://new?prompt=…`，预填格子信息及读取背景的提示，由用户发送。
+
+Core 字段上的 `required: true` 递归转换成 MCP 对象的 `required` 数组，包括目录和批量日期参数。只读工具标记 `readOnlyHint`；删除格子和剪断电弧标记 `destructiveHint`。这些标记供客户端参考，不替代工具说明中的用户确认要求。
 
 默认读取和 Harness 相同的 `~/Documents/dsh-palace-data/`，自定义目录用 `DSH_PALACE_DATA_DIR` 传绝对路径。打不开已有的 `palace.json` 会报错退出。写入通过 Core 的写前核对，发现冲突时提示「数据刚被别处改过，请重试」。
 

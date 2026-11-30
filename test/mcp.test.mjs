@@ -20,7 +20,7 @@ function temp(t) {
   return dir
 }
 
-test('MCP 暴露七个工具，和 Harness 交替写入后都能读到结果', async (t) => {
+test('MCP 暴露完整工具，和 Harness 交替写入后都能读到结果', async (t) => {
   const dir = temp(t)
   const harness = new PalaceStore(dir)
   const note = await addCell(harness, { kind: 'note', title: '甲' })
@@ -33,10 +33,17 @@ test('MCP 暴露七个工具，和 Harness 交替写入后都能读到结果', a
   await client.connect(clientSide)
   const { tools } = await client.listTools()
   assert.deepEqual(tools.map(tool => tool.name).sort(),
-    ['palace_add', 'palace_add_card', 'palace_context', 'palace_open', 'palace_overview', 'palace_read', 'palace_wiki_read'])
+    ['palace_add', 'palace_add_card', 'palace_add_inspiration', 'palace_context', 'palace_link', 'palace_open', 'palace_overview', 'palace_read', 'palace_remove', 'palace_set_outline', 'palace_set_target_dates', 'palace_unlink', 'palace_wiki_read', 'palace_wiki_write'])
   for (const { name, description } of tools) {
-    assert.doesNotMatch(description, /当前打开|sha256|附件 id/, name)
+    assert.doesNotMatch(description, /当前打开|sha256|附件 id|已经在对话背景里/, name)
     if (name === 'palace_add') assert.doesNotMatch(description, /B 站/)
+    if (name === 'palace_add_inspiration') assert.match(description, /item_id 必须填目标格子 id/)
+    if (name === 'palace_wiki_read') assert.match(description, /需要背景时先调用 palace_context；更新记忆前先读取旧页/)
+  }
+  assert.match(client.getInstructions(), /先调用 palace_context/)
+  for (const tool of tools) {
+    assert.equal(tool.annotations.readOnlyHint, ['palace_context', 'palace_open', 'palace_overview', 'palace_read', 'palace_wiki_read'].includes(tool.name))
+    assert.equal(tool.annotations.destructiveHint, ['palace_remove', 'palace_unlink'].includes(tool.name), tool.name)
   }
   const call = (name, args) => client.callTool({ name, arguments: args })
   assert.equal((await call('palace_open', {})).content[0].text, url)
@@ -51,6 +58,32 @@ test('MCP 暴露七个工具，和 Harness 交替写入后都能读到结果', a
   const context = await call('palace_context', { item_id: note.id })
   assert.equal(context.content[0].text, new Memory(harness).context({ itemId: note.id }))
   await assert.rejects(call('palace_add_card', { type: 'thought', note: '无格子' }), /item_id/)
+  await assert.rejects(call('palace_add_inspiration', { title: '无格子', body: '正文' }), /item_id/)
+  await assert.rejects(call('palace_set_outline', { item_id: note.id, chapters: [{ sections: [] }] }), /title/)
+  await assert.rejects(call('palace_set_outline', { item_id: note.id, chapters: [{ title: '章', sections: [{}] }] }), /title/)
+  await assert.rejects(call('palace_set_target_dates', { items: [{ item_id: note.id }] }), /target_date/)
+  assert.equal((await call('palace_add', { kind: 'book', title: '课程', url: 'https://example.com/course' })).isError, false)
+  const book = harness.getPalace().cells.find(c => c.title === '课程')
+  assert.equal((await call('palace_set_outline', { item_id: book.id, chapters: [{ title: '第一章', sections: [{ title: '第一节', url: 'https://example.com/1' }] }] })).isError, false)
+  assert.equal(harness.getItem(book.id).chapters[0].sections[0].loc, 'https://example.com/1')
+  assert.equal((await call('palace_set_target_dates', { items: [{ item_id: book.id, target_date: '2099-01-01' }] })).isError, false)
+  assert.equal(harness.getItem(book.id).targetDate, '2099-01-01')
+  assert.equal((await call('palace_add_inspiration', { item_id: note.id, title: '想法', body: '我想循序渐进。' })).isError, false)
+  assert.equal(harness.getItem(note.id).inspirations[0].body, '我想循序渐进。')
+  assert.equal((await call('palace_wiki_write', { target: note.id, body: '最近在整理学习方法。', summary: '学习方法', topics: ['学习', '实践', '进度'] })).isError, false)
+  assert.match((await call('palace_context', { item_id: note.id })).content[0].text, /整理学习方法/)
+  assert.equal((await call('palace_add_card', { item_id: book.id, type: 'thought', note: '循序渐进' })).isError, false)
+  const evidence = [harness.getItem(note.id).inspirations[0].id, harness.getItem(book.id).cards[0].id]
+  assert.equal((await call('palace_link', { from: note.id, to: book.id, why: '循序渐进', evidence: evidence.slice(0, 1), user_asked: true })).isError, true)
+  assert.equal((await call('palace_link', { from: note.id, to: book.id, why: '循序渐进', evidence, user_asked: true })).isError, false)
+  assert.equal(new Memory(harness).arcs().length, 1)
+  assert.equal((await call('palace_unlink', { from: note.id, to: book.id })).isError, false)
+  assert.equal(new Memory(harness).arcs().length, 0)
+  assert.equal((await call('palace_remove', { item_id: book.id })).isError, false)
+  assert.ok(!harness.getPalace().cells.some(c => c.id === book.id))
+
+  const coreTools = readFileSync(new URL('../src/core/tools.ts', import.meta.url), 'utf8')
+  assert.ok(coreTools.includes('否则请用户在右侧笔记本里重新勾选这些页（会把页面图片发到对话）。'))
 })
 
 test('安装备份原配置，移除旧宫殿段并在末尾写入新段', (t) => {

@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { snapshot } from '../demo/snapshot.ts'
 
-const DATA = new URL('../demo/data/', import.meta.url).pathname
+const DATA = fileURLToPath(new URL('../demo/data/', import.meta.url))
 
 test('demo/data 能读：格子、电弧、聊天记录都对得上', () => {
   const s = snapshot(DATA)
