@@ -57,7 +57,7 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
   const close = () => { saveText(); onClose() }
   const tabs = tabsOf(summary)
   const current = tabs.some(([t]) => t === tab) ? tab : tabs[0][0]
-  const readable = summary?.source !== undefined
+  const readable = summary?.source !== undefined || cell.href !== undefined
 
   return (
     <div className="mp-room-panel" onPointerDown={e => e.stopPropagation()}>
@@ -70,7 +70,7 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
         </div>
         <div className="mp-room-moon">
-          <Moon icon={iconOf(cell)} percent={summary?.percent} label={readable ? `阅读《${cell.title}》` : '换一个图标'}
+          <Moon icon={iconOf(cell)} percent={summary?.percent} label={cell.href !== undefined ? `${cell.title}（在浏览器打开）` : readable ? `阅读《${cell.title}》` : '换一个图标'}
             onOpen={readable ? onRead : () => setPicking(!picking)} />
           {readable && <button type="button" className="mp-text-btn mp-room-icon-btn" onClick={() => setPicking(!picking)}>换图标</button>}
         </div>

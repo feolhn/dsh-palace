@@ -757,7 +757,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
               {proj.open > 0.6 && roomMode === 'notes' && (
                 <Room key={roomCell.id} palace={palace} cellId={roomCell.id} summary={summaries[roomCell.id]} tab={tab} onTab={setTab}
                   sessionId={chatOpen && roomSession?.cellId === roomCell.id ? roomSession.sessionId : undefined}
-                  onRead={() => read(roomCell.id)} onClose={closeRoom} />
+                  onRead={() => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id))} onClose={closeRoom} />
               )}
               {proj.open > 0.6 && roomMode === 'reader' && (
                 <RoomReader key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
