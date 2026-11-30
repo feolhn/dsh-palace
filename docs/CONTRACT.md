@@ -80,7 +80,7 @@ book 和 note 格子各有一个；group 没有。
   "chapters": [{ "id": "ch_…", "title": "第一讲", "sections": [
     { "id": "s_…", "title": "刑法的解释", "loc": "12", "done": true, "doneAt": "ISO" }
   ]}],
-  "position": { "loc": "…", "percent": 0.42 },   // 上次位置和百分比，可选；外部进度的 loc 为空
+  "position": { "loc": "…", "percent": 0.42 },   // 上次位置和百分比，可选；微信读书可存 weread:<章节 UID>
   "cards": [ /* Card */ ],
   "inspirations": [ /* Inspiration */ ]
 }
@@ -269,9 +269,9 @@ function mountEpub(el: HTMLElement, opts: {
 | `palace_scan_obsidian` | 给定本机笔记库 `path`，只读扫描文件夹、篇数、标签和双链；用 `nextOffset` 分页查看笔记 |
 | `palace_import_obsidian` | 按 `path` 导入。省略 `plan` 时按文件夹分格。方案中的每个目标用 `title` 或 `item_id` 指定格子，用 `paths` 或 `tags` 二选一选笔记。标签匹配任意一个即选入，多个目标选中同一篇会报错。首次调用返回预览，用户确认后把预览 token 作为 `confirmation` 传回 |
 | `palace_scan_weread` | 查询微信读书书架及笔记概况，返回 `bookId`、阅读范围线索和是否已导入（`imported`） |
-| `palace_import_weread` | `plan` 是要导入的 `bookId` 列表，省略时同步已导入的书。预览给出新增和更新的卡片数及进度，用户确认后用同一方案和 token 作为 `confirmation` 写入 |
+| `palace_import_weread` | `plan` 是要导入的 `bookId` 列表，省略时同步已导入的书。预览给出新增和更新的卡片数、进度和待标记为已读的节数（`markRead`），用户确认后用同一方案和 token 作为 `confirmation` 写入 |
 
-微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。划线与想法的章节 UID 和范围相同时，想法并入划线卡片的 `note`。同步按来源 id 去重，仅写新增或内容发生变化的卡片。来源删掉的划线、未变的卡片和已有目录保留。对本次方案里的书，`/book/getprogress` 的 0–100 百分数换成 0–1 存在 `position.percent`，`position.loc` 为空，只有 100 且有读完时间时写 `finishedAt`，其余情况保留已有的读完标记。
+微信读书用 `bookId` 推导书格 id，跳转地址存 `href`。导入的卡片沿用 `importSource`，来源是 `weread`，`key` 使用书籍 id、内容类型和划线或想法 id。导入目录的节 `loc` 保存微信读书章节 UID，匹配的卡片使用本地节 id。划线与想法的章节 UID 和范围相同时，想法并入划线卡片的 `note`。同步按来源 id 去重，仅写新增或内容发生变化的卡片。来源删掉的划线、未变的卡片和已有目录保留。对本次方案里的书，`/book/getprogress` 的 0–100 百分数换成 0–1 存在 `position.percent`，能在目录对上章节 UID 时，`position.loc` 存 `weread:<章节 UID>`，并补勾该章之前尚未完成的节。对不上时位置留空，只同步百分比。只有 100 且有读完时间时写 `finishedAt`，其余情况保留已有的读完标记。
 
 ### 6.1 本地 MCP 和浏览器宫殿
 

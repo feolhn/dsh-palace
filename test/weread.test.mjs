@@ -5,9 +5,10 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Memory } from '../src/core/memory.ts'
-import { updateCard, updateItem } from '../src/core/ops.ts'
+import { setSectionDone, updateCard, updateItem } from '../src/core/ops.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import { createWeReadTools } from '../src/core/tools.ts'
+import { createTools } from '../src/host/harness/tools.ts'
 import { summaryOf, today } from '../src/shared/palace.ts'
 import { createWeRead, wereadKey } from '../src/host/weread.ts'
 
@@ -35,7 +36,7 @@ test('微信读书凭据以 0600 保存，可替换和删除，并拒绝存入�
 test('扫描分页、预览确认、章节挂载和去重通过，确认时复用已预览数据', async t => {
   const calls = []
   let running = 0, peak = 0, extraMark = false, rateLimit = true
-  let reviewText = '书评', percent = 63, finishTime
+  let reviewText = '书评', percent = 63, finishTime, chapterUid = 11
   const fetcher = async (url, init) => {
     const req = JSON.parse(init.body)
     const { api_name } = req
@@ -61,7 +62,7 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
           : { books: [{ bookId: 'b', bookmarkCount: 2, sort: 3 }, { bookId: 'c', noteCount: 1, sort: 2 }], hasMore: 0 })
       case '/book/getprogress':
         assert.ok(['a', 'b'].includes(req.bookId), '只请求本次方案里的电子书')
-        return Response.json({ book: { progress: req.bookId === 'a' ? percent : 1, ...(req.bookId === 'a' ? { finishTime } : {}) } })
+        return Response.json({ book: { progress: req.bookId === 'a' ? percent : 1, ...(req.bookId === 'a' ? { finishTime, chapterUid } : {}) } })
       case '/book/chapterinfo':
         assert.equal(req.bookId, 'a')
         if (rateLimit) {
@@ -110,6 +111,7 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   assert.equal(preview.cells, 2)
   assert.equal(preview.cards, 3)
   assert.equal(store.getPalace().cells.length, 0)
+  assert.equal(preview.progress[0].markRead, 1)
   assert.equal(calls.filter(req => req.api_name === '/shelf/sync').length, 1)
   assert.deepEqual(calls.filter(req => req.api_name === '/review/list/mine').map(req => req.synckey), [0, 9])
   assert.equal(peak, 3)
@@ -136,6 +138,7 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
   assert.deepEqual(chapter.sections.map(section => section.title), ['一章', '一节'])
   assert.equal(flat.sections[0].loc, '13')
   assert.equal(mark.sectionId, flat.sections[0].id)
+  assert.deepEqual(item.chapters.flatMap(chapter => chapter.sections.map(section => section.done)), [true, false, false, false])
   assert.equal(excerpt.sectionId, chapter.sections[0].id)
   assert.deepEqual([mark.type, mark.quote, excerpt.type, excerpt.quote, excerpt.note, thought.type, thought.note],
     ['excerpt', '原划线', 'excerpt', '引文', '随想', 'thought', '书评'])
@@ -181,11 +184,41 @@ test('扫描分页、预览确认、章节挂载和去重通过，确认时复�
     assert.equal(updated[0].note, '用户补充')
   })
 
+  await t.test('同步只补当前章之前的勾，并在概览显示微信读书进度', async () => {
+    const future = store.getItem(a.id).chapters[2].sections[0]
+    await setSectionDone(store, { id: a.id, sectionId: future.id, done: true })
+    const before = store.getItem(a.id).chapters.flatMap(chapter => chapter.sections)
+    chapterUid = 13
+    percent = 82
+    const preview = JSON.parse(await run({}))
+    assert.equal(preview.progress[0].markRead, 1)
+    assert.deepEqual(store.getItem(a.id).chapters.flatMap(chapter => chapter.sections), before)
+    await run({ confirmation: preview.token })
+    const after = store.getItem(a.id).chapters.flatMap(chapter => chapter.sections)
+    assert.deepEqual(after.map(section => section.done), [true, true, false, true])
+    assert.deepEqual(after[0], before[0])
+    assert.deepEqual(after[3], before[3])
+
+    const overview = createTools(store, new Map()).find(tool => tool.name === 'palace_overview')
+    const line = (await overview.execute({}, {})).split('\n').find(line => line.includes('「甲」'))
+    assert.match(line, /已读 82%，读到第 2 章（来自微信读书）/)
+    assert.doesNotMatch(line, /进度 \d+\/\d+ 节|当前：/)
+
+    chapterUid = 999
+    percent = 84
+    const unknown = JSON.parse(await run({}))
+    assert.equal(unknown.progress[0].markRead, 0)
+    await run({ confirmation: unknown.token })
+    assert.equal(summaryOf(store.getItem(a.id)).percent, 0.84)
+    assert.deepEqual(store.getItem(a.id).chapters.flatMap(chapter => chapter.sections), after)
+    assert.match(await overview.execute({}, {}), /已读 84%（来自微信读书）/)
+  })
+
   await t.test('百分比用于进度环，有读完时间才标记读完', async () => {
     await updateItem(store, { id: b.id, finishedAt: '2025-01-01' })
     percent = 100
     let preview = JSON.parse(await run({}))
-    assert.deepEqual(preview.progress[0], { bookId: 'a', title: '甲', percent: 100, finished: false })
+    assert.deepEqual(preview.progress[0], { bookId: 'a', title: '甲', percent: 100, finished: false, markRead: 0 })
     await run({ confirmation: preview.token })
     assert.equal(summaryOf(store.getItem(a.id)).percent, 1)
     assert.equal(summaryOf(store.getItem(a.id)).finished, false)

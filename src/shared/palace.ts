@@ -113,7 +113,7 @@ export interface Item {
   finishedAt?: string
   outlineSource?: 'bookmarks' | 'toc' | 'ai' | 'video' | 'manual'
   chapters: Chapter[]
-  /** 外部阅读进度只存百分比，loc 为空。 */
+  /** 微信读书进度的 loc 为 weread:<章节 UID>，未知时为空。 */
   position?: { loc: string; percent: number }
   cards: Card[]
   inspirations: Inspiration[]
@@ -218,9 +218,15 @@ function monthOf(iso: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(0, 7) : today(new Date(iso)).slice(0, 7)
 }
 
+export function weReadPosition(item: Item): Item['position'] {
+  const { position } = item
+  return item.source === null && position && (position.loc === '' || position.loc.startsWith('weread:')) ? position : undefined
+}
+
 function percentOf(item: Item, done: number, total: number): number | undefined {
   if (item.finishedAt !== undefined) return 1
-  if (item.position && (item.source?.type === 'epub' || (item.source === null && item.position.loc === ''))) return item.position.percent
+  const position = item.source?.type === 'epub' ? item.position : weReadPosition(item)
+  if (position) return position.percent
   return total > 0 ? done / total : undefined
 }
 

@@ -59,7 +59,7 @@ const responseList = {
   '/book/chapterinfo': 'chapters', '/book/bookmarklist': 'updated', '/book/getprogress': 'book',
 } as const
 
-function outline(chapters: Chapter[], cards: Group['cards']): OutlineInput[] {
+function outline(chapters: Chapter[], cards: Group['cards'], chapterUid?: string): OutlineInput[] {
   const result: OutlineInput[] = []
   for (const chapter of chapters) {
     const title = chapter.title?.trim()
@@ -69,7 +69,7 @@ function outline(chapters: Chapter[], cards: Group['cards']): OutlineInput[] {
     if (level === 1 || (level === 2 && !result.length)) result.push(row)
     else if (level === 2) result.at(-1)!.sections!.push({ title: row.title, loc: row.loc })
   }
-  const marked = new Set(cards.map(card => card.sectionKey))
+  const marked = new Set([chapterUid, ...cards.map(card => card.sectionKey)])
   for (const row of result) {
     if (row.sections?.length && row.loc && marked.has(row.loc)) row.sections.unshift({ title: row.title, loc: row.loc })
   }
@@ -168,10 +168,10 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
         const href = [book.readerLink, book.deepLink].find(link => typeof link === 'string' && /^https?:\/\//.test(link))
         const group: Group = { key: id, kind: 'book', title: book.title, href, cards: [] }
         groups.push(group)
-        const { book: { progress, finishTime } } = await request<Reply & { book: { progress?: number; finishTime?: number } }>(key, '/book/getprogress', { bookId: id }, signal)
+        const { book: { progress, finishTime, chapterUid } } = await request<Reply & { book: { progress?: number; finishTime?: number; chapterUid?: Id } }>(key, '/book/getprogress', { bookId: id }, signal)
         if (typeof progress === 'number' && Number.isInteger(progress) && progress >= 0 && progress <= 100) {
           const finish = progress === 100 && typeof finishTime === 'number' && finishTime > 0 ? new Date(finishTime * 1000) : undefined
-          group.progress = { percent: progress / 100, finishedAt: finish && Number.isFinite(finish.getTime()) ? today(finish) : undefined }
+          group.progress = { percent: progress / 100, chapterUid: chapterUid?.toString(), finishedAt: finish && Number.isFinite(finish.getTime()) ? today(finish) : undefined }
         }
         if (!book.hasNotes) continue
         const reviews = async () => {
@@ -211,7 +211,7 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
           cards.set(key, { key, type: row.abstract?.trim() ? 'excerpt' : 'thought', quote: row.abstract || undefined, note: row.content, sectionKey: row.chapterUid?.toString() })
         }
         group.cards = [...cards.values()]
-        group.chapters = outline(toc.chapters, group.cards)
+        group.chapters = outline(toc.chapters, group.cards, group.progress?.chapterUid)
       }
       const batch = { source: 'weread', groups, links: [] }
       prepared = { key, plan: fingerprint, batch }

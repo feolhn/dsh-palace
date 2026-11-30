@@ -6,7 +6,7 @@ import * as core from './ops.ts'
 import { importBatch, stableId, type ImportBatch } from './import.ts'
 import { Memory, PAGE_LIMIT } from './memory.ts'
 import { ShelfError, type PalaceStore } from './store.ts'
-import { findSection, paceOf, progressOf, type Card, type Cell, type Inspiration, type Item } from '../shared/palace.ts'
+import { findSection, paceOf, progressOf, weReadPosition, type Card, type Cell, type Inspiration, type Item } from '../shared/palace.ts'
 const KIND_LABEL = { book: '书', note: '笔记', group: '分组' } as const
 const CARD_LABEL = { excerpt: '摘录', thought: '想法', mistake: '错题' } as const
 
@@ -18,11 +18,15 @@ function cellLine(store: PalaceStore, c: Cell, active: string | undefined): stri
     const pace = paceOf(item)
     const todo = item.cards.filter(k => k.type === 'mistake' && k.status === 'todo').length
     if (item.source !== null) line += ` 原文 ${item.source.type}${item.source.type === 'pdf' ? ` ${item.source.pageCount} 页` : ''}`
-    if (p.total > 0) line += ` 进度 ${p.done}/${p.total} 节`
+    const external = weReadPosition(item)
+    if (external) {
+      const chapter = item.chapters.findIndex(chapter => chapter.sections.some(section => 'weread:' + section.loc === external.loc)) + 1
+      line += ` 已读 ${Math.round(external.percent * 100)}%${chapter ? `，读到第 ${chapter} 章` : ''}（来自微信读书）`
+    } else if (p.total > 0) line += ` 进度 ${p.done}/${p.total} 节`
     else if (item.source?.type === 'pdf') line += '（还没有目录）'
     if (item.targetDate) line += ` 目标日期 ${item.targetDate}`
     if (pace?.perDay !== undefined && pace.remaining > 0) line += ` 每天约 ${pace.perDay} 节`
-    if (p.current) line += ` 当前：${p.current.chapter.title} › ${p.current.section.title}`
+    if (!external && p.current) line += ` 当前：${p.current.chapter.title} › ${p.current.section.title}`
     if (item.cards.length > 0) line += ` 卡片 ${item.cards.length} 张${todo > 0 ? `（待重做错题 ${todo}）` : ''}`
     if (item.inspirations.length > 0) line += ` 灵感 ${item.inspirations.length} 条`
   }
@@ -485,7 +489,7 @@ export function createWeReadTools(store: PalaceStore, memory: Memory, source: {
     },
     {
       name: 'palace_import_weread',
-      description: '导入或同步微信读书。同步先扫描，省略 plan 默认同步已导入的书；明确选书才传 bookId 列表。先省略 confirmation，向用户说明新增、更新的卡片数和阅读百分比；用户确认后用同一方案和预览 token 写入。',
+      description: '导入或同步微信读书。同步先扫描，省略 plan 默认同步已导入的书；明确选书才传 bookId 列表。先省略 confirmation，向用户说明新增、更新的卡片数、阅读百分比和将标记为已读的节数（markRead）；用户确认后用同一方案和预览 token 写入。',
       parameters: {
         plan: { type: 'array', items: { type: 'string' } },
         confirmation: { type: 'string' },
