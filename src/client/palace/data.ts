@@ -17,6 +17,9 @@ let state: State = { summaries: {}, rev: 0 }
 const listeners = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 let loading: Promise<void> | undefined
+/** 这次加载刚播过示例：宫殿拿去显示一次欢迎语。 */
+let seededNow = false
+export function takeSeeded(): boolean { const v = seededNow; seededNow = false; return v }
 
 function loadPalace() {
   return fetch(apiUrl('palace'), { cache: 'no-store' })
@@ -36,6 +39,7 @@ export function refreshPalace(): Promise<void> {
       // 等播种结束再发布数据，首屏不会短暂显示空画布。
       await post('op', { op: 'seedSamples', args: { lang: sampleLanguage(navigator.language) } })
       localStorage.setItem(seeded, '1')
+      seededNow = true
       return loadPalace()
     })
     .then(r => emit({ palace: r.palace, summaries: r.summaries, dataDir: r.dataDir, rev: r.rev }))

@@ -1,0 +1,19 @@
+/** 版本和更新内容（#171）。宿主负责缓存，前端只管读。 */
+import { apiUrl, post, readJson } from '../api.ts'
+
+export interface UpdateStatus {
+  currentVersion: string
+  whatsNew: string[]
+  updateAvailable: boolean
+  latestVersion: string | null
+}
+
+/** 读宿主已有的结果，不联网。 */
+export function loadUpdateStatus(): Promise<UpdateStatus> {
+  return fetch(apiUrl('update'), { cache: 'no-store' }).then(r => readJson<UpdateStatus>(r))
+}
+
+/** 每天最多真查一次，离线或失败都静默。 */
+export function checkUpdate(): Promise<UpdateStatus> {
+  return post<UpdateStatus>('check-update', {})
+}
