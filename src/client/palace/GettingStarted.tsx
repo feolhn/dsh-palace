@@ -31,11 +31,12 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
 
   const switchLanguage = async (choice: LanguageChoice) => {
     const from = language
+    const result = await run('reseedSamples', { lang: languageOf(choice) }) as { undoToken?: string } | undefined
+    // 失败就什么都不改：画布还是原来的语言
+    if (result === undefined) return
     setLanguage(choice)
     rememberLanguage(choice)
-    setUndo(undefined)
-    const result = await run('reseedSamples', { lang: languageOf(choice) }) as { undoToken?: string } | undefined
-    if (result?.undoToken !== undefined) setUndo({ token: result.undoToken, from })
+    setUndo(result.undoToken === undefined ? undefined : { token: result.undoToken, from })
   }
 
   const undoSwitch = async () => {
@@ -72,7 +73,7 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
           <p className="mp-guide-version">版本 {update?.currentVersion ?? '—'}</p>
           {update !== undefined && update.whatsNew.length > 0 && <ul className="mp-guide-notes">{update.whatsNew.map(line => <li key={line}>{line}</li>)}</ul>}
           {update?.updateAvailable === true && (
-            <p className="mp-guide-text">有新版 {update.latestVersion}，重启后会更新。更早的版本看 <a href={RELEASES} target="_blank" rel="noreferrer">GitHub</a>。</p>
+            <p className="mp-guide-text">有新版 {update.latestVersion} 可用。更新内容见 <a href={RELEASES} target="_blank" rel="noreferrer">GitHub</a>。</p>
           )}
           <p className="mp-guide-text">有想法或遇到问题，去小红书搜「瓦阿」进群。</p>
           <div className="mp-dialog-actions">

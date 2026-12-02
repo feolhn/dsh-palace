@@ -129,7 +129,7 @@ export interface PalaceProps {
 }
 
 export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProps = {}) {
-  const { palace, summaries, error, dataDir } = usePalace()
+  const { palace, summaries, error } = usePalace()
   const chatSlots = useChatSlots()
   const rootRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
@@ -198,14 +198,13 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const cells = palace?.cells ?? []
   const exampleIds = new Set(cells.filter(cell => cell.sample).map(cell => cell.id))
   const sampleCount = cells.filter(cell => cell.sample && (cell.parentId === null || !exampleIds.has(cell.parentId))).length
-  // 这个浏览器在这个数据目录里见过示例，收起之后才给「放回」入口；一直没见过示例的老用户不打扰
-  const seenKey = dataDir === undefined ? undefined : `dsh-palace:samples-seen:${dataDir}`
-  const [seenSamples, setSeenSamples] = useState(false)
+  // 刚收起示例：同一位置给 3 秒「放回全部示例」后悔，之后渐隐；平时的放回入口在 ⓘ 面板里
+  const [undoDismiss, setUndoDismiss] = useState(false)
   useEffect(() => {
-    if (seenKey === undefined) return
-    if (sampleCount > 0) { localStorage.setItem(seenKey, '1'); setSeenSamples(true) }
-    else setSeenSamples(localStorage.getItem(seenKey) === '1')
-  }, [seenKey, sampleCount])
+    if (!undoDismiss) return
+    const t = setTimeout(() => setUndoDismiss(false), 3000)
+    return () => clearTimeout(t)
+  }, [undoDismiss])
  // 欢迎语：示例出现的那一刻（第一次播种，或从无到有放回）跟着出现，点一下画布就收起
   const [welcome, setWelcome] = useState(false)
   const lastSampleCount = useRef<number>()
@@ -767,15 +766,15 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.4-1.9-1.4-3.2 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7" r="1.2" /></svg>
         </button>
         <div className="mp-guide-wrap">
-          {/* 示例的收起 / 放回：放在 ⓘ 正上方，只有和示例有关时才出现 */}
-          {(sampleCount > 0 || seenSamples) && (
-            <div className="mp-sample-bar">
+          {/* ⓘ 正上方：有示例时可以收起；刚收起的 3 秒内可以放回 */}
+          {(sampleCount > 0 || undoDismiss) && (
+            <div className={`mp-sample-bar ${sampleCount === 0 ? 'mp-sample-bar-fading' : ''}`}>
               {sampleCount > 0 ? (dismissing ? <>
                 <span>收起 {sampleCount} 个示例？</span>
                 <button type="button" onClick={() => setDismissing(false)}>取消</button>
-                <button type="button" className="mp-danger" onClick={() => { setDismissing(false); void run('dismissSamples', {}) }}>收起</button>
+                <button type="button" className="mp-danger" onClick={() => { setDismissing(false); void palaceOp('dismissSamples', {}).then(() => setUndoDismiss(true), (e: Error) => setOpError(e.message)) }}>收起</button>
               </> : <button type="button" onClick={() => setDismissing(true)}>收起全部示例</button>) : (
-                <button type="button" onClick={() => void run('recallAll', { lang: languageOf(preferredLanguage()) })}>放回全部示例</button>
+                <button type="button" onClick={() => { setUndoDismiss(false); void run('recallAll', { lang: languageOf(preferredLanguage()) }) }}>放回全部示例</button>
               )}
             </div>
           )}

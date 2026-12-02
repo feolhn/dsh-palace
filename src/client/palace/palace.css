@@ -43,6 +43,8 @@
 .mp-guide-wrap { position: relative; }
 .mp-sample-bar { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 14px;
   border: 1px solid var(--mp-edge, #fffffa85); border-radius: 16px; background: var(--mp-fill, #ffffff2e); box-shadow: 0 0 10px #ffffff4d; font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+.mp-sample-bar-fading { animation: mp-sample-fade 3s ease-in both; }
+@keyframes mp-sample-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .mp-sample-bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .mp-hard .mp-sample-bar { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-cell.mp-lifted { z-index: 6; cursor: grabbing; background: #abc8d7dd; box-shadow: 0 14px 35px #36536328, 0 0 0 1px #ffffffe0; transition: none; }
