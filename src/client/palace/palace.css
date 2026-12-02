@@ -34,7 +34,7 @@
 .mp-cell { position: absolute; font-size: 16px; transform-origin: 0 0; cursor: pointer; transition: background .25s; }
 .mp-cell:hover { background: rgba(255, 255, 255, .08); }
 .mp-sample .mp-moon-ring { opacity: .48; }
-.mp-sample-action { position: absolute; top: 22px; right: 28px; z-index: 9; }
+.mp-sample-group-action { position: absolute; top: 22px; right: 28px; z-index: 9; }
 .mp-sample-recall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mp-sample-recall button { text-align: start; }
 .mp-cell.mp-lifted { z-index: 6; cursor: grabbing; background: #abc8d7dd; box-shadow: 0 14px 35px #36536328, 0 0 0 1px #ffffffe0; transition: none; }
@@ -114,8 +114,9 @@
 /* 阅览室外左上：没开对话时的「AI」小圆钮（原型 #ai-toggle） */
 .mp-room-ai { position: absolute; left: -53px; top: 25px; z-index: 5; width: 28px; height: 28px; border: 1px solid var(--mp-edge, #fff8) !important; border-radius: 50%; font: 9px/1.5 Arial, sans-serif !important; letter-spacing: 2.2px; padding: 0 0 0 2.2px !important; background: var(--mp-fill, #d6e4e74d) !important; }
 /* 顶上三个舷窗（原型 #note-tabs / .porthole） */
-.mp-tabs { position: absolute; z-index: 8; left: 50%; top: 20px; display: flex; gap: 17px; transform: translateX(-50%); }
-.mp-tabs button { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 1px; white-space: nowrap; }
+.mp-tabs { --mp-tab-width: 58px; --mp-tab-gap: 17px; position: absolute; z-index: 8; left: 50%; top: 20px; display: flex; gap: var(--mp-tab-gap); transform: translateX(-50%); }
+.mp-tabs button { width: var(--mp-tab-width); display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 1px; white-space: nowrap; }
+.mp-sample-note-action { margin-left: calc((var(--mp-tab-width) + var(--mp-tab-gap)) / -2); }
 .mp-porthole { position: relative; width: 45px; height: 45px; border: 1px solid var(--mp-edge, #fff); border-radius: 50%; background: var(--mp-fill, #f9f7e83d); box-shadow: 0 0 7px #ffffff85; transition: background .2s, box-shadow .2s; }
 .mp-porthole::after { content: ''; position: absolute; inset: 6px; border: 1px solid var(--mp-edge, #fff); border-radius: 50%; background: var(--mp-fill, #f9f7e829); transition: background .2s, box-shadow .2s; }
 .mp-tabs [aria-selected=true] .mp-porthole::after { background: #fffdeef0; box-shadow: 0 0 10px #ffffffa6; }

@@ -2,8 +2,8 @@
  * 宫殿数据：全局共享一份，有人在看时每 1.5 秒查一次 rev，变了就重新拉取（AI 改了数据，界面能跟上）。
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { CellSummary, Item, Palace } from '../../shared/palace.ts'
-import { apiUrl, readJson } from '../api.ts'
+import { sampleLanguage, type CellSummary, type Item, type Palace } from '../../shared/palace.ts'
+import { apiUrl, post, readJson } from '../api.ts'
 
 interface State {
   palace?: Palace
@@ -18,14 +18,26 @@ const listeners = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 let loading: Promise<void> | undefined
 
+function loadPalace() {
+  return fetch(apiUrl('palace'), { cache: 'no-store' })
+    .then(r => readJson<{ rev: number; palace: Palace; summaries: Record<string, CellSummary>; dataDir: string; needsSeed?: boolean }>(r))
+}
+
 function emit(next: State): void {
   state = next
   for (const l of listeners) l()
 }
 
 export function refreshPalace(): Promise<void> {
-  loading ??= fetch(apiUrl('palace'), { cache: 'no-store' })
-    .then(r => readJson<{ rev: number; palace: Palace; summaries: Record<string, CellSummary>; dataDir: string }>(r))
+  loading ??= loadPalace()
+    .then(async r => {
+      const seeded = 'dsh-palace:seeded:' + r.dataDir
+      if (!r.needsSeed || r.palace.cells.length !== 0 || localStorage.getItem(seeded)) return r
+      // 等播种结束再发布数据，首屏不会短暂显示空画布。
+      await post('op', { op: 'seedSamples', args: { lang: sampleLanguage(navigator.language) } })
+      localStorage.setItem(seeded, '1')
+      return loadPalace()
+    })
     .then(r => emit({ palace: r.palace, summaries: r.summaries, dataDir: r.dataDir, rev: r.rev }))
     .catch((error: Error) => emit({ ...state, error: error.message }))
     .finally(() => { loading = undefined })

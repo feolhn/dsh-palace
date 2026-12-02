@@ -3,7 +3,6 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { sampleLanguage, seedSamples } from '../../core/samples.ts'
 import { PalaceStore } from '../../core/store.ts'
 import { createServer } from './server.ts'
 import { installMcp } from './install.ts'
@@ -17,10 +16,9 @@ async function run() {
   if (installing && entry.split(sep).includes('_npx')) {
     throw new Error('npx 缓存里的路径可能失效。请运行 npm install -g dsh-palace && dsh-palace-mcp --install')
   }
-  const firstRun = installing && customDir === undefined && !existsSync(join(dir, 'palace.json'))
-  const store = new PalaceStore(dir, { create: firstRun })
+  const create = !existsSync(join(dir, 'palace.json')) && (customDir === undefined || existsSync(dir))
+  const store = new PalaceStore(dir, { create })
   if (installing) {
-    if (firstRun) await seedSamples(store, sampleLanguage())
     const config = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'config.toml')
     installMcp(config, entry, customDir)
     console.error('Memory Palace 已写入 Codex 配置，请重启桌面端。')

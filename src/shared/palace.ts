@@ -7,6 +7,10 @@
 
 export const SCHEMA = 3
 
+export function sampleLanguage(locale: string): 'zh' | 'en' {
+  return /^en(?:-|$)/i.test(locale) ? 'en' : 'zh'
+}
+
 // ---------- 宫殿 ----------
 
 /** book：有原文；note：没有原文；group：分组（只能在最外层）。 */

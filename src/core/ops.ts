@@ -250,17 +250,19 @@ export function convertSample(store: Store, args: { id: unknown }): Promise<void
 }
 
 export function dismissSamples(store: Store): Promise<void> {
-  return store.mutate(tx => {
-    const examples = tx.palace.cells.filter(cell => cell.sample)
-    const removed = new Set(examples.map(cell => cell.id))
-    for (const cell of examples) deleteContents(tx, cell)
-    tx.palace.cells = tx.palace.cells.filter(cell => !removed.has(cell.id))
-    for (const cell of tx.palace.cells) {
-      if (cell.parentId === null || !removed.has(cell.parentId)) continue
-      // 示例分组里可能有用户留下的格子，移到主画布继续使用。
-      Object.assign(cell, firstEmptySlot(tx.palace, null), { parentId: null })
-    }
-  })
+  return store.mutate(removeSamples)
+}
+
+export function removeSamples(tx: Tx): void {
+  const examples = tx.palace.cells.filter(cell => cell.sample)
+  const removed = new Set(examples.map(cell => cell.id))
+  for (const cell of examples) deleteContents(tx, cell)
+  tx.palace.cells = tx.palace.cells.filter(cell => !removed.has(cell.id))
+  for (const cell of tx.palace.cells) {
+    if (cell.parentId === null || !removed.has(cell.parentId)) continue
+    // 示例分组里可能有用户留下的格子，移到主画布继续使用。
+    Object.assign(cell, firstEmptySlot(tx.palace, null), { parentId: null })
+  }
 }
 
 // ---------- 格子内容：日期、位置 ----------

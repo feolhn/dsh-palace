@@ -10,7 +10,7 @@ import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import * as core from '../core/ops.ts'
 import { Memory } from '../core/memory.ts'
-import { listSamples, sampleLanguage, seedSamples } from '../core/samples.ts'
+import { listSamples, reseedSamples, seedSamples } from '../core/samples.ts'
 import { assertCellId, ShelfError, type PalaceStore } from '../core/store.ts'
 import { findSection, type Item } from '../shared/palace.ts'
 import { addBook } from './books.ts'
@@ -48,6 +48,8 @@ const OPS: Record<string, Op> = {
   deleteCell: core.deleteCell,
   convertSample: core.convertSample,
   dismissSamples: core.dismissSamples,
+  seedSamples: (store, args: { lang?: unknown }) => store.hasLayout() ? Promise.resolve() : seedSamples(store, args.lang),
+  reseedSamples: (store, args: { lang?: unknown }) => reseedSamples(store, args.lang),
   recallSample: (store, args: { lang?: unknown; id?: unknown }) => {
     assertCellId(args.id)
     return seedSamples(store, args.lang, args.id)
@@ -159,9 +161,9 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
   return [
     route('POST', 'weread-key', ({ body }) => json({ ok: true, saved: wereadKey(body.key, undefined, store.dir) })),
     route('GET', 'palace', () => json({
-      ok: true, rev: store.rev, palace: store.getLayout(), summaries: store.summaries(), dataDir: displayPath(store.dir),
+      ok: true, rev: store.rev, palace: store.getLayout(), summaries: store.summaries(), dataDir: displayPath(store.dir), needsSeed: !store.hasLayout(),
     })),
-    route('GET', 'samples', ({ url }) => json({ ok: true, cells: listSamples(url.searchParams.get('lang') ?? sampleLanguage()) })),
+    route('GET', 'samples', ({ url }) => json({ ok: true, cells: listSamples(url.searchParams.get('lang') ?? 'zh') })),
 
     // 宫殿里的 AI 对话建在数据目录这个工作区下（左侧会话列表里归在一起）；绝对路径只给前端建会话用，不显示
     route('GET', 'chat-workspace', () => json({ ok: true, cwd: store.dir })),

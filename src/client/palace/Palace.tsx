@@ -10,7 +10,7 @@ import type { Cell, CellSummary } from '../../shared/palace.ts'
 import { openSource, openWelcome, usesStaticAssets } from '../api.ts'
 import { GettingStarted } from './GettingStarted.tsx'
 import { AddDialog } from './AddDialog.tsx'
-import { Room, RoomTabs } from './Room.tsx'
+import { Room, RoomTabs, tabsOf } from './Room.tsx'
 import { Orb } from './Orb.tsx'
 import type { OrbView, Rect } from './orb.ts'
 import { EpubReader } from '../readers/EpubReader.tsx'
@@ -720,6 +720,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       {palace !== undefined && cells.length === 0 && (
         <div className="mp-empty">宫殿还是空的。点右下角的 ＋ 放进第一本书，或者写一条笔记。</div>
       )}
+      {palace === undefined && error === undefined && <div className="mp-empty" role="status">正在打开宫殿…</div>}
       {(error ?? opError) && <div className="mp-toast">{opError ?? `加载失败：${error}`}</div>}
 
       <footer className="mp-footer" hidden={proj.open > 0.001} onPointerDown={e => e.stopPropagation()}>
@@ -748,8 +749,8 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         {footer}
       </footer>
 
-      {(selected === undefined ? group : roomCell)?.sample && <div className="mp-sample-action" onPointerDown={e => e.stopPropagation()}>
-        <button type="button" className="mp-text-btn" onClick={() => void run('convertSample', { id: selected ?? group?.id })}>转化成我的</button>
+      {selected === undefined && group?.sample && <div className="mp-sample-group-action" onPointerDown={e => e.stopPropagation()}>
+        <button type="button" className="mp-text-btn" onClick={() => void run('convertSample', { id: group.id })}>转化成我的</button>
       </div>}
       {guide && <GettingStarted count={sampleCount} onClose={() => setGuide(false)} />}
 
@@ -778,6 +779,14 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
               {shown && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title="和这本书对话" onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
             </div>
             {shown && roomMode === 'notes' && <RoomTabs summary={summaries[roomCell.id]} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
+            {shown && settled && roomMode === 'notes' && roomCell.sample && (
+              <div className={`mp-tabs mp-sample-action ${tabsOf(summaries[roomCell.id]).length === 2 ? 'mp-sample-note-action' : ''}`}
+                style={{ left: sx + w * cam.scale / 2, top: sy + h * cam.scale + 8 }} onPointerDown={e => e.stopPropagation()}>
+                <button type="button" onClick={() => void run('convertSample', { id: roomCell.id })}>
+                  <span className="mp-porthole" aria-hidden="true" /><span>转化成我的</span>
+                </button>
+              </div>
+            )}
             {shown && roomMode === 'notes' && chatOpen && proj.open > 0.6 && (
               <PalaceChat key={roomCell.id} scope={roomCell.id} itemId={roomCell.id} dock={besideDock(rsize.beside, sx, sy, h * cam.scale)} side={rsize.beside}
                 onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} onClose={() => setChatOpen(false)} />

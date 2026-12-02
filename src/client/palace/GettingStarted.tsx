@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { sampleLanguage } from '../../shared/palace.ts'
 import { apiUrl, openWelcome, readJson } from '../api.ts'
 import { palaceOp } from './data.ts'
 
@@ -6,9 +7,11 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
   const [language, setLanguage] = useState('auto')
   const [entries, setEntries] = useState<{ id: string; title: string }[]>([])
   const [confirm, setConfirm] = useState(false)
+  const [nextLanguage, setNextLanguage] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const lang = language === 'auto' ? (/^en(?:-|$)/i.test(navigator.language) ? 'en' : 'zh') : language
+  const resolveLanguage = (choice: string) => choice === 'auto' ? sampleLanguage(navigator.language) : choice
+  const lang = resolveLanguage(language)
 
   useEffect(() => {
     let alive = true
@@ -23,7 +26,12 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
   const run = async (op: string, args: Record<string, unknown>) => {
     setBusy(true)
     setError('')
-    try { await palaceOp(op, args); setConfirm(false) }
+    try {
+      await palaceOp(op, args)
+      if (op === 'reseedSamples' && nextLanguage !== undefined) setLanguage(nextLanguage)
+      setNextLanguage(undefined)
+      setConfirm(false)
+    }
     catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -35,17 +43,24 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
           <h2>新手引导</h2>
           <button type="button" className="mp-text-btn" onClick={onClose}>关闭</button>
         </div>
-        <label>示例语言 <select value={language} disabled={busy} onChange={e => setLanguage(e.target.value)}>
+        <label>示例语言 <select value={nextLanguage ?? language} disabled={busy || confirm} onChange={e => setNextLanguage(e.target.value === language ? undefined : e.target.value)}>
           <option value="auto">跟随系统</option><option value="zh">中文</option><option value="en">English</option>
         </select></label>
         <div className="mp-sample-recall">
-          {entries.map(({ id, title }) => <button key={id} type="button" className="mp-text-btn" disabled={busy || confirm}
+          {entries.map(({ id, title }) => <button key={id} type="button" className="mp-text-btn" disabled={busy || confirm || nextLanguage !== undefined}
             onClick={() => void run('recallSample', { lang, id })}>＋ {title}</button>)}
         </div>
         <div className="mp-dialog-actions">
           <button type="button" className="mp-text-btn" onClick={() => void openWelcome().catch((e: Error) => setError(e.message))}>去演示站 ↗</button>
-          {!confirm && <button type="button" className="mp-text-btn" disabled={busy || count === 0} onClick={() => setConfirm(true)}>收起全部示例</button>}
+          {!confirm && nextLanguage === undefined && <button type="button" className="mp-text-btn" disabled={busy || count === 0} onClick={() => setConfirm(true)}>收起全部示例</button>}
         </div>
+        {nextLanguage !== undefined && <>
+          <p>把画布上的示例换成{resolveLanguage(nextLanguage) === 'en' ? '英文版' : '中文版'}？</p>
+          <div className="mp-dialog-actions">
+            <button type="button" className="mp-text-btn" disabled={busy} onClick={() => setNextLanguage(undefined)}>取消</button>
+            <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void run('reseedSamples', { lang: resolveLanguage(nextLanguage) })}>确认更换</button>
+          </div>
+        </>}
         {confirm && <>
           <p>收起 {count} 个示例？之后可以从「新手引导」加回来。</p>
           <div className="mp-dialog-actions">

@@ -65,7 +65,7 @@ dsh-palace-data/
 - `parentId` 必须指向一个 `group`。**v0.2 分组只能在最外层**，不能套娃。
 - 非空的分组不能删除，要先把里面的格子移出去或删掉。
 - 删除 book / note 格子会同时删掉 `items/<id>.json` 和它的卡片原图；不会删除 PDF 等原文件。
-- 首次创建 `palace.json` 时按系统语言拷入七个主画布示例（其中一个分组有两个子格），已存在的画布保持原样。EPUB 和 PDF 拷到数据目录 `assets/samples/`，按普通格子登记绝对路径。旧版插件遇到 schema 3 只读。
+- 前端首次加载且还没有 `palace.json` 时，按浏览器语言拷入七个主画布示例（其中一个分组有两个子格），已存在的画布不会自动播种。EPUB 和 PDF 拷到数据目录 `assets/samples/`，按普通格子登记绝对路径。旧版插件遇到 schema 3 只读。
 
 ## 3. items/&lt;id&gt;.json
 
@@ -230,11 +230,11 @@ function mountEpub(el: HTMLElement, opts: {
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `palace` | `{ rev, palace, summaries, dataDir }`。summaries 是每个格子的进度摘要（`{done,total,perDay?,cards,finished,source?,period?,percent?}`，percent 给格子上的月亮用），画布不用读全部 item |
+| GET | `palace` | `{ rev, palace, summaries, dataDir, needsSeed }`。没有 `palace.json` 时 `needsSeed` 为真。summaries 是每个格子的进度摘要（`{done,total,perDay?,cards,finished,source?,period?,percent?}`，percent 给格子上的月亮用） |
 | GET | `item?id=` | `{ rev, item }` |
 | GET | `samples?lang=zh` | 新手引导的召回目录 `{ cells: [{ id, title }] }`，支持 `zh`、`en` |
 | GET | `rev` | `{ rev }`，前端轮询，变了就重新拉取 |
-| POST | `op` | `{ op, args }` → `{ rev, result }`，op 白名单见 `src/host/routes.ts`。示例操作有 `recallSample({ lang, id })`、`convertSample({ id })` 和 `dismissSamples({})` |
+| POST | `op` | `{ op, args }` → `{ rev, result }`，白名单见 `src/host/routes.ts`。`seedSamples({ lang })` 仅初始化新宫殿，`reseedSamples({ lang })` 一次替换全部示例，`recallSample({ lang, id })` 单个召回，`convertSample({ id })` 转化，`dismissSamples({})` 批量收起 |
 | GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径 |
 | GET | `image?name=` | 卡片原图 |
 | GET | `page-text?id=&pages=1,2` | `{ pages: [{page,text}], scanned: [页码] }`，PDF 选目录页用 |

@@ -179,6 +179,10 @@ export class PalaceStore {
     return this.refreshPalace().value
   }
 
+  hasLayout(): boolean {
+    return this.refreshPalace().stamp !== ''
+  }
+
   getItem(id: string): Item {
     return this.refreshItem(id).value
   }

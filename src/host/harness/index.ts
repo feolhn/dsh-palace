@@ -2,11 +2,9 @@
  * dsh-palace Host 入口：注册 AI 工具 + 前端用的 HTTP 接口。
  * 数据目录默认 ~/Documents/dsh-palace-data，可在 profile 的 cordis.patch.yml 里用 config.dataDir 修改。
  */
-import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Memory } from '../../core/memory.ts'
-import { sampleLanguage, seedSamples } from '../../core/samples.ts'
 import { PalaceStore } from '../../core/store.ts'
 import { createRoutes, type ActiveItems } from '../routes.ts'
 import { createTools } from './tools.ts'
@@ -36,10 +34,7 @@ const defaultDataDir = () => join(homedir(), 'Documents', 'dsh-palace-data')
 
 export function apply(ctx: HostContext, config: Config = {}): void {
   const dir = config.dataDir ?? defaultDataDir()
-  // 只在还没有 palace.json 时播种，空画布不会重新播种。
-  const firstRun = !existsSync(join(dir, 'palace.json'))
   const store = new PalaceStore(dir)
-  if (firstRun) void seedSamples(store, sampleLanguage()).catch(error => console.warn('[dsh-palace] 放入示例格子失败', error))
   const active: ActiveItems = new Map()
   const memory = new Memory(store)
 

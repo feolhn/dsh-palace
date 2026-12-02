@@ -11,7 +11,7 @@ import { PalaceStore } from '../src/core/store.ts'
 import { createContextTool } from '../src/core/tools.ts'
 import { apply } from '../src/host/harness/index.ts'
 import { saveImage } from '../src/host/books.ts'
-import { SCHEMA } from '../src/shared/palace.ts'
+import { sampleLanguage, SCHEMA } from '../src/shared/palace.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const localPath = path => relative(root, path).split(sep).join('/')
@@ -109,7 +109,7 @@ test('Harness 注册的工具名单与契约一致，MCP 和 Harness 的背景�
   assert.equal(prompt({ agent: { id: 'test' } }), text)
 })
 
-test('首次启动才播种，正常 HTTP 原文接口可读，AI 工具只访问自己的格子', async (t) => {
+test('首次由客户端决定播种语言、整体换语言，AI 工具只访问自己的格子', async (t) => {
   const store = fresh(t)
   const tools = new Map()
   const routes = new Map()
@@ -125,9 +125,22 @@ test('首次启动才播种，正常 HTTP 原文接口可读，AI 工具只访�
     const route = routes.get('/api/dsh-palace/' + path)
     return route.fetch(new Request('http://localhost' + route.path + query))
   }
+  const op = (op, args) => {
+    const route = routes.get('/api/dsh-palace/op')
+    return route.fetch(new Request('http://localhost' + route.path, {
+      method: 'POST', body: JSON.stringify({ op, args }),
+    }))
+  }
+  const initial = await (await get('palace')).json()
+  assert.equal(initial.needsSeed, true)
+  assert.deepEqual(initial.palace.cells, [])
+  assert.equal((await op('seedSamples', { lang: sampleLanguage('zh-CN') })).status, 200)
   const canvas = (await (await get('palace')).json()).palace
   assert.equal(canvas.cells.filter(c => c.parentId === null).length, 7)
   const book = canvas.cells.find(c => c.kind === 'book')
+  assert.equal(book.title, '读书')
+  assert.equal((await op('seedSamples', { lang: 'en' })).status, 200)
+  assert.deepEqual((await (await get('palace')).json()).palace, canvas)
   const { item } = await (await get('item', '?id=' + book.id)).json()
   assert.equal(item.source.type, 'epub')
   const response = await get('file', '?id=' + book.id)
@@ -139,8 +152,24 @@ test('首次启动才播种，正常 HTTP 原文接口可读，AI 工具只访�
   assert.match(await call('palace_add_card', { item_id: book.id, type: 'thought', note: '测试' }), /格子不存在/)
   assert.match(await call('palace_set_target_dates', { items: [{ item_id: book.id, target_date: '2027-01-01' }] }), /格子不存在/)
   assert.deepEqual(store.getItem(book.id).cards, [])
-  await Promise.all(canvas.cells.filter(c => c.kind !== 'group').map(c => deleteCell(store, { id: c.id })))
+  assert.equal((await op('convertSample', { id: book.id })).status, 200)
+  const beforeSwitch = await (await get('palace')).json()
+  assert.equal((await op('reseedSamples', { lang: 'invalid' })).status, 400)
+  assert.deepEqual((await (await get('palace')).json()).palace, beforeSwitch.palace)
+  assert.equal((await op('reseedSamples', { lang: sampleLanguage('en-US') })).status, 200)
+  const afterSwitch = await (await get('palace')).json()
+  assert.equal(afterSwitch.rev, beforeSwitch.rev + 1)
+  assert.equal(afterSwitch.palace.cells.filter(c => c.sample && c.parentId === null).length, 7)
+  assert.ok(afterSwitch.palace.cells.some(c => c.sample && c.title === 'Read a book'))
+  assert.ok(canvas.cells.filter(c => c.id !== book.id).every(c => !afterSwitch.palace.cells.some(after => after.id === c.id)))
+  assert.deepEqual(afterSwitch.palace.cells.find(c => c.id === book.id), beforeSwitch.palace.cells.find(c => c.id === book.id))
+  assert.deepEqual(store.getItem(book.id), item)
+  assert.equal((await op('dismissSamples', {})).status, 200)
+  await deleteCell(store, { id: book.id })
   apply(harness, { dataDir: store.dir })
+  const reopened = await (await get('palace')).json()
+  assert.equal(reopened.needsSeed, false)
+  assert.equal((await op('seedSamples', { lang: 'zh' })).status, 200)
   assert.deepEqual((await (await get('palace')).json()).palace.cells, [])
 })
 

@@ -2,12 +2,10 @@ import { constants, copyFileSync, existsSync, mkdirSync, readFileSync } from 'no
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Cell, Item, Palace } from '../shared/palace.ts'
-import { firstEmptySlot } from './ops.ts'
-import { assertCellId, newId, nowIso, ShelfError, type PalaceStore } from './store.ts'
+import { firstEmptySlot, removeSamples } from './ops.ts'
+import { assertCellId, newId, nowIso, ShelfError, type PalaceStore, type Tx } from './store.ts'
 
-export function sampleLanguage(locale = Intl.DateTimeFormat().resolvedOptions().locale): 'zh' | 'en' {
-  return /^en(?:-|$)/i.test(locale) ? 'en' : 'zh'
-}
+export { sampleLanguage } from '../shared/palace.ts'
 
 function sampleDir(lang: unknown): string {
   if (lang !== 'zh' && lang !== 'en') throw new ShelfError('未知的示例语言')
@@ -25,6 +23,17 @@ export function listSamples(lang: unknown): Pick<Cell, 'id' | 'title'>[] {
 }
 
 export function seedSamples(store: PalaceStore, lang: unknown, selected?: unknown): Promise<void> {
+  return store.mutate(tx => copySamples(store, tx, lang, selected))
+}
+
+export function reseedSamples(store: PalaceStore, lang: unknown): Promise<void> {
+  return store.mutate(tx => {
+    removeSamples(tx)
+    copySamples(store, tx, lang)
+  })
+}
+
+function copySamples(store: PalaceStore, tx: Tx, lang: unknown, selected?: unknown): void {
   const dir = sampleDir(lang)
   const palace = samplePalace(dir)
   const roots = palace.cells.filter(c => c.parentId === null)
@@ -33,28 +42,26 @@ export function seedSamples(store: PalaceStore, lang: unknown, selected?: unknow
   const cells = root ? palace.cells.filter(c => c.id === root.id || c.parentId === root.id) : palace.cells
   const ids = new Map(cells.map(c => [c.id, newId('c')]))
   const destination = resolve(store.dir, 'assets', 'samples', basename(dir))
-  return store.mutate(tx => {
-    const placed = tx.palace.cells.filter(c => c.parentId === null)
-    const slot = firstEmptySlot(tx.palace, null)
-    const shift = placed.length === 0 ? 0 : Math.max(...placed.map(c => c.row)) - Math.min(...roots.map(c => c.row)) + 1
-    const createdAt = nowIso()
-    for (const c of cells) {
-      assertCellId(c.id)
-      const id = ids.get(c.id)!
-      const position = c.parentId !== null ? { col: c.col, row: c.row } : root ? slot : { col: c.col, row: c.row + shift }
-      tx.palace.cells.push({ ...c, ...position, id, parentId: c.parentId === null ? null : ids.get(c.parentId)!, createdAt, sample: true })
-      if (c.kind === 'group') continue
-      const item = JSON.parse(readFileSync(join(dir, 'items', `${c.id}.json`), 'utf8')) as Item
-      if (item.source && item.source.type !== 'video') {
-        const file = basename(item.source.path)
-        mkdirSync(destination, { recursive: true })
-        const target = join(destination, file)
-        try { copyFileSync(join(dir, 'assets', file), target, constants.COPYFILE_EXCL) } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-        }
-        item.source.path = target
+  const placed = tx.palace.cells.filter(c => c.parentId === null)
+  const slot = firstEmptySlot(tx.palace, null)
+  const shift = placed.length === 0 ? 0 : Math.max(...placed.map(c => c.row)) - Math.min(...roots.map(c => c.row)) + 1
+  const createdAt = nowIso()
+  for (const c of cells) {
+    assertCellId(c.id)
+    const id = ids.get(c.id)!
+    const position = c.parentId !== null ? { col: c.col, row: c.row } : root ? slot : { col: c.col, row: c.row + shift }
+    tx.palace.cells.push({ ...c, ...position, id, parentId: c.parentId === null ? null : ids.get(c.parentId)!, createdAt, sample: true })
+    if (c.kind === 'group') continue
+    const item = JSON.parse(readFileSync(join(dir, 'items', `${c.id}.json`), 'utf8')) as Item
+    if (item.source && item.source.type !== 'video') {
+      const file = basename(item.source.path)
+      mkdirSync(destination, { recursive: true })
+      const target = join(destination, file)
+      try { copyFileSync(join(dir, 'assets', file), target, constants.COPYFILE_EXCL) } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
       }
-      tx.createItem({ ...item, id })
+      item.source.path = target
     }
-  })
+    tx.createItem({ ...item, id })
+  }
 }
