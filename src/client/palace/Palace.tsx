@@ -9,6 +9,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Cell, CellSummary } from '../../shared/palace.ts'
 import { openSource, openWelcome, usesStaticAssets } from '../api.ts'
 import { GettingStarted } from './GettingStarted.tsx'
+import { languageOf, preferredLanguage } from './samples.ts'
+import { loadUpdateStatus, type UpdateStatus } from './update.ts'
 import { AddDialog } from './AddDialog.tsx'
 import { Room, RoomTabs, tabsOf } from './Room.tsx'
 import { Orb } from './Orb.tsx'
@@ -127,7 +129,7 @@ export interface PalaceProps {
 }
 
 export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProps = {}) {
-  const { palace, summaries, error } = usePalace()
+  const { palace, summaries, error, dataDir } = usePalace()
   const chatSlots = useChatSlots()
   const rootRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
@@ -160,6 +162,10 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const roomKey = useRef('')
   const [adding, setAdding] = useState(false)
   const [guide, setGuide] = useState(false)
+  /** ⓘ 上的弱提示：宿主缓存里说有条新版。 */
+  const [update, setUpdate] = useState<UpdateStatus>()
+  /** 画布上「收起全部示例」点开后的二次确认。 */
+  const [dismissing, setDismissing] = useState(false)
   const [gesture, setGesture] = useState<Gesture>()
   const [opError, setOpError] = useState<string>()
   // AI 对话面板开着没有（记在本机，下次打开宫殿还是这样）
@@ -192,6 +198,16 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const cells = palace?.cells ?? []
   const exampleIds = new Set(cells.filter(cell => cell.sample).map(cell => cell.id))
   const sampleCount = cells.filter(cell => cell.sample && (cell.parentId === null || !exampleIds.has(cell.parentId))).length
+  // 这个浏览器在这个数据目录里见过示例，收起之后才给「放回」入口；一直没见过示例的老用户不打扰
+  const seenKey = dataDir === undefined ? undefined : `dsh-palace:samples-seen:${dataDir}`
+  const [seenSamples, setSeenSamples] = useState(false)
+  useEffect(() => {
+    if (seenKey === undefined) return
+    if (sampleCount > 0) { localStorage.setItem(seenKey, '1'); setSeenSamples(true) }
+    else setSeenSamples(localStorage.getItem(seenKey) === '1')
+  }, [seenKey, sampleCount])
+  const refreshUpdate = () => loadUpdateStatus().then(setUpdate, () => undefined)
+  useEffect(() => { if (!usesStaticAssets()) void refreshUpdate() }, [])
   const layout = useMemo(() => spreadLayout(cells), [cells])
   const m = matrixOf(proj.amount)
   /** 轴测视图的「全部」镜头：第一次进来、切到轴测、点百分比都用它。宿主给了 start 就用 start（演示站），否则让所有格子落在视野里 */
@@ -737,10 +753,25 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
           {/* 调色盘 */}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.4-1.9-1.4-3.2 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7" r="1.2" /></svg>
         </button>
-        <button type="button" className="mp-view-toggle mp-icon-only" aria-label="新手引导" title="新手引导"
-          onClick={() => usesStaticAssets() ? void openWelcome().catch((e: Error) => setOpError(e.message)) : setGuide(true)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6 M12 7.5v.5" /></svg>
-        </button>
+        <div className="mp-guide-wrap">
+          {/* 示例的收起 / 放回：放在 ⓘ 正上方，只有和示例有关时才出现 */}
+          {(sampleCount > 0 || seenSamples) && (
+            <div className="mp-sample-bar">
+              {sampleCount > 0 ? (dismissing ? <>
+                <span>收起 {sampleCount} 个示例？</span>
+                <button type="button" onClick={() => setDismissing(false)}>取消</button>
+                <button type="button" className="mp-danger" onClick={() => { setDismissing(false); void run('dismissSamples', {}) }}>收起</button>
+              </> : <button type="button" onClick={() => setDismissing(true)}>收起全部示例</button>) : (
+                <button type="button" onClick={() => void run('recallAll', { lang: languageOf(preferredLanguage()) })}>放回全部示例</button>
+              )}
+            </div>
+          )}
+          <button type="button" className="mp-view-toggle mp-icon-only mp-guide" aria-label="关于 Memory Palace" title="关于 Memory Palace · 新手引导"
+            onClick={() => usesStaticAssets() ? void openWelcome().catch((e: Error) => setOpError(e.message)) : setGuide(true)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6 M12 7.5v.5" /></svg>
+            {update?.updateAvailable === true && <span className="mp-guide-dot" />}
+          </button>
+        </div>
         <div className="mp-zoom">
           <button type="button" onClick={() => zoomAt(1 / 1.2, size.w / 2, size.h / 2)} disabled={(cam?.scale ?? 1) <= MIN_SCALE + 0.001}>−</button>
           <button type="button" className="mp-zoom-reset" title="显示全部" onClick={() => palace && setCam(iso ? isoCamera(palace.cells) : fitCamera(palace.cells, size))}>{Math.round((cam?.scale ?? 1) * 100)}%</button>
@@ -752,7 +783,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       {selected === undefined && group?.sample && <div className="mp-sample-group-action" onPointerDown={e => e.stopPropagation()}>
         <button type="button" className="mp-text-btn" onClick={() => void run('convertSample', { id: group.id })}>转化成我的</button>
       </div>}
-      {guide && <GettingStarted count={sampleCount} onClose={() => setGuide(false)} />}
+      {guide && <GettingStarted count={sampleCount} onClose={() => { setGuide(false); void refreshUpdate() }} />}
 
       {roomCell !== undefined && roomAt !== undefined && palace !== undefined && cam !== undefined && (() => {
         const x = ax(roomAt.col, 'col'), y = ax(roomAt.row, 'row')
