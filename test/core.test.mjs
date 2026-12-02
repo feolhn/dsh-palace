@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { Memory } from '../src/core/memory.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import * as ops from '../src/core/ops.ts'
-import { listSamples, seedSamples } from '../src/core/samples.ts'
+import { listSamples, recallAll, reseedSamples, seedSamples, undoReseedSamples } from '../src/core/samples.ts'
 import { paceOf, progressOf } from '../src/shared/palace.ts'
 
 const fresh = () => new PalaceStore(mkdtempSync(join(tmpdir(), 'dsh-palace-')))
@@ -367,6 +367,37 @@ test('示例播种普通格子和本地原文，转化保留内容，收起后�
   await seedSamples(store, 'en', listSamples('en')[0].id)
   assert.equal(store.getLayout().cells.filter(c => c.sample).length, 1)
   assert.ok(readFileSync(join(store.dir, 'palace.json'), 'utf8').includes('"sample": true'))
+})
+
+test('整套召回不会重复，撤销语言切换恢复示例的进度和附件', async (t) => {
+  const store = fresh()
+  t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+  const mine = await ops.addCell(store, { kind: 'note', title: '保留我的笔记' })
+  await recallAll(store, 'zh')
+  const book = store.getLayout().cells.find(cell => cell.title === '读书')
+  const sectionId = store.getItem(book.id).chapters[0].sections[0].id
+  await ops.setSectionDone(store, { id: book.id, sectionId, done: true })
+  const img = join(store.imagesDir, 'test.png')
+  writeFileSync(img, '测试图片')
+  await ops.addCard(store, { id: book.id, type: 'mistake', image: 'test.png' })
+  const before = structuredClone(store.getLayout())
+  const item = structuredClone(store.getItem(book.id))
+  await recallAll(store, 'en')
+  assert.deepEqual(store.getLayout(), before)
+  const { undoToken } = await reseedSamples(store, 'en')
+  assert.ok(store.getLayout().cells.some(cell => cell.sample && cell.title === 'Read a book'))
+  assert.deepEqual(store.getPalace().cells, [mine])
+  assert.equal(existsSync(img), false)
+  await undoReseedSamples(store, undoToken)
+  assert.deepEqual(store.getLayout(), before)
+  assert.deepEqual(store.getItem(book.id), item)
+  assert.equal(readFileSync(img, 'utf8'), '测试图片')
+  const again = await reseedSamples(store, 'en')
+  await ops.updateCell(store, { id: mine.id, title: '已经修改' })
+  await assert.rejects(undoReseedSamples(store, again.undoToken), /宫殿已变化/)
+  assert.equal(store.getPalace().cells[0].title, '已经修改')
+  await ops.dismissSamples(store)
+  assert.equal(store.getLayout().cells.length, 1)
 })
 
 test('每日快照在首次写入前保存数据，同日共用一份，最多保留三份', async (t) => {

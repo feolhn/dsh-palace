@@ -10,12 +10,13 @@ import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import * as core from '../core/ops.ts'
 import { Memory } from '../core/memory.ts'
-import { listSamples, reseedSamples, seedSamples } from '../core/samples.ts'
+import { listSamples, recallAll, reseedSamples, seedSamples, undoReseedSamples } from '../core/samples.ts'
 import { assertCellId, ShelfError, type PalaceStore } from '../core/store.ts'
 import { findSection, type Item } from '../shared/palace.ts'
 import { addBook } from './books.ts'
 import { wereadKey } from './weread.ts'
 import { lookupWord, WORD } from './dictionary.ts'
+import { checkForUpdate, updateStatus } from './update.ts'
 import { pdfjsDistDir, readPageTexts, SCANNED_THRESHOLD } from './pdf.ts'
 
 export const API = '/api/dsh-palace'
@@ -48,8 +49,11 @@ const OPS: Record<string, Op> = {
   deleteCell: core.deleteCell,
   convertSample: core.convertSample,
   dismissSamples: core.dismissSamples,
+  dismissAll: core.dismissSamples,
+  recallAll: (store, args: { lang?: unknown }) => recallAll(store, args.lang),
   seedSamples: (store, args: { lang?: unknown }) => store.hasLayout() ? Promise.resolve() : seedSamples(store, args.lang),
   reseedSamples: (store, args: { lang?: unknown }) => reseedSamples(store, args.lang),
+  undoReseedSamples: (store, args: { undoToken?: unknown }) => undoReseedSamples(store, args.undoToken),
   recallSample: (store, args: { lang?: unknown; id?: unknown }) => {
     assertCellId(args.id)
     return seedSamples(store, args.lang, args.id)
@@ -164,6 +168,8 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
       ok: true, rev: store.rev, palace: store.getLayout(), summaries: store.summaries(), dataDir: displayPath(store.dir), needsSeed: !store.hasLayout(),
     })),
     route('GET', 'samples', ({ url }) => json({ ok: true, cells: listSamples(url.searchParams.get('lang') ?? 'zh') })),
+    route('GET', 'update', () => json({ ok: true, ...updateStatus(store) })),
+    route('POST', 'check-update', async () => json({ ok: true, ...await checkForUpdate(store) })),
 
     // 宫殿里的 AI 对话建在数据目录这个工作区下（左侧会话列表里归在一起）；绝对路径只给前端建会话用，不显示
     route('GET', 'chat-workspace', () => json({ ok: true, cwd: store.dir })),

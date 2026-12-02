@@ -233,8 +233,10 @@ function mountEpub(el: HTMLElement, opts: {
 | GET | `palace` | `{ rev, palace, summaries, dataDir, needsSeed }`。没有 `palace.json` 时 `needsSeed` 为真。summaries 是每个格子的进度摘要（`{done,total,perDay?,cards,finished,source?,period?,percent?}`，percent 给格子上的月亮用） |
 | GET | `item?id=` | `{ rev, item }` |
 | GET | `samples?lang=zh` | 新手引导的召回目录 `{ cells: [{ id, title }] }`，支持 `zh`、`en` |
+| GET | `update` | 读取缓存与当前版本的本地更新说明，返回 `{ currentVersion, whatsNew, updateAvailable, latestVersion }`；没有可用更新时 `latestVersion` 是 `null` |
+| POST | `check-update` | 打开信息面板时调用，返回同 `update`。每天最多向 npm 的 `latest` 查询一次，跳过预发布版本。离线或查询失败仍返回本地说明 |
 | GET | `rev` | `{ rev }`，前端轮询，变了就重新拉取 |
-| POST | `op` | `{ op, args }` → `{ rev, result }`，白名单见 `src/host/routes.ts`。`seedSamples({ lang })` 仅初始化新宫殿，`reseedSamples({ lang })` 一次替换全部示例，`recallSample({ lang, id })` 单个召回，`convertSample({ id })` 转化，`dismissSamples({})` 批量收起 |
+| POST | `op` | `{ op, args }` → `{ rev, result }`，白名单见 `src/host/routes.ts`。示例操作见下文 |
 | GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径 |
 | GET | `image?name=` | 卡片原图 |
 | GET | `page-text?id=&pages=1,2` | `{ pages: [{page,text}], scanned: [页码] }`，PDF 选目录页用 |
@@ -250,6 +252,11 @@ function mountEpub(el: HTMLElement, opts: {
 | GET | `chat-workspace` | `{ cwd }`：数据目录的绝对路径，前端把它登记成工作区「Memory Palace」，宫殿里的 AI 对话建在这里（见 §7） |
 
 业务错误返回 HTTP 400 和 `{ ok: false, error: "中文说明" }`。
+
+- `seedSamples({ lang })` 仅初始化新宫殿。`recallAll({ lang })` 仅在画布没有示例时放回整套，`dismissAll({})` 收起全部，`convertSample({ id })` 转化一格。画布从格子的 `sample` 标记决定显示哪个批量操作。
+- `reseedSamples({ lang })` 一次替换全部示例，返回 `{ undoToken }`。用 `undoReseedSamples({ undoToken })` 恢复切换前的示例和进度。撤销限同一宿主进程内最后一次切换，并且宫殿在切换后未被改动。
+- 现有前端仍可用 `recallSample({ lang, id })`、`dismissSamples({})` 和 `GET samples`，将随界面迁移退出使用。
+- 更新说明来自随包发布的 `whats-new.json`，缓存存放于数据目录的 `.update-check/`。更早的版本说明见 GitHub Releases。
 
 ## 6. AI 工具
 
