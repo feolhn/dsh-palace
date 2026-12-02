@@ -36,6 +36,10 @@
 .mp-sample .mp-moon-ring { opacity: .48; }
 .mp-sample-group-action { position: absolute; top: 22px; right: 28px; z-index: 9; }
 /* ⓘ 正上方：示例的收起 / 放回（胶囊，和底栏按钮同一套边框和底色） */
+/* 示例出现时的欢迎语：字标下面一小段，点画布收起 */
+.mp-welcome { margin: 2px 0 0; font: 400 14px/1.9 var(--mp-serif); letter-spacing: .06em; color: var(--mp-quiet); animation: mp-welcome-in 1s ease-out both; }
+@keyframes mp-welcome-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .mp-welcome { animation: none; } }
 .mp-guide-wrap { position: relative; }
 .mp-sample-bar { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 14px;
   border: 1px solid var(--mp-edge, #fffffa85); border-radius: 16px; background: var(--mp-fill, #ffffff2e); box-shadow: 0 0 10px #ffffff4d; font-size: 12px; letter-spacing: .04em; white-space: nowrap; }

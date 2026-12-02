@@ -23,7 +23,7 @@ import { iconOf } from './icons.ts'
 import { ReadBook } from './ReadBook.tsx'
 import { PalaceChat } from '../chat/PalaceChat.tsx'
 import { sessionsService, useChatSlots } from '../chat/host.tsx'
-import { palaceOp, useArcs, usePalace } from './data.ts'
+import { palaceOp, takeSeeded, useArcs, usePalace } from './data.ts'
 import { Arcs } from './Arcs.tsx'
 import { delta, matrixOf, project, spreadDrop, spreadLayout, unproject, type Matrix, type SpreadLayout } from './projection.ts'
 import { lightScheme } from './light.ts'
@@ -206,6 +206,15 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     if (sampleCount > 0) { localStorage.setItem(seenKey, '1'); setSeenSamples(true) }
     else setSeenSamples(localStorage.getItem(seenKey) === '1')
   }, [seenKey, sampleCount])
+ // 欢迎语：示例出现的那一刻（第一次播种，或从无到有放回）跟着出现，点一下画布就收起
+  const [welcome, setWelcome] = useState(false)
+  const lastSampleCount = useRef<number>()
+  useEffect(() => {
+    if (palace === undefined) return
+    const before = lastSampleCount.current
+    lastSampleCount.current = sampleCount
+    if (sampleCount > 0 && (before === undefined ? takeSeeded() : before === 0)) setWelcome(true)
+  }, [palace, sampleCount])
   const refreshUpdate = () => loadUpdateStatus().then(setUpdate, () => undefined)
   useEffect(() => { if (!usesStaticAssets()) void refreshUpdate() }, [])
   const layout = useMemo(() => spreadLayout(cells), [cells])
@@ -691,6 +700,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   return (
     <div ref={rootRef} className={`mp-root ${gesture?.kind === 'pan' && gesture.moved ? 'mp-panning' : ''} ${chatOpen ? 'mp-chatting' : ''} ${proj.amount > 0.999 ? 'mp-iso' : ''} ${exiting ? 'mp-room-exiting' : ''} ${skin.className}`}
       style={{ ...lightScheme(), ...skin.style, ...relief }}
+      onPointerDownCapture={() => welcome && setWelcome(false)}
       onPointerDown={onBackgroundDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setGesture(undefined)}>
       <div className="mp-paper" />
       <svg className="mp-defs" aria-hidden="true"><defs>
@@ -729,6 +739,9 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
 
       <header className="mp-masthead">
         <span className="mp-wordmark">Memory Palace</span>
+        {welcome && selected === undefined && group === undefined && (
+          <p className="mp-welcome" role="status">欢迎来到你的记忆宫殿。<br />这里有几个小小的起点，点开看看，随便改。</p>
+        )}
         {selected !== undefined && <button type="button" className="mp-back" aria-label={roomMode === 'reader' ? '回到笔记' : '回到宫殿'} onPointerDown={e => e.stopPropagation()} onClick={() => (roomMode === 'reader' ? setRoomMode('notes') : closeRoom())}><span /></button>}
         {group !== undefined && selected === undefined && proj.open < 0.001 && <GroupBar group={group} empty={children.length === 0} onBack={closeGroup} onError={setOpError} />}
       </header>
