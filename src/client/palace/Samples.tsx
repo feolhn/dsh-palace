@@ -52,7 +52,6 @@ export function SampleRoom({ cell, onRead, onConvert, onDismiss, onClose }: {
           <p className="nb-note">{note}</p>
           {quote && <footer className="nb-row"><button type="button" className="nb-link" onClick={() => setSharing({ id: String(i), type: 'excerpt', quote, note, createdAt: cell.createdAt })}>{w.share}</button></footer>}
         </article>)}</div>}
-        <small className="nb-muted">{sample.credit}</small>
         <div className="nb-section nb-foot">
           <span>{w.prompts}</span>
           {sample.prompt.map(prompt => <button key={prompt} type="button" className="nb-btn mp-sample-prompt" onClick={async () => {
