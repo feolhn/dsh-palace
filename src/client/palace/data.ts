@@ -15,6 +15,7 @@ interface State {
 }
 
 let state: State = { summaries: {}, rev: 0 }
+let canvas: PalaceCanvas | undefined
 const listeners = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 let loading: Promise<void> | undefined
@@ -28,10 +29,17 @@ function emit(next: State): void {
 export function refreshPalace(): Promise<void> {
   loading ??= fetch(apiUrl('palace'), { cache: 'no-store' })
     .then(r => readJson<{ rev: number; palace: PalaceCanvas; summaries: Record<string, CellSummary>; dataDir: string }>(r))
-    .then(r => emit({ palace: sampleCanvas(r.palace), summaries: r.summaries, dataDir: r.dataDir, rev: r.rev }))
+    .then(r => {
+      canvas = r.palace
+      emit({ palace: sampleCanvas(canvas), summaries: r.summaries, dataDir: r.dataDir, rev: r.rev })
+    })
     .catch((error: Error) => emit({ ...state, error: error.message }))
     .finally(() => { loading = undefined })
   return loading
+}
+
+export function refreshSampleLanguage(): void {
+  if (canvas !== undefined) emit({ ...state, palace: sampleCanvas(canvas) })
 }
 
 async function poll(): Promise<void> {
@@ -48,8 +56,8 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
     void refreshPalace()
-    window.addEventListener('languagechange', refreshPalace)
-    languageObserver = new MutationObserver(refreshPalace)
+    window.addEventListener('languagechange', refreshSampleLanguage)
+    languageObserver = new MutationObserver(refreshSampleLanguage)
     languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
     timer = setInterval(() => void poll(), 1500)
   }
@@ -58,7 +66,7 @@ function subscribe(listener: () => void): () => void {
     if (listeners.size === 0 && timer !== undefined) {
       clearInterval(timer)
       timer = undefined
-      window.removeEventListener('languagechange', refreshPalace)
+      window.removeEventListener('languagechange', refreshSampleLanguage)
       languageObserver?.disconnect()
     }
   }

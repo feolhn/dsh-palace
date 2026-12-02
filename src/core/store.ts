@@ -43,7 +43,7 @@ function parsePalace(data: Partial<Palace>): Palace {
     if (c.parentId === undefined) c.parentId = null
     if (c.sample !== undefined) {
       if (typeof c.sample !== 'string' || typeof c.createdAt !== 'string') throw new Error('示例指针格式有误')
-      // 事务只需要一个可移动的占位，展示内容由客户端加载。
+      // Core 把示例当成可移动的 note 占位；展示类型和标题由客户端模板决定。
       c.kind = 'note'
       c.title = ''
     }
@@ -184,11 +184,13 @@ export class PalaceStore {
     return next
   }
 
+  /** Core 逻辑和 AI 的格子列表，示例由此统一过滤。 */
   getPalace(): Palace {
     const palace = this.refreshPalace().value
     return { ...palace, cells: palace.cells.filter(cell => cell.sample === undefined) }
   }
 
+  /** 画布需要包含示例指针，由客户端补上展示内容。 */
   getCanvas(): PalaceCanvas {
     return canvasOf(this.refreshPalace().value)
   }

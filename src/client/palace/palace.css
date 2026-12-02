@@ -359,18 +359,7 @@
 .mp-sample .mp-moon-ring { opacity: .48; }
 .mp-sample-dismiss { position: absolute; top: 12px; left: 12px; min-width: 30px; min-height: 30px; opacity: .65; }
 .mp-sample-dismiss:hover, .mp-sample-dismiss:focus-visible { opacity: 1; }
-.mp-sample-room { display: block; overflow: auto; padding: clamp(18px, 5vw, 42px); }
-.mp-sample-room h2 { font: 400 30px/1.2 var(--mp-serif); margin: 10px 0 0; }
-.mp-sample-room p { margin: .5em 0 1em; line-height: 1.6; }
-.mp-sample-room small { color: var(--mp-quiet); }
-.mp-sample-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.mp-sample-room header .mp-sample-actions { float: right; }
-.mp-sample-outline { padding: 0; list-style: none; }
-.mp-sample-outline li { padding: 6px 0; }
-.mp-sample-card { padding: 10px 0; border-top: 1px solid var(--mp-edge); }
-.mp-sample-card blockquote { margin: 0; padding-inline-start: 10px; border-inline-start: 2px solid var(--mp-edge); font-family: var(--mp-serif); }
-.mp-sample-prompts { clear: both; display: flex; align-items: flex-start; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--mp-edge); margin-top: 14px; }
-.mp-sample-prompts button { text-align: start; }
-.mp-sample-prompts input { width: 100%; }
+.mp-sample-title { font-weight: 400; }
+.mp-sample-prompt { max-width: 100%; white-space: normal; text-align: start; }
 .mp-sample-recall { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mp-sample-recall button { text-align: start; }

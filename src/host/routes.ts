@@ -33,7 +33,7 @@ type Op = (store: PalaceStore, args: never, signal?: AbortSignal) => Promise<unk
 
 /** 有原文的书统一走 addBook 校验，不信任前端传来的 source。 */
 function addCell(store: PalaceStore, args: Record<string, unknown>): Promise<unknown> {
-  if ((args.kind === 'book' && args.sampleId === undefined) || args.source !== undefined) throw new ShelfError('添加书请用 addBook')
+  if (args.kind === 'book' || args.source !== undefined) throw new ShelfError('添加书请用 addBook')
   return core.addCell(store, { ...args, outline: undefined, outlineSource: undefined } as never)
 }
 

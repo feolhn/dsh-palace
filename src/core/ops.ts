@@ -141,7 +141,7 @@ export async function addCell(store: Store, args: AddCellArgs): Promise<Cell> {
   if (kind !== 'book' && kind !== 'note' && kind !== 'group') throw new ShelfError('格子类型应为 book / note / group')
   const title = text(args.title, '标题')
   const subtitle = optionalText(args.subtitle, '备注')
-  const source = kind === 'book' && (args.sampleId === undefined || args.source !== undefined) ? sourceOf(args.source) : null
+  const source = kind === 'book' ? sourceOf(args.source) : null
   const targetDate = optionalDate(args.targetDate, '目标日期')
   return store.mutate((tx) => {
     const sample = args.sampleId === undefined ? undefined : cellOf(tx.palace, args.sampleId)

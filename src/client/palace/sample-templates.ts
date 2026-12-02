@@ -22,8 +22,14 @@ const templates = {
 } as unknown as Record<SampleId, { zh: SampleTemplate; en?: SampleTemplate }>
 
 let hostLanguage: (() => string) | undefined
+export type SampleLanguagePreference = 'auto' | 'zh' | 'en'
+let preference: SampleLanguagePreference = 'auto'
+
 export function setSampleHostLanguage(get: () => string): void { hostLanguage = get }
+export function sampleLanguagePreference(): SampleLanguagePreference { return preference }
+export function setSampleLanguagePreference(value: SampleLanguagePreference): void { preference = value }
 export function sampleLanguage(): 'zh' | 'en' {
+  if (preference !== 'auto') return preference
   return /^(en)(?:-|$)/i.test(hostLanguage?.() || navigator.language || '') ? 'en' : 'zh'
 }
 

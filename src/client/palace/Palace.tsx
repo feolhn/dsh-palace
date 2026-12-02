@@ -777,7 +777,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
             <div className={`mp-room ${roomMode === 'reader' ? 'mp-room-reader' : ''} ${settled && shown ? 'mp-settled' : ''}`} style={rect(x, y, w, h)}>
               {proj.open > 0.6 && roomCell.sample !== undefined && (roomMode === 'reader'
                 ? <SampleReader key={roomCell.id} cell={roomCell} onNotes={() => setRoomMode('notes')} />
-                : <SampleRoom key={roomCell.id} cell={roomCell} onRead={() => read(roomCell.id)} onConvert={() => setSampleDialog(roomCell)}
+                : <SampleRoom key={roomCell.id} cell={roomCell} onRead={() => read(roomCell.id)} onConvert={() => setSampleDialog(roomCell)} onClose={closeRoom}
                     onDismiss={() => void run('deleteCell', { id: roomCell.id }).then(() => closeRoom())} />)}
               {proj.open > 0.6 && roomCell.sample === undefined && roomMode === 'notes' && (
                 <Room key={roomCell.id} palace={palace} cellId={roomCell.id} summary={summaries[roomCell.id]} tab={tab} onTab={setTab}
