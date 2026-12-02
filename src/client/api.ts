@@ -4,6 +4,7 @@
  */
 let staticAssetBase: string | undefined
 export function setStaticAssetBase(base: string): void { staticAssetBase = base }
+export function usesStaticAssets(): boolean { return staticAssetBase !== undefined }
 
 export function apiUrl(path: string, query?: Record<string, string>): string {
   if (staticAssetBase !== undefined && path === 'asset' && query?.f !== undefined) {

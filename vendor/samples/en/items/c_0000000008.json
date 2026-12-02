@@ -1,0 +1,15 @@
+{
+  "schema": 3,
+  "id": "c_0000000008",
+  "source": null,
+  "chapters": [],
+  "cards": [
+    {
+      "id": "k_0000000001",
+      "type": "thought",
+      "note": "I took the long way home through the park just after the rain. I want to remember that route for a restless day.",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    }
+  ],
+  "inspirations": []
+}

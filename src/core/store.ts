@@ -170,7 +170,17 @@ export class PalaceStore {
   }
 
   getPalace(): Palace {
+    const palace = this.getLayout()
+    return { ...palace, cells: palace.cells.filter(cell => !cell.sample) }
+  }
+
+  /** 完整布局由画布和本地存储使用。 */
+  getLayout(): Palace {
     return this.refreshPalace().value
+  }
+
+  hasLayout(): boolean {
+    return this.refreshPalace().stamp !== ''
   }
 
   getItem(id: string): Item {
@@ -179,14 +189,14 @@ export class PalaceStore {
 
   /** 检查 palace.json 和所有格子的 item 文件有没有被手动改过（改了 rev 会变）。前端轮询 rev 时调用。 */
   checkDisk(): number {
-    for (const cell of this.getPalace().cells) if (cell.kind !== 'group') this.refreshItem(cell.id)
+    for (const cell of this.getLayout().cells) if (cell.kind !== 'group') this.refreshItem(cell.id)
     return this.rev
   }
 
   /** 每个书 / 笔记格子的进度摘要。 */
   summaries(): Record<string, CellSummary> {
     const out: Record<string, CellSummary> = {}
-    for (const cell of this.getPalace().cells) {
+    for (const cell of this.getLayout().cells) {
       if (cell.kind === 'group') continue
       out[cell.id] = summaryOf(this.getItem(cell.id))
     }

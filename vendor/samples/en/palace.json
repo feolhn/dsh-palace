@@ -1,0 +1,113 @@
+{
+  "schema": 3,
+  "cells": [
+    {
+      "id": "c_0000000001",
+      "kind": "book",
+      "parentId": null,
+      "col": 0,
+      "row": 0,
+      "title": "Read a book",
+      "subtitle": "Arthur Conan Doyle · Sherlock Holmes",
+      "icon": "open-book",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000002",
+      "kind": "book",
+      "parentId": null,
+      "col": 2,
+      "row": 0,
+      "title": "Prepare for an exam",
+      "subtitle": "Write Here, Right Now",
+      "icon": "star",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000003",
+      "kind": "book",
+      "parentId": null,
+      "col": 3,
+      "row": 1,
+      "title": "Learn guitar",
+      "subtitle": "JustinGuitar Grade 1",
+      "icon": "shell",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000004",
+      "kind": "book",
+      "parentId": null,
+      "col": 1,
+      "row": 2,
+      "title": "Follow a series",
+      "subtitle": "Friends · Season 1",
+      "icon": "moon",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000005",
+      "kind": "note",
+      "parentId": null,
+      "col": 1,
+      "row": 0,
+      "title": "Reading notes",
+      "subtitle": "Clues worth keeping",
+      "icon": "orange",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000006",
+      "kind": "note",
+      "parentId": null,
+      "col": 0,
+      "row": 2,
+      "title": "About the palace",
+      "subtitle": "Memory Palace",
+      "icon": "open-book",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000007",
+      "kind": "group",
+      "parentId": null,
+      "col": -1,
+      "row": 2,
+      "title": "This year",
+      "subtitle": "Journals and weekends",
+      "icon": "rainbow",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000008",
+      "kind": "note",
+      "parentId": "c_0000000007",
+      "col": 0,
+      "row": 0,
+      "title": "Journal",
+      "subtitle": "Small moments",
+      "icon": "sun",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000009",
+      "kind": "note",
+      "parentId": "c_0000000007",
+      "col": 1,
+      "row": 0,
+      "title": "Weekend ideas",
+      "subtitle": "Walks and day trips",
+      "icon": "snow-mountain",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    }
+  ]
+}

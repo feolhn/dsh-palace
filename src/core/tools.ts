@@ -38,7 +38,7 @@ function describe(store: PalaceStore, active: string | undefined): string {
   const cells = store.getPalace().cells
   if (cells.length === 0) return '宫殿是空的。'
   const lines: string[] = []
-  for (const c of cells.filter(x => x.parentId === null)) {
+  for (const c of cells.filter(x => x.parentId === null || !cells.some(parent => parent.id === x.parentId))) {
     lines.push(cellLine(store, c, active))
     for (const child of cells.filter(x => x.parentId === c.id)) lines.push(`  ${cellLine(store, child, active)}`)
   }
@@ -122,7 +122,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
   const itemId = sources.currentItem
     ? { type: 'string' }
     : { type: 'string', minLength: 1, required: true, description: '目标格子 id' }
-  return [
+  const tools: Tool[] = [
     createOverviewTool(store, sources.currentItem),
 
     {
@@ -425,6 +425,21 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       },
     },
   ]
+  return tools.map(tool => ({
+    ...tool,
+    async execute(args, options) {
+      return guard(async () => {
+        const ids = [args.item_id, args.parent_id ?? undefined]
+        if (Array.isArray(args.items)) ids.push(...args.items.map(entry => entry.item_id))
+        const requested = ids.filter(id => id !== undefined)
+        if (requested.length > 0) {
+          const cells = store.getPalace().cells
+          if (requested.some(id => !cells.some(cell => cell.id === id))) throw new ShelfError('格子不存在')
+        }
+        return tool.execute(args, options)
+      })
+    },
+  }))
 }
 
 interface ImportSource {

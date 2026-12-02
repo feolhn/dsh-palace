@@ -1,0 +1,15 @@
+{
+  "schema": 3,
+  "id": "c_0000000009",
+  "source": null,
+  "chapters": [],
+  "cards": [
+    {
+      "id": "k_0000000001",
+      "type": "thought",
+      "note": "Walk by the river on Saturday and stop at the used bookshop on the way home. If it rains, start at the bookshop.",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    }
+  ],
+  "inspirations": []
+}

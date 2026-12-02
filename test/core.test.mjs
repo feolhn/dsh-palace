@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { Memory } from '../src/core/memory.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import * as ops from '../src/core/ops.ts'
+import { listSamples, seedSamples } from '../src/core/samples.ts'
 import { paceOf, progressOf } from '../src/shared/palace.ts'
 
 const fresh = () => new PalaceStore(mkdtempSync(join(tmpdir(), 'dsh-palace-')))
@@ -335,13 +336,37 @@ test('图标名可以带数字（gta6），不能有大写或别的符号', asyn
   await assert.rejects(ops.updateCell(store, { id: n.id, icon: '../x' }), /图标名无效/)
 })
 
-test('首次打开放一格「什么是 Memory Palace」：带网址、在原点，删掉就没了（#107）', async () => {
+test('示例播种普通格子和本地原文，转化保留内容，收起后能召回', async (t) => {
   const store = fresh()
-  const c = await ops.seedWelcome(store)
-  assert.deepEqual([c.title, c.subtitle, c.col, c.row, c.href], ['Memory Palace ↗', '什么是', 0, 0, ops.WELCOME_URL])
-  assert.equal(store.getPalace().cells.length, 1)
-  await ops.deleteCell(store, { id: c.id })
-  assert.equal(store.getPalace().cells.length, 0)
+  t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+  for (const lang of ['zh', 'en']) assert.equal(listSamples(lang).length, 7)
+  await seedSamples(store, 'zh')
+  const cells = store.getLayout().cells
+  assert.equal(cells.filter(c => c.parentId === null).length, 7)
+  assert.equal(cells.length, 9)
+  assert.deepEqual(store.getPalace().cells, [])
+  for (const cell of cells) if (cell.kind !== 'group') assert.ok(existsSync(join(store.itemsDir, `${cell.id}.json`)))
+  const book = cells.find(c => c.title === '读书')
+  const group = cells.find(c => c.kind === 'group')
+  const item = store.getItem(book.id)
+  assert.equal(item.source.type, 'epub')
+  assert.ok(item.source.path.startsWith(join(store.dir, 'assets')))
+  assert.ok(existsSync(item.source.path))
+  const exam = cells.find(c => c.title === '备考')
+  assert.equal(store.getItem(exam.id).source.type, 'pdf')
+  await ops.deleteCell(store, { id: exam.id })
+  assert.equal(store.getLayout().cells.length, 8)
+  const child = cells.find(c => c.parentId === group.id)
+  await ops.convertSample(store, { id: child.id })
+  await ops.convertSample(store, { id: book.id })
+  assert.deepEqual(store.getLayout().cells.find(c => c.id === book.id), Object.fromEntries(Object.entries(book).filter(([key]) => key !== 'sample')))
+  assert.deepEqual(store.getItem(book.id), item)
+  await ops.addCard(store, { id: book.id, type: 'thought', note: '自己的笔记' })
+  await ops.dismissSamples(store)
+  assert.deepEqual(store.getLayout().cells.map(c => [c.id, c.parentId]), [[book.id, null], [child.id, null]])
+  await seedSamples(store, 'en', listSamples('en')[0].id)
+  assert.equal(store.getLayout().cells.filter(c => c.sample).length, 1)
+  assert.ok(readFileSync(join(store.dir, 'palace.json'), 'utf8').includes('"sample": true'))
 })
 
 test('每日快照在首次写入前保存数据，同日共用一份，最多保留三份', async (t) => {

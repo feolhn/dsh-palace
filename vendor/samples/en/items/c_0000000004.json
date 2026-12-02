@@ -1,0 +1,276 @@
+{
+  "schema": 3,
+  "id": "c_0000000004",
+  "source": {
+    "type": "video",
+    "url": "https://www.hbomax.com/show/52dae4c7-2ab1-4bb9-ab1c-8100fd54e2f9"
+  },
+  "chapters": [
+    {
+      "id": "ch_0000000001",
+      "title": "Episode 1",
+      "sections": [
+        {
+          "id": "s_0000000001",
+          "title": "Episode 1",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000002",
+      "title": "Episode 2",
+      "sections": [
+        {
+          "id": "s_0000000002",
+          "title": "Episode 2",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000003",
+      "title": "Episode 3",
+      "sections": [
+        {
+          "id": "s_0000000003",
+          "title": "Episode 3",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000004",
+      "title": "Episode 4",
+      "sections": [
+        {
+          "id": "s_0000000004",
+          "title": "Episode 4",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000005",
+      "title": "Episode 5",
+      "sections": [
+        {
+          "id": "s_0000000005",
+          "title": "Episode 5",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000006",
+      "title": "Episode 6",
+      "sections": [
+        {
+          "id": "s_0000000006",
+          "title": "Episode 6",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000007",
+      "title": "Episode 7",
+      "sections": [
+        {
+          "id": "s_0000000007",
+          "title": "Episode 7",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000008",
+      "title": "Episode 8",
+      "sections": [
+        {
+          "id": "s_0000000008",
+          "title": "Episode 8",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000009",
+      "title": "Episode 9",
+      "sections": [
+        {
+          "id": "s_0000000009",
+          "title": "Episode 9",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_000000000a",
+      "title": "Episode 10",
+      "sections": [
+        {
+          "id": "s_000000000a",
+          "title": "Episode 10",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_000000000b",
+      "title": "Episode 11",
+      "sections": [
+        {
+          "id": "s_000000000b",
+          "title": "Episode 11",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_000000000c",
+      "title": "Episode 12",
+      "sections": [
+        {
+          "id": "s_000000000c",
+          "title": "Episode 12",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_000000000d",
+      "title": "Episode 13",
+      "sections": [
+        {
+          "id": "s_000000000d",
+          "title": "Episode 13",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_000000000e",
+      "title": "Episode 14",
+      "sections": [
+        {
+          "id": "s_000000000e",
+          "title": "Episode 14",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_000000000f",
+      "title": "Episode 15",
+      "sections": [
+        {
+          "id": "s_000000000f",
+          "title": "Episode 15",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000010",
+      "title": "Episode 16",
+      "sections": [
+        {
+          "id": "s_0000000010",
+          "title": "Episode 16",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000011",
+      "title": "Episode 17",
+      "sections": [
+        {
+          "id": "s_0000000011",
+          "title": "Episode 17",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000012",
+      "title": "Episode 18",
+      "sections": [
+        {
+          "id": "s_0000000012",
+          "title": "Episode 18",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000013",
+      "title": "Episode 19",
+      "sections": [
+        {
+          "id": "s_0000000013",
+          "title": "Episode 19",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000014",
+      "title": "Episode 20",
+      "sections": [
+        {
+          "id": "s_0000000014",
+          "title": "Episode 20",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000015",
+      "title": "Episode 21",
+      "sections": [
+        {
+          "id": "s_0000000015",
+          "title": "Episode 21",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000016",
+      "title": "Episode 22",
+      "sections": [
+        {
+          "id": "s_0000000016",
+          "title": "Episode 22",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000017",
+      "title": "Episode 23",
+      "sections": [
+        {
+          "id": "s_0000000017",
+          "title": "Episode 23",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000018",
+      "title": "Episode 24",
+      "sections": [
+        {
+          "id": "s_0000000018",
+          "title": "Episode 24",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "cards": [],
+  "inspirations": []
+}

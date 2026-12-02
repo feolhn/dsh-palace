@@ -1,0 +1,36 @@
+{
+  "schema": 3,
+  "id": "c_0000000005",
+  "source": null,
+  "chapters": [],
+  "cards": [
+    {
+      "id": "k_0000000001",
+      "type": "thought",
+      "note": "When does attention to detail turn into a search for evidence I already expect to see?",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000002",
+      "type": "excerpt",
+      "quote": "a capital mistake to theorize before one has data",
+      "note": "The moment I name a theory, I start favouring the details it explains.",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000003",
+      "type": "excerpt",
+      "quote": "You see, but you do not observe.",
+      "note": "It takes practice to notice the stairs I climb every day.",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000004",
+      "type": "excerpt",
+      "quote": "To Sherlock Holmes she is always THE woman.",
+      "note": "The choice of article makes the exception feel like a rule.",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    }
+  ],
+  "inspirations": []
+}

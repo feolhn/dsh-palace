@@ -7,9 +7,10 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import type { Cell, CellSummary } from '../../shared/palace.ts'
-import { openSource, openWelcome } from '../api.ts'
+import { openSource, openWelcome, usesStaticAssets } from '../api.ts'
+import { GettingStarted } from './GettingStarted.tsx'
 import { AddDialog } from './AddDialog.tsx'
-import { Room, RoomTabs } from './Room.tsx'
+import { Room, RoomTabs, tabsOf } from './Room.tsx'
 import { Orb } from './Orb.tsx'
 import type { OrbView, Rect } from './orb.ts'
 import { EpubReader } from '../readers/EpubReader.tsx'
@@ -158,6 +159,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const [exiting, setExiting] = useState(false)
   const roomKey = useRef('')
   const [adding, setAdding] = useState(false)
+  const [guide, setGuide] = useState(false)
   const [gesture, setGesture] = useState<Gesture>()
   const [opError, setOpError] = useState<string>()
   // AI 对话面板开着没有（记在本机，下次打开宫殿还是这样）
@@ -188,6 +190,8 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
 
   // 第一次拿到数据和尺寸时，把镜头对准所有格子
   const cells = palace?.cells ?? []
+  const exampleIds = new Set(cells.filter(cell => cell.sample).map(cell => cell.id))
+  const sampleCount = cells.filter(cell => cell.sample && (cell.parentId === null || !exampleIds.has(cell.parentId))).length
   const layout = useMemo(() => spreadLayout(cells), [cells])
   const m = matrixOf(proj.amount)
   /** 轴测视图的「全部」镜头：第一次进来、切到轴测、点百分比都用它。宿主给了 start 就用 start（演示站），否则让所有格子落在视野里 */
@@ -627,7 +631,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       y += d.y / cam.scale
     }
     return (
-      <div key={c.id} data-cell-id={c.id} className={`mp-cell mp-${c.kind} ${isDragged ? 'mp-lifted' : ''}`}
+      <div key={c.id} data-cell-id={c.id} className={`mp-cell mp-${c.kind} ${c.sample ? 'mp-sample' : ''} ${isDragged ? 'mp-lifted' : ''}`}
         style={{ ...rect(x, y, B, B), opacity: (spreading && c.parentId !== null ? proj.spread : 1) * outside * fade, pointerEvents: proj.open > 0.001 || fade < 1 ? 'none' : undefined }}
         onPointerEnter={() => setHover(c.id)} onPointerLeave={() => setHover(h => (h === c.id ? undefined : h))}
         onPointerDown={e => onCellDown(e, c)}>
@@ -716,6 +720,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       {palace !== undefined && cells.length === 0 && (
         <div className="mp-empty">宫殿还是空的。点右下角的 ＋ 放进第一本书，或者写一条笔记。</div>
       )}
+      {palace === undefined && error === undefined && <div className="mp-empty" role="status">正在打开宫殿…</div>}
       {(error ?? opError) && <div className="mp-toast">{opError ?? `加载失败：${error}`}</div>}
 
       <footer className="mp-footer" hidden={proj.open > 0.001} onPointerDown={e => e.stopPropagation()}>
@@ -732,9 +737,8 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
           {/* 调色盘 */}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.4-1.9-1.4-3.2 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7" r="1.2" /></svg>
         </button>
-        {/* 重看介绍（#107）：删掉了「什么是 Memory Palace」那一格、或者格子多了找不到，也能从这里打开 */}
-        <button type="button" className="mp-view-toggle mp-icon-only" aria-label="查看教程（在浏览器打开）" title="查看教程"
-          onClick={() => openWelcome().catch((e: Error) => setOpError(e.message))}>
+        <button type="button" className="mp-view-toggle mp-icon-only" aria-label="新手引导" title="新手引导"
+          onClick={() => usesStaticAssets() ? void openWelcome().catch((e: Error) => setOpError(e.message)) : setGuide(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6 M12 7.5v.5" /></svg>
         </button>
         <div className="mp-zoom">
@@ -744,6 +748,11 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         </div>
         {footer}
       </footer>
+
+      {selected === undefined && group?.sample && <div className="mp-sample-group-action" onPointerDown={e => e.stopPropagation()}>
+        <button type="button" className="mp-text-btn" onClick={() => void run('convertSample', { id: group.id })}>转化成我的</button>
+      </div>}
+      {guide && <GettingStarted count={sampleCount} onClose={() => setGuide(false)} />}
 
       {roomCell !== undefined && roomAt !== undefined && palace !== undefined && cam !== undefined && (() => {
         const x = ax(roomAt.col, 'col'), y = ax(roomAt.row, 'row')
@@ -770,6 +779,14 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
               {shown && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title="和这本书对话" onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
             </div>
             {shown && roomMode === 'notes' && <RoomTabs summary={summaries[roomCell.id]} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
+            {shown && settled && roomMode === 'notes' && roomCell.sample && (
+              <div className={`mp-tabs mp-sample-action ${tabsOf(summaries[roomCell.id]).length === 2 ? 'mp-sample-note-action' : ''}`}
+                style={{ left: sx + w * cam.scale / 2, top: sy + h * cam.scale + 8 }} onPointerDown={e => e.stopPropagation()}>
+                <button type="button" onClick={() => void run('convertSample', { id: roomCell.id })}>
+                  <span className="mp-porthole" aria-hidden="true" /><span>转化成我的</span>
+                </button>
+              </div>
+            )}
             {shown && roomMode === 'notes' && chatOpen && proj.open > 0.6 && (
               <PalaceChat key={roomCell.id} scope={roomCell.id} itemId={roomCell.id} dock={besideDock(rsize.beside, sx, sy, h * cam.scale)} side={rsize.beside}
                 onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} onClose={() => setChatOpen(false)} />

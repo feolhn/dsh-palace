@@ -1,0 +1,113 @@
+{
+  "schema": 3,
+  "cells": [
+    {
+      "id": "c_0000000001",
+      "kind": "book",
+      "parentId": null,
+      "col": 0,
+      "row": 0,
+      "title": "读书",
+      "subtitle": "鲁迅 · 朝花夕拾",
+      "icon": "open-book",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000002",
+      "kind": "book",
+      "parentId": null,
+      "col": 2,
+      "row": 0,
+      "title": "备考",
+      "subtitle": "一周写作复习",
+      "icon": "star",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000003",
+      "kind": "book",
+      "parentId": null,
+      "col": 3,
+      "row": 1,
+      "title": "练吉他",
+      "subtitle": "零基础入门",
+      "icon": "shell",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000004",
+      "kind": "book",
+      "parentId": null,
+      "col": 1,
+      "row": 2,
+      "title": "追剧",
+      "subtitle": "老友记 · 第一季",
+      "icon": "moon",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000005",
+      "kind": "note",
+      "parentId": null,
+      "col": 1,
+      "row": 0,
+      "title": "读书笔记",
+      "subtitle": "几句话留给以后",
+      "icon": "orange",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000006",
+      "kind": "note",
+      "parentId": null,
+      "col": 0,
+      "row": 2,
+      "title": "产品介绍",
+      "subtitle": "Memory Palace",
+      "icon": "open-book",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000007",
+      "kind": "group",
+      "parentId": null,
+      "col": -1,
+      "row": 2,
+      "title": "这一年",
+      "subtitle": "日记和周末",
+      "icon": "rainbow",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000008",
+      "kind": "note",
+      "parentId": "c_0000000007",
+      "col": 0,
+      "row": 0,
+      "title": "日记",
+      "subtitle": "日常片段",
+      "icon": "sun",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    },
+    {
+      "id": "c_0000000009",
+      "kind": "note",
+      "parentId": "c_0000000007",
+      "col": 1,
+      "row": 0,
+      "title": "周末去哪儿",
+      "subtitle": "散步和短途旅行",
+      "icon": "snow-mountain",
+      "createdAt": "2026-12-02T00:00:00.000Z",
+      "sample": true
+    }
+  ]
+}
