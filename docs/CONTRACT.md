@@ -59,14 +59,14 @@ dsh-palace-data/
 | `title`, `subtitle` | 格子上显示的文字。subtitle 是「备注」，可选：标题上方一行小字，用户想填什么都行（作者、另一种语言的书名……） |
 | `icon` | 可选：图标名。16 个基础图标（`src/client/palace/icons.ts`）每套皮肤各画一份；皮肤还可以在 §4.5 的 `icons.more` 里多画一些。图片按 `icons.file` 找，当前皮肤没有这个图标时借画了它的皮肤的图。不填时前端按 id 固定挑一个，分组默认彩虹 |
 | `href` | 兼容旧版介绍格里的网址（http / https），点开直接用浏览器打开。HTTP 和 AI 工具都不能设置 |
-| `sample` | 可选：模板 id（`reading`、`exam`、`skill`、`series`、`notes`、`about`）；示例格只存 `id`、`parentId`、`col`、`row`、`sample`、`createdAt`，无 item 或记忆文件 |
+| `sample` | 可选：模板 id（`reading`、`exam`、`skill`、`series`、`notes`、`about`、`group`、`diary`、`weekend`）；示例格只存 `id`、`parentId`、`col`、`row`、`sample`、`createdAt`，示例分组另存 `kind: "group"`。示例无 item 或记忆文件 |
 
 规则：
 - 同一层里 `(parentId, col, row)` 不能重复。移动到有格子的位置 = 两个格子互换，一次写入完成。
 - `parentId` 必须指向一个 `group`。**v0.2 分组只能在最外层**，不能套娃。
 - 非空的分组不能删除，要先把里面的格子移出去或删掉。
 - 删除 book / note 格子会同时删掉 `items/<id>.json` 和它的卡片原图；不会删除 PDF 等原文件。
-- 首次创建 `palace.json` 时放六个示例；已有文件（包括空画布）升级时不追加。Core 用 `note` 作为可移动的内部占位，客户端模板决定展示类型、标题和内容。示例语言在界面切换，不写入文件。只支持 schema 2 的旧版插件会拒绝写入 schema 3；含示例指针的画布需要升级后才能完整显示。
+- 首次创建 `palace.json` 时放六个独立示例及一个含两格的示例分组；已有文件（包括空画布）升级时不追加。Core 用 `note` 作为普通示例的内部占位，客户端模板决定展示类型、标题和内容。示例分组和它的子示例不可转化；删除分组会一并删除子示例，其他格子不能移入示例分组。示例语言偏好保存在客户端 `localStorage`。只支持 schema 2 的旧版插件会拒绝写入 schema 3；含示例指针的画布需要升级后才能完整显示。
 
 ## 3. items/&lt;id&gt;.json
 
@@ -238,9 +238,9 @@ function mountEpub(el: HTMLElement, opts: {
 | GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径 |
 | GET | `image?name=` | 卡片原图 |
 | GET | `page-text?id=&pages=1,2` | `{ pages: [{page,text}], scanned: [页码] }`，PDF 选目录页用 |
-| GET | `asset?f=` | 前端需要的静态资源：`reader/epub.min.js`、`reader/jszip.min.js`、`samples/reading/zh.epub` 和 `samples/reading/en.epub`（白名单），pdf.js 的 CMap 等，界面字体 `fonts/*.woff2`，皮肤的图片和字体 `themes/<id>/[子目录/]<名字>`（webp、png、svg、ttf、woff2） |
+| GET | `asset?f=` | 前端需要的静态资源：`reader/epub.min.js`、`reader/jszip.min.js`、`samples/reading/zh.epub`、`samples/reading/en.epub` 和 `samples/exam/write-here-right-now.pdf`（白名单），pdf.js 的 CMap 等，界面字体 `fonts/*.woff2`，皮肤的图片和字体 `themes/<id>/[子目录/]<名字>`（webp、png、svg、ttf、woff2） |
 | POST | `pick-file` | macOS 弹出文件选择框 |
-| POST | `open` | 用系统程序打开原文或数据目录；格子带 `href` 时打开这个网址；`{ target: "welcome" }` 从「产品介绍」打开演示网页 |
+| POST | `open` | 用系统程序打开原文或数据目录；格子带 `href` 时打开这个网址；`{ target: "welcome" }` 打开演示网页，`{ target: "sample-pdf", asset: "samples/exam/write-here-right-now.pdf" }` 打开随包 PDF |
 | POST | `active` | `{ sessionId, itemId \| null }`：某个对话当前打开的格子 |
 | GET | `arcs` | `{ rev, arcs }`：电弧，`[{ from, to, strands, why, lastAt, links }]`，按股数排序（见 §8） |
 | POST | `cut-arc` | `{ from, to }`：用户剪断两格之间的电弧 |

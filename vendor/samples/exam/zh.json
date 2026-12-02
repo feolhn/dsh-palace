@@ -3,7 +3,7 @@
   "subtitle": "一周写作复习",
   "icon": "star",
   "kind": "book",
-  "credit": "Aaron Tucker、Paul Chafe，Ryerson University，2018 · CC BY 4.0（在线版）",
+  "credit": "Aaron Tucker、Paul Chafe · PDF 前 10 页，CC BY-NC 4.0；在线版 CC BY 4.0",
   "description": "从一段论点开始，分成读题、找证据、改写三个练习。",
   "prompt": [
     "用我这周的空闲时间排一个复习计划。",
@@ -20,5 +20,9 @@
     {
       "title": "回读和修改"
     }
-  ]
+  ],
+  "source": {
+    "type": "pdf",
+    "path": "vendor/samples/exam/write-here-right-now.pdf"
+  }
 }

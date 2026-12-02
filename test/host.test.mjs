@@ -72,6 +72,15 @@ test('路由：active 记录每个对话打开的格子', async () => {
   assert.equal(active.has('s1'), false)
 })
 
+test('备考 PDF 由既有资源路由提供，只允许指定的随包文件', async () => {
+  const asset = createRoutes(fresh(), new Map()).find(route => route.path.endsWith('/asset'))
+  const get = f => asset.fetch(new Request('http://x' + asset.path + '?' + new URLSearchParams({ f })))
+  const response = await get('samples/exam/write-here-right-now.pdf')
+  assert.equal(response.headers.get('content-type'), 'application/pdf')
+  assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), '%PDF-')
+  assert.equal((await get('samples/exam/other.pdf')).status, 404)
+})
+
 test('路由：HTTP 不能直接用 addCell 登记原文（书要走 addBook 的校验）', async () => {
   const call = api(fresh())
   let r = await call('op', { body: { op: 'addCell', args: { kind: 'book', title: 'x', source: { type: 'pdf', path: '/tmp/x.txt', pageCount: 1 } } } })

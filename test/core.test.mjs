@@ -342,7 +342,11 @@ test('示例只存指针，能挪动、原地转化、删除和重复召回', as
   const written = readJson(join(store.dir, 'palace.json'))
   assert.equal(written.schema, 3)
   assert.deepEqual(written.cells.map(c => c.sample), SAMPLE_IDS)
-  for (const c of written.cells) assert.deepEqual(Object.keys(c).sort(), ['col', 'createdAt', 'id', 'parentId', 'row', 'sample'])
+  for (const c of written.cells) {
+    const keys = ['col', 'createdAt', 'id', 'parentId', 'row', 'sample']
+    if (c.sample === 'group') keys.splice(3, 0, 'kind')
+    assert.deepEqual(Object.keys(c).sort(), keys)
+  }
   const reopened = new PalaceStore(store.dir)
   assert.deepEqual(reopened.getCanvas(), written)
   assert.deepEqual(reopened.getPalace().cells, [])
@@ -370,6 +374,20 @@ test('示例只存指针，能挪动、原地转化、删除和重复召回', as
   assert.equal(about.length, 2)
   await ops.deleteCell(reopened, { id: about[0].id })
   assert.equal(reopened.getCanvas().cells.filter(c => c.sample === 'about').length, 1)
+  const group = written.cells.find(c => c.sample === 'group')
+  const children = written.cells.filter(c => c.parentId === group.id)
+  assert.deepEqual([group.kind, group.col, group.row], ['group', -1, 1])
+  assert.deepEqual(children.map(c => c.sample), ['diary', 'weekend'])
+  for (const c of [group, ...children]) {
+    await assert.rejects(ops.addCell(reopened, { sampleId: c.id, kind: 'note', title: '不能转化' }), /不能转化/)
+  }
+  await assert.rejects(ops.moveCell(reopened, { id: mine.id, parentId: group.id }), /不能把格子放进示例分组/)
+  await ops.deleteCell(reopened, { id: group.id })
+  assert.ok(reopened.getPalace().cells.some(c => c.id === mine.id))
+  assert.ok(reopened.getCanvas().cells.every(c => c.id !== group.id && c.parentId !== group.id))
+  await ops.seedSamples(reopened, { sample: 'group' })
+  const recalled = reopened.getCanvas().cells.find(c => c.sample === 'group')
+  assert.deepEqual(reopened.getCanvas().cells.filter(c => c.parentId === recalled.id).map(c => c.sample), ['diary', 'weekend'])
 })
 
 test('每日快照在首次写入前保存数据，同日共用一份，最多保留三份', async (t) => {

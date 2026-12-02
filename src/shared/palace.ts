@@ -9,18 +9,22 @@ export const SCHEMA = 3
 
 // ---------- 宫殿 ----------
 
-export const SAMPLE_IDS = ['reading', 'exam', 'skill', 'series', 'notes', 'about'] as const
+export const SAMPLE_GROUP_CHILDREN = ['diary', 'weekend'] as const
+export const SAMPLE_IDS = ['reading', 'exam', 'skill', 'series', 'notes', 'about', 'group', ...SAMPLE_GROUP_CHILDREN] as const
 export type SampleId = typeof SAMPLE_IDS[number]
+export function isSampleGroupChild(sample: unknown): sample is typeof SAMPLE_GROUP_CHILDREN[number] {
+  return SAMPLE_GROUP_CHILDREN.some(id => id === sample)
+}
 export interface SampleTemplate {
   title: string
   subtitle: string
   icon: string
-  kind: 'book' | 'note'
+  kind: CellKind
   credit: string
   prompt: [string, string]
   description?: string
   url?: string
-  source?: { type: 'epub'; path: string }
+  source?: { type: 'epub' | 'pdf'; path: string }
   outline?: { title: string; url?: string }[]
   cards?: { quote?: string; note: string }[]
   linkTo?: SampleId
@@ -53,7 +57,7 @@ export interface Palace {
   cells: Cell[]
 }
 
-export type SamplePointer = Pick<Cell, 'id' | 'parentId' | 'col' | 'row' | 'createdAt'> & { sample: string }
+export type SamplePointer = Pick<Cell, 'id' | 'parentId' | 'col' | 'row' | 'createdAt'> & { sample: string; kind?: 'group' }
 export type PalaceCanvas = Omit<Palace, 'cells'> & { cells: (Cell | SamplePointer)[] }
 
 export function emptyPalace(): Palace {

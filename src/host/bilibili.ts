@@ -11,7 +11,7 @@ export interface VideoCourse { title: string; url: string; chapters: VideoChapte
 
 export class VideoError extends Error {}
 
-/** 能用 B 站接口读出分集的链接：带 BV 号，或 b23.tv 短链。 */
+/** 能用 B 站接口读出分集的链接：BV、b23.tv 或番剧。 */
 export function isBilibili(input: string): boolean {
   // 完整链接按域名分流（别的网站路径里碰巧有 BV 字样不算）；裸 BV 号照旧支持
   if (!/^https?:\/\//.test(input)) return /BV[0-9A-Za-z]{10}/.test(input)
@@ -68,6 +68,24 @@ function withTimeout(signal?: AbortSignal): AbortSignal {
 }
 
 export async function readVideoCourse(input: string, signal?: AbortSignal): Promise<VideoCourse> {
+  const bangumi = isBilibili(input) && /\/bangumi\/play\/(ss|ep)(\d+)/.exec(input)
+  if (bangumi) {
+    const [, kind, id] = bangumi
+    const query = kind === 'ss' ? 'season_id' : 'ep_id'
+    const response = await fetch(`https://api.bilibili.com/pgc/view/web/season?${query}=${id}`, {
+      headers: { 'user-agent': UA, referer: 'https://www.bilibili.com/' }, signal: withTimeout(signal),
+    })
+    if (!response.ok) throw new VideoError(`B 站接口请求失败（HTTP ${response.status}）`)
+    const { result, message } = await response.json() as {
+      result?: { season_id: number; title: string; episodes: { id: number; title: string; long_title?: string; link: string }[] }
+      message?: string
+    }
+    if (!result?.episodes?.length) throw new VideoError(`B 站番剧读取失败：${message ?? '没有找到分集'}`)
+    return {
+      title: result.title, url: `https://www.bilibili.com/bangumi/play/ss${result.season_id}`,
+      chapters: [{ title: '全部视频', episodes: result.episodes.map(e => ({ title: e.long_title || e.title, url: `${e.link}?ep_id=${e.id}` })) }],
+    }
+  }
   const bvid = await resolveBvid(input, signal)
   const data = await view(bvid, signal)
   const base = `https://www.bilibili.com/video/${data.bvid}`

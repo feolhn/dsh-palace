@@ -5,7 +5,7 @@
  * 原文（pdf / epub / video）的校验由 sources 模块负责，这里只做基本的形状检查。
  */
 import {
-  emptyItem, findSection, isDateString, SAMPLE_IDS, type SampleId,
+  emptyItem, findSection, isDateString, isSampleGroupChild, SAMPLE_GROUP_CHILDREN, SAMPLE_IDS, type SampleId,
   type Card, type CardType, type Cell, type CellKind, type Chapter, type Inspiration,
   type Item, type OutlineInput, type Palace, type Section, type SourceRef,
 } from '../shared/palace.ts'
@@ -91,6 +91,7 @@ function checkParent(palace: Palace, parentId: unknown, kind: CellKind): string 
   if (parentId === undefined || parentId === null) return null
   const parent = cellOf(palace, parentId)
   if (parent.kind !== 'group') throw new ShelfError('只能放进分组里')
+  if (parent.sample !== undefined) throw new ShelfError('不能把格子放进示例分组')
   if (kind === 'group') throw new ShelfError('分组里不能再放分组')
   return parent.id
 }
@@ -127,11 +128,17 @@ export interface AddCellArgs {
 export const WELCOME_URL = 'https://dsh-palace.pages.dev'
 
 export async function seedSamples(store: Store, args?: { sample: unknown }): Promise<void> {
-  const ids = args === undefined ? SAMPLE_IDS : [args.sample]
+  const ids = args === undefined ? SAMPLE_IDS.filter(id => !isSampleGroupChild(id)) : [args.sample]
   return store.mutate(tx => {
     for (const sample of ids) {
-      if (!SAMPLE_IDS.includes(sample as SampleId)) throw new ShelfError('未知的示例')
-      tx.palace.cells.push({ id: newId('c'), kind: 'note', title: '', parentId: null, ...firstEmptySlot(tx.palace, null), sample: sample as SampleId, createdAt: nowIso() })
+      if (!SAMPLE_IDS.includes(sample as SampleId) || isSampleGroupChild(sample)) throw new ShelfError('未知的示例')
+      const id = newId('c'), createdAt = nowIso()
+      const group = sample === 'group'
+      const position = group && !occupant(tx.palace, null, -1, 1) ? { col: -1, row: 1 } : firstEmptySlot(tx.palace, null)
+      tx.palace.cells.push({ id, kind: group ? 'group' : 'note', title: '', parentId: null, ...position, sample: sample as SampleId, createdAt })
+      if (group) SAMPLE_GROUP_CHILDREN.forEach((child, col) => {
+        tx.palace.cells.push({ id: newId('c'), kind: 'note', title: '', parentId: id, col, row: 0, sample: child, createdAt })
+      })
     }
   })
 }
@@ -145,7 +152,7 @@ export async function addCell(store: Store, args: AddCellArgs): Promise<Cell> {
   const targetDate = optionalDate(args.targetDate, '目标日期')
   return store.mutate((tx) => {
     const sample = args.sampleId === undefined ? undefined : cellOf(tx.palace, args.sampleId)
-    if (sample && (sample.sample === undefined || kind === 'group')) throw new ShelfError('这个格子不能转化')
+    if (sample && (sample.sample === undefined || sample.kind === 'group' || isSampleGroupChild(sample.sample) || kind === 'group')) throw new ShelfError('这个格子不能转化')
     if (sample) tx.palace.cells = tx.palace.cells.filter(cell => cell.id !== sample.id)
     const parentId = checkParent(tx.palace, sample ? sample.parentId : args.parentId, kind)
     let pos: { col: number; row: number }
@@ -196,6 +203,7 @@ export async function moveCell(store: Store, args: { id: unknown; parentId?: unk
   let row = auto ? 0 : int(args.row, '行')
   return store.mutate((tx) => {
     const cell = cellOf(tx.palace, args.id)
+    if (isSampleGroupChild(cell.sample)) throw new ShelfError('示例分组里的格子只能查看或删除')
     const parentId = checkParent(tx.palace, args.parentId, cell.kind)
     if (parentId === cell.id) throw new ShelfError('不能放进自己里面')
     if (auto) {
@@ -229,6 +237,7 @@ export async function groupCells(store: Store, args: { id: unknown; ontoId: unkn
   return store.mutate((tx) => {
     const cell = cellOf(tx.palace, args.id)
     const onto = cellOf(tx.palace, args.ontoId)
+    if (isSampleGroupChild(cell.sample) || isSampleGroupChild(onto.sample)) throw new ShelfError('示例分组里的格子只能查看或删除')
     if (cell.id === onto.id) throw new ShelfError('不能和自己组成分组')
     if (cell.kind === 'group' || onto.kind === 'group') throw new ShelfError('分组不能再放进分组')
     if (onto.parentId !== null) throw new ShelfError('只能在最外层拖成分组')
@@ -246,13 +255,14 @@ export async function groupCells(store: Store, args: { id: unknown; ontoId: unkn
 export async function deleteCell(store: Store, args: { id: unknown }): Promise<void> {
   return store.mutate((tx) => {
     const cell = cellOf(tx.palace, args.id)
+    const sampleGroup = cell.kind === 'group' && cell.sample !== undefined
     if (cell.kind === 'group') {
-      if (tx.palace.cells.some(c => c.parentId === cell.id)) throw new ShelfError('分组里还有格子，先移出去或删掉')
+      if (tx.palace.cells.some(c => c.parentId === cell.id && (!sampleGroup || c.sample === undefined))) throw new ShelfError('分组里还有格子，先移出去或删掉')
     } else if (cell.sample === undefined) {
       for (const card of tx.item(cell.id).cards) if (card.image) tx.deleteImage(card.image)
       tx.deleteItem(cell.id)
     }
-    tx.palace.cells = tx.palace.cells.filter(c => c.id !== cell.id)
+    tx.palace.cells = tx.palace.cells.filter(c => c.id !== cell.id && !(sampleGroup && c.parentId === cell.id))
     pruneGroup(tx.palace, cell.parentId)
   })
 }

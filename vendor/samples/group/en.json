@@ -1,0 +1,12 @@
+{
+  "title": "This year",
+  "subtitle": "Journals and weekends",
+  "icon": "rainbow",
+  "kind": "group",
+  "credit": "Original Memory Palace sample",
+  "description": "Keep everyday memories from this year together.",
+  "prompt": [
+    "What from this week is worth keeping?",
+    "Help me turn these entries into a short reflection."
+  ]
+}

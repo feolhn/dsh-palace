@@ -1,0 +1,17 @@
+{
+  "title": "Weekend ideas",
+  "subtitle": "Walks and day trips",
+  "icon": "snow-mountain",
+  "kind": "note",
+  "credit": "Original Memory Palace sample",
+  "description": "Keep track of places to try and places you have visited.",
+  "prompt": [
+    "Sort these ideas into half-day and full-day outings.",
+    "Help me remember the route I liked on my last walk."
+  ],
+  "cards": [
+    {
+      "note": "Walk by the river on Saturday and stop at the used bookshop on the way home. If it rains, start at the bookshop."
+    }
+  ]
+}

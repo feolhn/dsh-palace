@@ -119,6 +119,8 @@ function vendorDir(): string {
   return existsSync(built) ? built : fileURLToPath(new URL('../../vendor/', import.meta.url))
 }
 
+const EXAM_PDF = 'samples/exam/write-here-right-now.pdf'
+
 const THEME_TYPES: Record<string, string> = {
   webp: 'image/webp', png: 'image/png', svg: 'image/svg+xml', ttf: 'font/ttf', woff2: 'font/woff2',
 }
@@ -218,9 +220,9 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
     // 前端按需加载的资源：阅读器脚本 ?f=reader/epub.min.js；pdf.js 的 CMap / 标准字体 / wasm：?f=cmaps/UniGB-UCS2-H.bcmap
     route('GET', 'asset', ({ url }) => {
       const rel = normalize(url.searchParams.get('f') ?? '')
-      if (/^samples\/reading\/(zh|en)\.epub$/.test(rel.split(sep).join('/'))) {
+      if (rel === EXAM_PDF || /^samples\/reading\/(zh|en)\.epub$/.test(rel.split(sep).join('/'))) {
         const file = join(vendorDir(), rel)
-        return existsSync(file) ? streamFile(file, 'application/epub+zip') : new Response('not found', { status: 404 })
+        return existsSync(file) ? streamFile(file, rel === EXAM_PDF ? 'application/pdf' : 'application/epub+zip') : new Response('not found', { status: 404 })
       }
       if (rel.startsWith('reader/')) {
         const name = rel.slice('reader/'.length)
@@ -262,6 +264,12 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
     route('POST', 'open', ({ body }) => {
       // 底栏「ⓘ」：打开演示网页（和「什么是 Memory Palace」那一格同一个地址，#107）
       if (body.target === 'welcome') { openExternal(core.WELCOME_URL); return json({ ok: true }) }
+      if (body.target === 'sample-pdf') {
+        const file = join(vendorDir(), EXAM_PDF)
+        if (body.asset !== EXAM_PDF || !existsSync(file)) throw new ShelfError('示例 PDF 不存在')
+        openExternal(file)
+        return json({ ok: true })
+      }
       if (body.target === 'dataDir') {
         openExternal(store.dir)
         return json({ ok: true })

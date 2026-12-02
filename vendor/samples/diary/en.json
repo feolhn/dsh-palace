@@ -1,0 +1,17 @@
+{
+  "title": "Journal",
+  "subtitle": "Small moments",
+  "icon": "sun",
+  "kind": "note",
+  "credit": "Original Memory Palace sample",
+  "description": "Record one small thing you want to remember about today.",
+  "prompt": [
+    "Help me write a short entry about today.",
+    "What has been on my mind this week?"
+  ],
+  "cards": [
+    {
+      "note": "I took the long way home through the park just after the rain. I want to remember that route for a restless day."
+    }
+  ]
+}

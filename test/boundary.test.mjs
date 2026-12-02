@@ -132,7 +132,7 @@ test('Harness 仅在没有 palace.json 时播种，工具和记忆不访问示�
   assert.match(await call('palace_wiki_write', { target: cells[0].id, body: '测试' }), /先转化/)
   assert.match(await call('palace_remove', { item_id: cells[0].id }), /先转化/)
   assert.match(await createContextTool(new Memory(store)).execute({ item_id: cells[0].id }), /先转化/)
-  for (const c of cells) await deleteCell(store, { id: c.id })
+  for (const c of cells.filter(c => c.parentId === null)) await deleteCell(store, { id: c.id })
   apply(harness, { dataDir: newDir })
   assert.deepEqual(new PalaceStore(newDir).getCanvas().cells, [])
 })

@@ -3,7 +3,7 @@
   "subtitle": "Write Here, Right Now",
   "icon": "star",
   "kind": "book",
-  "credit": "Aaron Tucker and Paul Chafe, Ryerson University (2018) · CC BY 4.0 (web edition)",
+  "credit": "Aaron Tucker and Paul Chafe · First 10 PDF pages, CC BY-NC 4.0; web edition CC BY 4.0",
   "description": "Practice moving from a close reading to a short argument you can defend.",
   "prompt": [
     "Build a three-day revision plan around this outline.",
@@ -20,5 +20,9 @@
     {
       "title": "Check your evidence"
     }
-  ]
+  ],
+  "source": {
+    "type": "pdf",
+    "path": "vendor/samples/exam/write-here-right-now.pdf"
+  }
 }

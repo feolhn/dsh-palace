@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { SAMPLE_IDS, emptyItem, type Card, type Cell } from '../../shared/palace.ts'
-import { openWelcome, pickBook } from '../api.ts'
+import { SAMPLE_IDS, emptyItem, isSampleGroupChild, type Card, type Cell } from '../../shared/palace.ts'
+import { openWelcome, pickBook, post } from '../api.ts'
 import { EpubReader } from '../readers/EpubReader.tsx'
 import { ShareEditor } from '../share/ShareEditor.tsx'
 import { palaceOp, refreshSampleLanguage } from './data.ts'
+import { iconOf } from './icons.ts'
+import { Moon } from './Moon.tsx'
 import { sampleLanguage, sampleLanguagePreference, setSampleLanguagePreference, templateOf, type SampleLanguagePreference } from './sample-templates.ts'
 
 const words = () => sampleLanguage() === 'en' ? {
@@ -11,11 +13,13 @@ const words = () => sampleLanguage() === 'en' ? {
   convert: 'Make it mine', dismiss: 'Dismiss sample', prompts: 'You can ask AI', copied: 'Copied', copyFailed: 'Copy failed', share: 'Try sharing',
   file: 'Choose my PDF or EPUB', name: 'Your title', create: 'Create blank note', language: 'Sample language', auto: 'Automatic',
   back: 'Back to the palace',
+  room: 'Reading room', notebook: 'Notebook', pdf: 'Open PDF sample',
 } : {
   guide: '新手引导', close: '关闭', read: '读这本示例书', source: '打开原文', website: '去演示站',
   convert: '转化成我的', dismiss: '叉掉示例', prompts: '你可以这样问 AI', copied: '已复制', copyFailed: '复制失败', share: '试做分享卡片',
   file: '选我的 PDF 或 EPUB', name: '给自己的格子起个名字', create: '创建空白笔记', language: '示例语言', auto: '自动',
   back: '回到宫殿',
+  room: '阅览室', notebook: '笔记本', pdf: '打开 PDF 示例',
 }
 
 export function SampleRoom({ cell, onRead, onConvert, onDismiss, onClose }: {
@@ -26,18 +30,24 @@ export function SampleRoom({ cell, onRead, onConvert, onDismiss, onClose }: {
   const [sharing, setSharing] = useState<Card>()
   const w = words()
   const sample = templateOf(cell.sample)
+  const pdf = sample?.source?.type === 'pdf' ? sample.source.path.slice('vendor/'.length) : undefined
   return <div className="mp-room-panel" onPointerDown={e => e.stopPropagation()}>
     <header className="mp-room-heading">
       <div className="mp-room-heading-text">
+        <span className="mp-eyebrow">{cell.kind === 'book' ? w.room : w.notebook}</span>
         {sample && <div className="mp-room-sub">{sample.subtitle}</div>}
         <h2 className="mp-room-title mp-sample-title">{cell.title}</h2>
       </div>
+      {sample?.source?.type === 'epub' && <div className="mp-room-moon mp-sample">
+        <Moon icon={iconOf(cell)} label={w.read} onOpen={onRead} />
+      </div>}
     </header>
     <div className="nb">
       {sample && <div className="nb-section">
         <p className="nb-note">{sample.description}</p>
         <div className="nb-row">
-          {sample.source && <button type="button" className="nb-btn" onClick={onRead}>{w.read}</button>}
+          {sample.source?.type === 'epub' && <button type="button" className="nb-btn" onClick={onRead}>{w.read}</button>}
+          {pdf && <button type="button" className="nb-btn" onClick={() => void post('open', { target: 'sample-pdf', asset: pdf }).catch((e: Error) => setError(e.message))}>{w.pdf} ↗</button>}
           {sample.url && <a className="nb-link" href={sample.url} target="_blank" rel="noreferrer">{w.source} ↗</a>}
           {cell.sample === 'about' && <button type="button" className="nb-btn" onClick={() => void openWelcome().catch((e: Error) => setError(e.message))}>{w.website} ↗</button>}
         </div>
@@ -67,7 +77,7 @@ export function SampleRoom({ cell, onRead, onConvert, onDismiss, onClose }: {
     <footer className="mp-room-footer">
       <button type="button" className="mp-text-btn" onClick={onClose}>← {w.back}</button>
       <span className="mp-spacer" />
-      {sample && <button type="button" className="mp-text-btn" onClick={onConvert}>{w.convert}</button>}
+      {sample && !isSampleGroupChild(cell.sample) && <button type="button" className="mp-text-btn" onClick={onConvert}>{w.convert}</button>}
       <button type="button" className="mp-text-btn" aria-label={w.dismiss} onClick={onDismiss}>×</button>
     </footer>
     {sharing && <ShareEditor itemId={cell.id} card={sharing} title={cell.title} subtitle={cell.subtitle} temporary onClose={() => setSharing(undefined)} />}
@@ -76,8 +86,8 @@ export function SampleRoom({ cell, onRead, onConvert, onDismiss, onClose }: {
 
 export function SampleReader({ cell, onNotes }: { cell: Cell; onNotes: () => void }) {
   const source = templateOf(cell.sample)?.source
-  if (!source) return null
-  return <EpubReader key={source.path} item={emptyItem(cell.id, source)} title={cell.title} subtitle={cell.subtitle}
+  if (source?.type !== 'epub') return null
+  return <EpubReader key={source.path} item={emptyItem(cell.id, { type: 'epub', path: source.path })} title={cell.title} subtitle={cell.subtitle}
     sampleAsset={source.path.slice('vendor/'.length)} onClose={onNotes} embedded={{ onNotes }} />
 }
 
@@ -119,7 +129,7 @@ export function SampleDialog({ cell, onClose, onConverted }: { cell?: Cell; onCl
             <option value="en">English</option>
           </select>
         </label>
-        <div className="mp-sample-recall">{SAMPLE_IDS.map(sample => <button key={sample} type="button" className="mp-text-btn" disabled={busy}
+        <div className="mp-sample-recall">{SAMPLE_IDS.filter(sample => !isSampleGroupChild(sample)).map(sample => <button key={sample} type="button" className="mp-text-btn" disabled={busy}
           onClick={() => void run(async () => { await palaceOp('addSample', { sample }); onClose() })}>＋ {templateOf(sample)?.title}</button>)}</div>
       </>}
       {error && <p className="mp-error">{error}</p>}

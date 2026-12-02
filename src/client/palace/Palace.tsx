@@ -303,7 +303,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     const cell = cells.find(c => c.id === id)
     if (cell?.sample !== undefined) {
       setOrbChat(undefined)
-      setRoomMode(templateOf(cell.sample)?.source ? 'reader' : 'notes')
+      setRoomMode(templateOf(cell.sample)?.source?.type === 'epub' ? 'reader' : 'notes')
       setSelected(id)
       return
     }
@@ -505,6 +505,18 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     }
   }
 
+  const openCell = (cell: Cell) => {
+    if (cell.kind === 'group') {
+      if (!spreading && openGroup !== cell.id) enterGroup(cell)
+    } else if (cell.sample === undefined && cell.href !== undefined) {
+      openLink(cell.id)
+    } else {
+      setOrbChat(undefined)
+      setRoomMode('notes')
+      setSelected(cell.id)
+    }
+  }
+
   const onUp = (e: RPointerEvent) => {
     if (pinch.current !== undefined) return
     if (gesture === undefined || e.pointerId !== gesture.id) return
@@ -523,9 +535,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     }
     const { cell } = gesture
     if (!gesture.moved) {
-      // 轴测视图里分组本来就是展开的
-      if (cell.kind === 'note' && cell.href !== undefined) { openLink(cell.id); return }
-      if (cell.kind === 'group') { if (!spreading && openGroup !== cell.id) enterGroup(cell) } else { setOrbChat(undefined); setSelected(cell.id) } // 首页的光球对话先收起，不和「与书对话」同时出现（#66）
+      openCell(cell)
       return
     }
     const dropped = dropAt({ x: gesture.px, y: gesture.py })
@@ -647,7 +657,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         onPointerEnter={() => setHover(c.id)} onPointerLeave={() => setHover(h => (h === c.id ? undefined : h))}
         onPointerDown={e => onCellDown(e, c)}>
         <CellFace cell={c} summary={summaries[c.id]} count={childCount.get(c.id) ?? 0} groupPercent={groupPercent.get(c.id)} onRead={() => {
-          if (c.sample !== undefined) { setOrbChat(undefined); setRoomMode('notes'); setSelected(c.id) }
+          if (c.sample !== undefined) openCell(c)
           else if (c.href !== undefined) openLink(c.id)
           else read(c.id)
         }} />
@@ -770,11 +780,12 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         const x = ax(roomAt.col, 'col'), y = ax(roomAt.row, 'row')
         const w = ax(roomAt.col + 1, 'col') - x, h = ax(roomAt.row + 1, 'row') - y
         const shown = selected === roomCell.id
+        const roomVisible = shown && !exiting && (roomCell.sample !== undefined ? proj.open > 0.6 : settled)
         // 阅览室在屏幕上的位置（这时已经是平面）：对话面板贴在它左边
         const sx = cam.x + x * cam.scale, sy = cam.y + y * cam.scale
         return (
           <>
-            <div className={`mp-room ${roomMode === 'reader' ? 'mp-room-reader' : ''} ${settled && shown ? 'mp-settled' : ''}`} style={rect(x, y, w, h)}>
+            <div className={`mp-room ${roomMode === 'reader' ? 'mp-room-reader' : ''} ${roomVisible ? 'mp-settled' : ''}`} style={rect(x, y, w, h)}>
               {proj.open > 0.6 && roomCell.sample !== undefined && (roomMode === 'reader'
                 ? <SampleReader key={roomCell.id} cell={roomCell} onNotes={() => setRoomMode('notes')} />
                 : <SampleRoom key={roomCell.id} cell={roomCell} onRead={() => read(roomCell.id)} onConvert={() => setSampleDialog(roomCell)} onClose={closeRoom}
@@ -881,7 +892,7 @@ function CellFace({ cell, summary, count, groupPercent, onRead }: { cell: Cell; 
   return (
     <>
       <Moon icon={iconOf(cell)} percent={percent}
-        label={cell.href !== undefined ? `${cell.title}（在浏览器打开）` : readable ? `阅读《${cell.title}》${percent !== undefined ? ` · 已读 ${percentText(percent)}` : ''}` : cell.title}
+        label={cell.kind === 'group' ? cell.title : cell.href !== undefined ? `${cell.title}（在浏览器打开）` : readable ? `阅读《${cell.title}》${percent !== undefined ? ` · 已读 ${percentText(percent)}` : ''}` : cell.title}
         onOpen={readable ? onRead : undefined} />
       {cell.kind === 'group' && <span className="mp-group-count">{count} 项</span>}
       <span className="mp-cell-title">

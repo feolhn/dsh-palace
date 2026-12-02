@@ -43,8 +43,8 @@ function parsePalace(data: Partial<Palace>): Palace {
     if (c.parentId === undefined) c.parentId = null
     if (c.sample !== undefined) {
       if (typeof c.sample !== 'string' || typeof c.createdAt !== 'string') throw new Error('示例指针格式有误')
-      // Core 把示例当成可移动的 note 占位；展示类型和标题由客户端模板决定。
-      c.kind = 'note'
+      // 分组指针保留 kind；其他示例用 note 占位，展示类型和标题由客户端模板决定。
+      c.kind = c.sample === 'group' && c.kind === 'group' ? 'group' : 'note'
       c.title = ''
     }
   }
@@ -74,7 +74,7 @@ function canvasOf({ cells, ...palace }: Palace): PalaceCanvas {
   return { ...palace, cells: cells.map(cell => {
     if (cell.sample === undefined) return cell
     const { id, parentId, col, row, sample, createdAt } = cell
-    return { id, parentId, col, row, sample, createdAt }
+    return { id, parentId, col, row, sample, createdAt, ...(cell.kind === 'group' ? { kind: 'group' as const } : {}) }
   }) }
 }
 

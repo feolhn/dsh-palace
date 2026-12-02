@@ -1,0 +1,12 @@
+{
+  "title": "这一年",
+  "subtitle": "日记和周末",
+  "icon": "rainbow",
+  "kind": "group",
+  "credit": "项目原创示例",
+  "description": "把这一年的日常记在一起。",
+  "prompt": [
+    "最近有哪些事值得记下来？",
+    "帮我把这些记录整理成一段回顾。"
+  ]
+}
