@@ -393,6 +393,8 @@ test('整套召回不会重复，撤销语言切换恢复示例的进度和附�
   assert.deepEqual(store.getItem(book.id), item)
   assert.equal(readFileSync(img, 'utf8'), '测试图片')
   const again = await reseedSamples(store, 'en')
+  await assert.rejects(undoReseedSamples(new PalaceStore(store.dir), again.undoToken), /没有可用的撤销记录.*宿主已重启/)
+  await assert.rejects(undoReseedSamples(store, undoToken), /撤销记录已失效/)
   await ops.updateCell(store, { id: mine.id, title: '已经修改' })
   await assert.rejects(undoReseedSamples(store, again.undoToken), /宫殿已变化/)
   assert.equal(store.getPalace().cells[0].title, '已经修改')

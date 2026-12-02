@@ -32,7 +32,7 @@ export function refreshPalace(): Promise<void> {
   loading ??= loadPalace()
     .then(async r => {
       const seeded = 'dsh-palace:seeded:' + r.dataDir
-      if (!r.needsSeed || r.palace.cells.length !== 0 || localStorage.getItem(seeded)) return r
+      if (!r.needsSeed || localStorage.getItem(seeded)) return r
       // 等播种结束再发布数据，首屏不会短暂显示空画布。
       await post('op', { op: 'seedSamples', args: { lang: sampleLanguage(navigator.language) } })
       localStorage.setItem(seeded, '1')

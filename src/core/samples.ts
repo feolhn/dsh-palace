@@ -56,7 +56,9 @@ export async function reseedSamples(store: PalaceStore, lang: unknown): Promise<
 
 export async function undoReseedSamples(store: PalaceStore, token: unknown): Promise<void> {
   const previous = lastSwitch.get(store)
-  if (!previous || previous.token !== token || previous.rev !== store.checkDisk()) throw new ShelfError('宫殿已变化，无法撤销这次语言切换')
+  if (!previous) throw new ShelfError('没有可用的撤销记录，可能已经撤销或宿主已重启')
+  if (previous.token !== token) throw new ShelfError('撤销记录已失效，只能撤销最近一次语言切换')
+  if (previous.rev !== store.checkDisk()) throw new ShelfError('宫殿已变化，无法撤销这次语言切换')
   await store.mutate(tx => {
     if (previous.rev !== store.rev) throw new ShelfError('宫殿已变化，无法撤销这次语言切换')
     removeSamples(tx)
