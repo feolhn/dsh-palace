@@ -138,7 +138,7 @@ test('首次由客户端决定播种语言、整体换语言，AI 工具只访�
   const canvas = (await (await get('palace')).json()).palace
   assert.equal(canvas.cells.filter(c => c.parentId === null).length, 7)
   const book = canvas.cells.find(c => c.kind === 'book')
-  assert.equal(book.title, '读书')
+  assert.equal(book.title, '一本书')
   assert.equal((await op('seedSamples', { lang: 'en' })).status, 200)
   assert.deepEqual((await (await get('palace')).json()).palace, canvas)
   const { item } = await (await get('item', '?id=' + book.id)).json()
@@ -160,7 +160,7 @@ test('首次由客户端决定播种语言、整体换语言，AI 工具只访�
   const afterSwitch = await (await get('palace')).json()
   assert.equal(afterSwitch.rev, beforeSwitch.rev + 1)
   assert.equal(afterSwitch.palace.cells.filter(c => c.sample && c.parentId === null).length, 7)
-  assert.ok(afterSwitch.palace.cells.some(c => c.sample && c.title === 'Read a book'))
+  assert.ok(afterSwitch.palace.cells.some(c => c.sample && c.title === 'A book'))
   assert.ok(canvas.cells.filter(c => c.id !== book.id).every(c => !afterSwitch.palace.cells.some(after => after.id === c.id)))
   assert.deepEqual(afterSwitch.palace.cells.find(c => c.id === book.id), beforeSwitch.palace.cells.find(c => c.id === book.id))
   assert.deepEqual(store.getItem(book.id), item)
