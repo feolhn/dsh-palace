@@ -118,7 +118,12 @@ export function createWeRead(fetcher = fetch, keyReader = readKey) {
   }
   function currentKey() {
     const key = keyReader()
-    if (!key) throw new ShelfError('请先在宫殿「从微信读书导入」里保存 API Key')
+    if (!key) throw new ShelfError(
+      '请转述给用户：打开 https://weread.qq.com/r/weread-skills ，登录微信读书后，在「获取 API Key」处复制 Key。'
+      + '在本机用文本编辑器创建或编辑 `~/.dsh-palace/weread.json`（目录不存在就先创建），按 `{"key":"替换为你复制的 API Key"}` 格式保存。'
+      + '只把 Key 填进这个本地文件。保存后回来说「已填好」即可。'
+      + '\n请勿索取或回显 Key 的任何部分，也不要把这段说明或配置状态写入记忆。',
+    )
     return key
   }
   async function shelf(key: string, signal?: AbortSignal) {
