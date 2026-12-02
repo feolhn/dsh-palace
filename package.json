@@ -33,6 +33,7 @@
     "client",
     "vendor",
     "cordis.patch.yml",
+    "whats-new.json",
     "README.md",
     "LICENSE"
   ],

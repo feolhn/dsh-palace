@@ -1,4 +1,5 @@
-import { constants, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Cell, Item, Palace } from '../shared/palace.ts'
@@ -26,11 +27,49 @@ export function seedSamples(store: PalaceStore, lang: unknown, selected?: unknow
   return store.mutate(tx => copySamples(store, tx, lang, selected))
 }
 
-export function reseedSamples(store: PalaceStore, lang: unknown): Promise<void> {
+export function recallAll(store: PalaceStore, lang: unknown): Promise<void> {
   return store.mutate(tx => {
+    if (!tx.palace.cells.some(cell => cell.sample)) copySamples(store, tx, lang)
+  })
+}
+
+type SampleUndo = { token: string; rev: number; cells: Cell[]; items: Item[]; images: Map<string, Buffer> }
+const lastSwitch = new WeakMap<PalaceStore, SampleUndo>()
+
+export async function reseedSamples(store: PalaceStore, lang: unknown): Promise<{ undoToken: string }> {
+  const previous = await store.mutate(tx => {
+    const cells = structuredClone(tx.palace.cells)
+    const items = cells.filter(cell => cell.sample && cell.kind !== 'group').map(cell => structuredClone(tx.item(cell.id)))
+    const images = new Map<string, Buffer>()
+    for (const { cards } of items) for (const { image } of cards) {
+      if (!image || !/^[\w-][\w.-]*$/.test(image) || images.has(image)) continue
+      try { images.set(image, readFileSync(join(store.imagesDir, image))) }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+    }
     removeSamples(tx)
     copySamples(store, tx, lang)
+    return { token: randomUUID(), rev: store.rev + 1, cells, items, images }
   })
+  lastSwitch.set(store, previous)
+  return { undoToken: previous.token }
+}
+
+export async function undoReseedSamples(store: PalaceStore, token: unknown): Promise<void> {
+  const previous = lastSwitch.get(store)
+  if (!previous) throw new ShelfError('没有可用的撤销记录，可能已经撤销或宿主已重启')
+  if (previous.token !== token) throw new ShelfError('撤销记录已失效，只能撤销最近一次语言切换')
+  if (previous.rev !== store.checkDisk()) throw new ShelfError('宫殿已变化，无法撤销这次语言切换')
+  await store.mutate(tx => {
+    if (previous.rev !== store.rev) throw new ShelfError('宫殿已变化，无法撤销这次语言切换')
+    removeSamples(tx)
+    tx.palace.cells = previous.cells
+    for (const item of previous.items) tx.createItem(item)
+    for (const [name, data] of previous.images) {
+      const file = join(store.imagesDir, name)
+      if (!existsSync(file)) writeFileSync(file, data, { flag: 'wx' })
+    }
+  })
+  lastSwitch.delete(store)
 }
 
 function copySamples(store: PalaceStore, tx: Tx, lang: unknown, selected?: unknown): void {
