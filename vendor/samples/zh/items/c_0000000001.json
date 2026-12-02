@@ -1,0 +1,49 @@
+{
+  "schema": 3,
+  "id": "c_0000000001",
+  "source": {
+    "type": "epub",
+    "path": "assets/reading.epub"
+  },
+  "chapters": [
+    {
+      "id": "ch_0000000001",
+      "title": "小引",
+      "sections": [
+        {
+          "id": "s_0000000001",
+          "title": "小引",
+          "done": false,
+          "loc": "chapter-1.xhtml"
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000002",
+      "title": "狗·貓·鼠",
+      "sections": [
+        {
+          "id": "s_0000000002",
+          "title": "狗·貓·鼠",
+          "done": false,
+          "loc": "chapter-2.xhtml"
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000003",
+      "title": "阿長與山海經",
+      "sections": [
+        {
+          "id": "s_0000000003",
+          "title": "阿長與山海經",
+          "done": false,
+          "loc": "chapter-3.xhtml"
+        }
+      ]
+    }
+  ],
+  "cards": [],
+  "inspirations": [],
+  "outlineSource": "toc"
+}

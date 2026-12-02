@@ -5,7 +5,7 @@
  * 存储层会原样保留认不出的字段，所以这里的类型只列出我们认识的部分。
  */
 
-export const SCHEMA = 2
+export const SCHEMA = 3
 
 // ---------- 宫殿 ----------
 
@@ -26,6 +26,7 @@ export interface Cell {
   icon?: string
   /** 点开直接用浏览器打开的网址（http / https），不进阅览室。目前只有首次打开时放的「什么是 Memory Palace」（#107） */
   href?: string
+  sample?: boolean
   createdAt: string
 }
 

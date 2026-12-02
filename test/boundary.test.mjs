@@ -109,6 +109,41 @@ test('Harness 注册的工具名单与契约一致，MCP 和 Harness 的背景�
   assert.equal(prompt({ agent: { id: 'test' } }), text)
 })
 
+test('首次启动才播种，正常 HTTP 原文接口可读，AI 工具只访问自己的格子', async (t) => {
+  const store = fresh(t)
+  const tools = new Map()
+  const routes = new Map()
+  const harness = {
+    inject: (_deps, run) => run(harness),
+    effect: run => run(),
+    tools: { register: tool => tools.set(tool.name, tool) },
+    connection: { fetch: { register: route => routes.set(route.path, route) } },
+    systemPrompt: { context() {} },
+  }
+  apply(harness, { dataDir: store.dir })
+  const get = (path, query = '') => {
+    const route = routes.get('/api/dsh-palace/' + path)
+    return route.fetch(new Request('http://localhost' + route.path + query))
+  }
+  const canvas = (await (await get('palace')).json()).palace
+  assert.equal(canvas.cells.filter(c => c.parentId === null).length, 7)
+  const book = canvas.cells.find(c => c.kind === 'book')
+  const { item } = await (await get('item', '?id=' + book.id)).json()
+  assert.equal(item.source.type, 'epub')
+  const response = await get('file', '?id=' + book.id)
+  assert.equal(response.headers.get('content-type'), 'application/epub+zip')
+  assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 4).toString('hex'), '504b0304')
+  const call = (name, args) => tools.get(name).execute(args, { agent: { id: 'test' } })
+  assert.match(await call('palace_overview', {}), /宫殿是空的/)
+  assert.ok(!new Memory(store).context({}).includes(book.id))
+  assert.match(await call('palace_add_card', { item_id: book.id, type: 'thought', note: '测试' }), /格子不存在/)
+  assert.match(await call('palace_set_target_dates', { items: [{ item_id: book.id, target_date: '2027-01-01' }] }), /格子不存在/)
+  assert.deepEqual(store.getItem(book.id).cards, [])
+  await Promise.all(canvas.cells.filter(c => c.kind !== 'group').map(c => deleteCell(store, { id: c.id })))
+  apply(harness, { dataDir: store.dir })
+  assert.deepEqual((await (await get('palace')).json()).palace.cells, [])
+})
+
 test('发现高版本数据后仍能读，写格子、图片和记忆均不动文件', async (t) => {
   for (const high of ['palace', 'item']) {
     const store = fresh(t)

@@ -1,0 +1,15 @@
+{
+  "schema": 3,
+  "id": "c_0000000006",
+  "source": null,
+  "chapters": [],
+  "cards": [
+    {
+      "id": "k_0000000001",
+      "type": "thought",
+      "note": "Demo palace https://dsh-palace.pages.dev",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    }
+  ],
+  "inspirations": []
+}

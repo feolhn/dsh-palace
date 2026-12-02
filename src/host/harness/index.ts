@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Memory } from '../../core/memory.ts'
-import { seedWelcome } from '../../core/ops.ts'
+import { sampleLanguage, seedSamples } from '../../core/samples.ts'
 import { PalaceStore } from '../../core/store.ts'
 import { createRoutes, type ActiveItems } from '../routes.ts'
 import { createTools } from './tools.ts'
@@ -36,11 +36,10 @@ const defaultDataDir = () => join(homedir(), 'Documents', 'dsh-palace-data')
 
 export function apply(ctx: HostContext, config: Config = {}): void {
   const dir = config.dataDir ?? defaultDataDir()
-  // 第一次用（还没有 palace.json，包括预先建好的空目录）：放一格「什么是 Memory Palace」，免得一进来是空白画布（#107）
-  // 删掉这一格后 palace.json 已经存在，重启不会再放
+  // 只在还没有 palace.json 时播种，空画布不会重新播种。
   const firstRun = !existsSync(join(dir, 'palace.json'))
   const store = new PalaceStore(dir)
-  if (firstRun) void seedWelcome(store).catch(error => console.warn('[dsh-palace] 放入介绍格子失败', error))
+  if (firstRun) void seedSamples(store, sampleLanguage()).catch(error => console.warn('[dsh-palace] 放入示例格子失败', error))
   const active: ActiveItems = new Map()
   const memory = new Memory(store)
 

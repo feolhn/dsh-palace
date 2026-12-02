@@ -1,0 +1,45 @@
+{
+  "schema": 3,
+  "id": "c_0000000003",
+  "source": {
+    "type": "video",
+    "url": "https://www.justinguitar.com/classes/beginner-guitar-course-grade-one"
+  },
+  "chapters": [
+    {
+      "id": "ch_0000000001",
+      "title": "Meet your guitar",
+      "sections": [
+        {
+          "id": "s_0000000001",
+          "title": "Meet your guitar",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000002",
+      "title": "Learn A and D",
+      "sections": [
+        {
+          "id": "s_0000000002",
+          "title": "Learn A and D",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000003",
+      "title": "Play your first song",
+      "sections": [
+        {
+          "id": "s_0000000003",
+          "title": "Play your first song",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "cards": [],
+  "inspirations": []
+}

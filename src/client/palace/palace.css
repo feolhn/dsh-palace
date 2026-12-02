@@ -33,6 +33,10 @@
 /* 格子：去封面，标准排版。字号随缩放（font-size 由 JS 按 scale 设置，下面用 em） */
 .mp-cell { position: absolute; font-size: 16px; transform-origin: 0 0; cursor: pointer; transition: background .25s; }
 .mp-cell:hover { background: rgba(255, 255, 255, .08); }
+.mp-sample .mp-moon-ring { opacity: .48; }
+.mp-sample-action { position: absolute; top: 22px; right: 28px; z-index: 9; }
+.mp-sample-recall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mp-sample-recall button { text-align: start; }
 .mp-cell.mp-lifted { z-index: 6; cursor: grabbing; background: #abc8d7dd; box-shadow: 0 14px 35px #36536328, 0 0 0 1px #ffffffe0; transition: none; }
 /* 格子正面：移植原型 style.css 的 .cell-title / .period-label / .group-count（scale = 1 时的像素，整个格子由 transform 缩放） */
 .mp-cell-title { position: absolute; left: 25px; right: 48px; bottom: 24px; font-family: var(--mp-serif); font-weight: 400; overflow-wrap: anywhere; }

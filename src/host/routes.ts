@@ -10,6 +10,7 @@ import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import * as core from '../core/ops.ts'
 import { Memory } from '../core/memory.ts'
+import { listSamples, sampleLanguage, seedSamples } from '../core/samples.ts'
 import { assertCellId, ShelfError, type PalaceStore } from '../core/store.ts'
 import { findSection, type Item } from '../shared/palace.ts'
 import { addBook } from './books.ts'
@@ -45,6 +46,12 @@ const OPS: Record<string, Op> = {
   moveCell: core.moveCell,
   groupCells: core.groupCells,
   deleteCell: core.deleteCell,
+  convertSample: core.convertSample,
+  dismissSamples: core.dismissSamples,
+  recallSample: (store, args: { lang?: unknown; id?: unknown }) => {
+    assertCellId(args.id)
+    return seedSamples(store, args.lang, args.id)
+  },
   updateItem: core.updateItem,
   setPosition: core.setPosition,
   setOutline: core.setOutline,
@@ -129,7 +136,7 @@ const IMAGE_TYPES: Record<string, string> = {
 /** 书 / 笔记格子的内容；分组或不存在就报错。 */
 function itemOf(store: PalaceStore, id: unknown): Item {
   assertCellId(id)
-  const cell = store.getPalace().cells.find(c => c.id === id)
+  const cell = store.getLayout().cells.find(c => c.id === id)
   if (cell === undefined || cell.kind === 'group') throw new ShelfError('格子不存在')
   return store.getItem(id)
 }
@@ -152,8 +159,9 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
   return [
     route('POST', 'weread-key', ({ body }) => json({ ok: true, saved: wereadKey(body.key, undefined, store.dir) })),
     route('GET', 'palace', () => json({
-      ok: true, rev: store.rev, palace: store.getPalace(), summaries: store.summaries(), dataDir: displayPath(store.dir),
+      ok: true, rev: store.rev, palace: store.getLayout(), summaries: store.summaries(), dataDir: displayPath(store.dir),
     })),
+    route('GET', 'samples', ({ url }) => json({ ok: true, cells: listSamples(url.searchParams.get('lang') ?? sampleLanguage()) })),
 
     // 宫殿里的 AI 对话建在数据目录这个工作区下（左侧会话列表里归在一起）；绝对路径只给前端建会话用，不显示
     route('GET', 'chat-workspace', () => json({ ok: true, cwd: store.dir })),
@@ -262,7 +270,7 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
         return json({ ok: true })
       }
       // 带网址的格子（「什么是 Memory Palace」）：只打开它自己登记的网址
-      const linked = store.getPalace().cells.find(c => c.id === body.id)?.href
+      const linked = store.getLayout().cells.find(c => c.id === body.id)?.href
       if (linked !== undefined && /^https?:\/\//.test(linked)) { openExternal(linked); return json({ ok: true }) }
       const item = itemOf(store, body.id)
       const section = findSection(item, typeof body.sectionId === 'string' ? body.sectionId : undefined)?.section

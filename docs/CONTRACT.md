@@ -41,7 +41,7 @@ dsh-palace-data/
 
 ```jsonc
 {
-  "schema": 2,
+  "schema": 3,
   "cells": [
     { "id": "c_…", "kind": "group", "parentId": null, "col": 0, "row": 0, "title": "2027 法考", "createdAt": "ISO" },
     { "id": "c_…", "kind": "book",  "parentId": "c_…", "col": 0, "row": 0, "title": "刑法讲义", "subtitle": "张明楷", "createdAt": "ISO" },
@@ -57,13 +57,15 @@ dsh-palace-data/
 | `col`, `row` | 整数坐标。最外层可以是负数；分组里从 0 开始 |
 | `title`, `subtitle` | 格子上显示的文字。subtitle 是「备注」，可选：标题上方一行小字，用户想填什么都行（作者、另一种语言的书名……） |
 | `icon` | 可选：图标名。16 个基础图标（`src/client/palace/icons.ts`）每套皮肤各画一份；皮肤还可以在 §4.5 的 `icons.more` 里多画一些。图片按 `icons.file` 找，当前皮肤没有这个图标时借画了它的皮肤的图。不填时前端按 id 固定挑一个，分组默认彩虹 |
-| `href` | 可选：点开直接用浏览器打开的网址（http / https），不进阅览室。目前只有第一次创建数据目录时放进的「什么是 Memory Palace」（指向演示网页 `https://dsh-palace.pages.dev`，#107）；HTTP 和 AI 工具都不能设置 |
+| `href` | 可选：点开直接用浏览器打开的网址（http / https），兼容旧版介绍格。HTTP 和 AI 工具都不能设置 |
+| `sample` | 可选，只写 `true`。示例是普通格子，包含常规 item 和原文；Core 的 AI 列表和记忆省略带标记的格子。转化仅删除标记，保留 id、位置和内容 |
 
 规则：
 - 同一层里 `(parentId, col, row)` 不能重复。移动到有格子的位置 = 两个格子互换，一次写入完成。
 - `parentId` 必须指向一个 `group`。**v0.2 分组只能在最外层**，不能套娃。
 - 非空的分组不能删除，要先把里面的格子移出去或删掉。
 - 删除 book / note 格子会同时删掉 `items/<id>.json` 和它的卡片原图；不会删除 PDF 等原文件。
+- 首次创建 `palace.json` 时按系统语言拷入七个主画布示例（其中一个分组有两个子格），已存在的画布保持原样。EPUB 和 PDF 拷到数据目录 `assets/samples/`，按普通格子登记绝对路径。旧版插件遇到 schema 3 只读。
 
 ## 3. items/&lt;id&gt;.json
 
@@ -71,7 +73,7 @@ book 和 note 格子各有一个；group 没有。
 
 ```jsonc
 {
-  "schema": 2,
+  "schema": 3,
   "id": "c_…",
   "source": { "type": "pdf", "path": "/abs/a.pdf", "pageCount": 254 },  // note 格子为 null
   "targetDate": "2026-12-31",
@@ -230,8 +232,9 @@ function mountEpub(el: HTMLElement, opts: {
 |---|---|---|
 | GET | `palace` | `{ rev, palace, summaries, dataDir }`。summaries 是每个格子的进度摘要（`{done,total,perDay?,cards,finished,source?,period?,percent?}`，percent 给格子上的月亮用），画布不用读全部 item |
 | GET | `item?id=` | `{ rev, item }` |
+| GET | `samples?lang=zh` | 新手引导的召回目录 `{ cells: [{ id, title }] }`，支持 `zh`、`en` |
 | GET | `rev` | `{ rev }`，前端轮询，变了就重新拉取 |
-| POST | `op` | `{ op, args }` → `{ rev, result }`，op 白名单见 `src/host/routes.ts` |
+| POST | `op` | `{ op, args }` → `{ rev, result }`，op 白名单见 `src/host/routes.ts`。示例操作有 `recallSample({ lang, id })`、`convertSample({ id })` 和 `dismissSamples({})` |
 | GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径 |
 | GET | `image?name=` | 卡片原图 |
 | GET | `page-text?id=&pages=1,2` | `{ pages: [{page,text}], scanned: [页码] }`，PDF 选目录页用 |

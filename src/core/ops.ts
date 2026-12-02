@@ -125,21 +125,6 @@ export interface AddCellArgs {
 /** 演示网页（#107）。站还没做好时，这个地址先跳转到 README。 */
 export const WELCOME_URL = 'https://dsh-palace.pages.dev'
 
-/**
- * 第一次创建数据目录时放进的一格「什么是 Memory Palace」：点开在浏览器打开演示网页。
- * 只在新数据目录里调用一次，用户删掉后不会再出现。不在 HTTP 白名单里。
- */
-export async function seedWelcome(store: Store): Promise<Cell> {
-  // 一次写入完整的格子，不会留下没有网址的半成品
-  return store.mutate((tx) => {
-    // 副标题「什么是」+ 主标题「Memory Palace ↗」：主标题最多两行，全写在主标题里会被截断；↗ 提示点开去浏览器
-    const cell: Cell = { id: newId('c'), kind: 'note', parentId: null, ...firstEmptySlot(tx.palace, null), title: 'Memory Palace ↗', subtitle: '什么是', icon: 'open-book', href: WELCOME_URL, createdAt: nowIso() }
-    tx.palace.cells.push(cell)
-    tx.createItem(emptyItem(cell.id, null))
-    return cell
-  })
-}
-
 export async function addCell(store: Store, args: AddCellArgs): Promise<Cell> {
   const kind = args.kind
   if (kind !== 'book' && kind !== 'note' && kind !== 'group') throw new ShelfError('格子类型应为 book / note / group')
@@ -242,17 +227,39 @@ export async function groupCells(store: Store, args: { id: unknown; ontoId: unkn
 }
 
 /** 删除格子。非空的分组不能删；书 / 笔记连同内容和卡片原图一起删，不删 PDF 等原文件。 */
+function deleteContents(tx: Tx, cell: Cell): void {
+  if (cell.kind === 'group') return
+  for (const card of tx.item(cell.id).cards) if (card.image) tx.deleteImage(card.image)
+  tx.deleteItem(cell.id)
+}
+
 export async function deleteCell(store: Store, args: { id: unknown }): Promise<void> {
   return store.mutate((tx) => {
     const cell = cellOf(tx.palace, args.id)
     if (cell.kind === 'group') {
       if (tx.palace.cells.some(c => c.parentId === cell.id)) throw new ShelfError('分组里还有格子，先移出去或删掉')
-    } else {
-      for (const card of tx.item(cell.id).cards) if (card.image) tx.deleteImage(card.image)
-      tx.deleteItem(cell.id)
     }
+    deleteContents(tx, cell)
     tx.palace.cells = tx.palace.cells.filter(c => c.id !== cell.id)
     pruneGroup(tx.palace, cell.parentId)
+  })
+}
+
+export function convertSample(store: Store, args: { id: unknown }): Promise<void> {
+  return store.mutate(tx => { delete cellOf(tx.palace, args.id).sample })
+}
+
+export function dismissSamples(store: Store): Promise<void> {
+  return store.mutate(tx => {
+    const examples = tx.palace.cells.filter(cell => cell.sample)
+    const removed = new Set(examples.map(cell => cell.id))
+    for (const cell of examples) deleteContents(tx, cell)
+    tx.palace.cells = tx.palace.cells.filter(cell => !removed.has(cell.id))
+    for (const cell of tx.palace.cells) {
+      if (cell.parentId === null || !removed.has(cell.parentId)) continue
+      // 示例分组里可能有用户留下的格子，移到主画布继续使用。
+      Object.assign(cell, firstEmptySlot(tx.palace, null), { parentId: null })
+    }
   })
 }
 

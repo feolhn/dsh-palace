@@ -1,0 +1,15 @@
+{
+  "schema": 3,
+  "id": "c_0000000008",
+  "source": null,
+  "chapters": [],
+  "cards": [
+    {
+      "id": "k_0000000001",
+      "type": "thought",
+      "note": "下班绕路去公园，碰到一场刚停的雨。想把这条路留给下次心烦的时候。",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    }
+  ],
+  "inspirations": []
+}

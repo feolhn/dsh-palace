@@ -1,0 +1,54 @@
+{
+  "schema": 3,
+  "id": "c_0000000002",
+  "source": {
+    "type": "pdf",
+    "path": "assets/write-here-right-now.pdf",
+    "pageCount": 10
+  },
+  "chapters": [
+    {
+      "id": "ch_0000000001",
+      "title": "读题和拆题",
+      "sections": [
+        {
+          "id": "s_0000000001",
+          "title": "读题和拆题",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000002",
+      "title": "给主张找证据",
+      "sections": [
+        {
+          "id": "s_0000000002",
+          "title": "给主张找证据",
+          "done": false
+        }
+      ]
+    },
+    {
+      "id": "ch_0000000003",
+      "title": "回读和修改",
+      "sections": [
+        {
+          "id": "s_0000000003",
+          "title": "回读和修改",
+          "done": false
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "k_0000000001",
+      "type": "thought",
+      "note": "https://pressbooks.library.torontomu.ca/writehere/",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    }
+  ],
+  "inspirations": [],
+  "outlineSource": "manual"
+}
