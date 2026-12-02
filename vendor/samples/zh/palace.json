@@ -79,8 +79,8 @@
       "parentId": null,
       "col": 1,
       "row": 3,
-      "title": "这一年",
-      "subtitle": "日记和周末",
+      "title": "一个分组",
+      "subtitle": "把几格收进",
       "icon": "rainbow",
       "createdAt": "2026-12-02T00:00:00.000Z",
       "sample": true
