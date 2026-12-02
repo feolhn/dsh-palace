@@ -1,0 +1,12 @@
+{
+  "title": "About the palace",
+  "subtitle": "Memory Palace",
+  "icon": "open-book",
+  "kind": "note",
+  "credit": "Memory Palace · Original example",
+  "description": "Keep books, courses, shows, and passing thoughts in one palace. Your data stays on this computer.",
+  "prompt": [
+    "Help me add a book I’m reading.",
+    "Save the idea I just told you about."
+  ]
+}

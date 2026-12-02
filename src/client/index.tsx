@@ -5,6 +5,7 @@
  * 3. 对话标题栏右侧的书本按钮
  * 4. 左侧导航「学习」→ 全屏宫殿（v0.2，Memory Palace）
  */
+import { setSampleHostLanguage } from './palace/sample-templates.ts'
 import notebookCss from './notebook/notebook.css?raw'
 import palaceCss from './palace/palace.css?raw'
 import shareCss from './share/share.css?raw'
@@ -110,6 +111,7 @@ function PanelIcon({ size }: { size: number }) {
 export function apply(ctx: ClientContext): void {
   bindChat(ctx)
   bindSessions(name => ctx.get(name))
+  setSampleHostLanguage(() => document.documentElement.lang)
 
   ctx.effect(() => {
     const style = document.createElement('style')

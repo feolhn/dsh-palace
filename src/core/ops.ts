@@ -5,7 +5,7 @@
  * 原文（pdf / epub / video）的校验由 sources 模块负责，这里只做基本的形状检查。
  */
 import {
-  emptyItem, findSection, isDateString,
+  emptyItem, findSection, isDateString, SAMPLE_IDS, type SampleId,
   type Card, type CardType, type Cell, type CellKind, type Chapter, type Inspiration,
   type Item, type OutlineInput, type Palace, type Section, type SourceRef,
 } from '../shared/palace.ts'
@@ -120,23 +120,19 @@ export interface AddCellArgs {
   /** 只有 book：初始目录（PDF 书签、视频分 P）。 */
   outline?: OutlineInput[]
   outlineSource?: Item['outlineSource']
+  sampleId?: unknown
 }
 
-/** 演示网页（#107）。站还没做好时，这个地址先跳转到 README。 */
+/** 产品介绍里的演示网页（#107）。 */
 export const WELCOME_URL = 'https://dsh-palace.pages.dev'
 
-/**
- * 第一次创建数据目录时放进的一格「什么是 Memory Palace」：点开在浏览器打开演示网页。
- * 只在新数据目录里调用一次，用户删掉后不会再出现。不在 HTTP 白名单里。
- */
-export async function seedWelcome(store: Store): Promise<Cell> {
-  // 一次写入完整的格子，不会留下没有网址的半成品
-  return store.mutate((tx) => {
-    // 副标题「什么是」+ 主标题「Memory Palace ↗」：主标题最多两行，全写在主标题里会被截断；↗ 提示点开去浏览器
-    const cell: Cell = { id: newId('c'), kind: 'note', parentId: null, ...firstEmptySlot(tx.palace, null), title: 'Memory Palace ↗', subtitle: '什么是', icon: 'open-book', href: WELCOME_URL, createdAt: nowIso() }
-    tx.palace.cells.push(cell)
-    tx.createItem(emptyItem(cell.id, null))
-    return cell
+export async function seedSamples(store: Store, args?: { sample: unknown }): Promise<void> {
+  const ids = args === undefined ? SAMPLE_IDS : [args.sample]
+  return store.mutate(tx => {
+    for (const sample of ids) {
+      if (!SAMPLE_IDS.includes(sample as SampleId)) throw new ShelfError('未知的示例')
+      tx.palace.cells.push({ id: newId('c'), kind: 'note', title: '', parentId: null, ...firstEmptySlot(tx.palace, null), sample: sample as SampleId, createdAt: nowIso() })
+    }
   })
 }
 
@@ -145,12 +141,16 @@ export async function addCell(store: Store, args: AddCellArgs): Promise<Cell> {
   if (kind !== 'book' && kind !== 'note' && kind !== 'group') throw new ShelfError('格子类型应为 book / note / group')
   const title = text(args.title, '标题')
   const subtitle = optionalText(args.subtitle, '备注')
-  const source = kind === 'book' ? sourceOf(args.source) : null
+  const source = kind === 'book' && (args.sampleId === undefined || args.source !== undefined) ? sourceOf(args.source) : null
   const targetDate = optionalDate(args.targetDate, '目标日期')
   return store.mutate((tx) => {
-    const parentId = checkParent(tx.palace, args.parentId, kind)
+    const sample = args.sampleId === undefined ? undefined : cellOf(tx.palace, args.sampleId)
+    if (sample && (sample.sample === undefined || kind === 'group')) throw new ShelfError('这个格子不能转化')
+    if (sample) tx.palace.cells = tx.palace.cells.filter(cell => cell.id !== sample.id)
+    const parentId = checkParent(tx.palace, sample ? sample.parentId : args.parentId, kind)
     let pos: { col: number; row: number }
-    if (args.col === undefined && args.row === undefined) pos = firstEmptySlot(tx.palace, parentId)
+    if (sample) pos = { col: sample.col, row: sample.row }
+    else if (args.col === undefined && args.row === undefined) pos = firstEmptySlot(tx.palace, parentId)
     else {
       pos = { col: int(args.col, '列'), row: int(args.row, '行') }
       checkPosition(parentId, pos.col, pos.row)
@@ -178,6 +178,7 @@ export async function updateCell(store: Store, args: { id: unknown; title?: unkn
   if (icon !== undefined && !/^[a-z][a-z0-9-]{0,30}$/.test(icon)) throw new ShelfError('图标名无效')
   return store.mutate((tx) => {
     const cell = cellOf(tx.palace, args.id)
+    if (cell.sample !== undefined) throw new ShelfError('这是示例，先转化成你自己的格子')
     if (title !== undefined) cell.title = title
     patch(cell, 'subtitle', subtitle, isClear(args.subtitle))
     patch(cell, 'icon', icon, isClear(args.icon))
@@ -247,7 +248,7 @@ export async function deleteCell(store: Store, args: { id: unknown }): Promise<v
     const cell = cellOf(tx.palace, args.id)
     if (cell.kind === 'group') {
       if (tx.palace.cells.some(c => c.parentId === cell.id)) throw new ShelfError('分组里还有格子，先移出去或删掉')
-    } else {
+    } else if (cell.sample === undefined) {
       for (const card of tx.item(cell.id).cards) if (card.image) tx.deleteImage(card.image)
       tx.deleteItem(cell.id)
     }
@@ -386,7 +387,7 @@ export interface CardInput {
 /** 一张图只属于一张卡片：删卡片时才能放心删图。 */
 function checkImageFree(tx: Tx, name: string, cardId: string): void {
   for (const cell of tx.palace.cells) {
-    if (cell.kind === 'group') continue
+    if (cell.kind === 'group' || cell.sample !== undefined) continue
     if (tx.item(cell.id).cards.some(k => k.image === name && k.id !== cardId)) throw new ShelfError('这张图片已经属于另一张卡片')
   }
 }

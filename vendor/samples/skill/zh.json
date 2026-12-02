@@ -1,0 +1,43 @@
+{
+  "title": "练吉他",
+  "subtitle": "零基础入门",
+  "icon": "shell",
+  "kind": "book",
+  "credit": "哔哩哔哩 ·《保姆级吉他零基础教学》（外链）",
+  "description": "从认识吉他到练习常用和弦。完成一集就打个勾，完整课程可打开原文查看。",
+  "prompt": [
+    "我每天只有十分钟，怎么练换和弦？",
+    "帮我记下今天按弦碰到的问题。"
+  ],
+  "url": "https://www.bilibili.com/video/BV1c7411t7dR",
+  "outline": [
+    {
+      "title": "「吉他教学」第一期：了解吉他构造，才能懂吉他！",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=1"
+    },
+    {
+      "title": "「吉他教学」第二期：9分钟学完十二平均律和基本音调法",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=2"
+    },
+    {
+      "title": "「吉他教学」第三期：秒懂谱子、和弦、爬格子！",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=3"
+    },
+    {
+      "title": "「吉他教学」第四期：C调爬格子，这样爬！",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=4"
+    },
+    {
+      "title": "「吉他教学」第五期：节拍是重中之重！",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=5"
+    },
+    {
+      "title": "「吉他教学」第六期：和弦里有小三和大三！",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=6"
+    },
+    {
+      "title": "「吉他教学」第七期：常用的和弦该怎样练！",
+      "url": "https://www.bilibili.com/video/BV1c7411t7dR?p=7"
+    }
+  ]
+}

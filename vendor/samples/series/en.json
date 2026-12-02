@@ -1,0 +1,21 @@
+{
+  "title": "Follow a series",
+  "subtitle": "Friends · Season 1",
+  "icon": "moon",
+  "kind": "book",
+  "credit": "Friends · Warner Bros. Television · HBO Max (external link)",
+  "description": "Save a scene you want to talk about before moving on to the next episode.",
+  "prompt": [
+    "Save my reaction to this episode as a thought.",
+    "How does Rachel’s decision shape the first episode?"
+  ],
+  "url": "https://www.hbomax.com/show/52dae4c7-2ab1-4bb9-ab1c-8100fd54e2f9",
+  "outline": [
+    {
+      "title": "Episode 1 · Monica’s new roommate"
+    },
+    {
+      "title": "Episode 2 · The sonogram"
+    }
+  ]
+}

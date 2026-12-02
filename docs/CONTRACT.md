@@ -41,11 +41,12 @@ dsh-palace-data/
 
 ```jsonc
 {
-  "schema": 2,
+  "schema": 3,
   "cells": [
     { "id": "c_…", "kind": "group", "parentId": null, "col": 0, "row": 0, "title": "2027 法考", "createdAt": "ISO" },
     { "id": "c_…", "kind": "book",  "parentId": "c_…", "col": 0, "row": 0, "title": "刑法讲义", "subtitle": "张明楷", "createdAt": "ISO" },
-    { "id": "c_…", "kind": "note",  "parentId": null, "col": -1, "row": 2, "title": "十一月的心情", "createdAt": "ISO" }
+    { "id": "c_…", "kind": "note",  "parentId": null, "col": -1, "row": 2, "title": "十一月的心情", "createdAt": "ISO" },
+    { "id": "c_…", "parentId": null, "col": 2, "row": 0, "sample": "reading", "createdAt": "ISO" }
   ]
 }
 ```
@@ -57,21 +58,23 @@ dsh-palace-data/
 | `col`, `row` | 整数坐标。最外层可以是负数；分组里从 0 开始 |
 | `title`, `subtitle` | 格子上显示的文字。subtitle 是「备注」，可选：标题上方一行小字，用户想填什么都行（作者、另一种语言的书名……） |
 | `icon` | 可选：图标名。16 个基础图标（`src/client/palace/icons.ts`）每套皮肤各画一份；皮肤还可以在 §4.5 的 `icons.more` 里多画一些。图片按 `icons.file` 找，当前皮肤没有这个图标时借画了它的皮肤的图。不填时前端按 id 固定挑一个，分组默认彩虹 |
-| `href` | 可选：点开直接用浏览器打开的网址（http / https），不进阅览室。目前只有第一次创建数据目录时放进的「什么是 Memory Palace」（指向演示网页 `https://dsh-palace.pages.dev`，#107）；HTTP 和 AI 工具都不能设置 |
+| `href` | 兼容旧版介绍格里的网址（http / https），点开直接用浏览器打开。HTTP 和 AI 工具都不能设置 |
+| `sample` | 可选：模板 id（`reading`、`exam`、`skill`、`series`、`notes`、`about`）；示例格只存 `id`、`parentId`、`col`、`row`、`sample`、`createdAt`，无 item 或记忆文件 |
 
 规则：
 - 同一层里 `(parentId, col, row)` 不能重复。移动到有格子的位置 = 两个格子互换，一次写入完成。
 - `parentId` 必须指向一个 `group`。**v0.2 分组只能在最外层**，不能套娃。
 - 非空的分组不能删除，要先把里面的格子移出去或删掉。
 - 删除 book / note 格子会同时删掉 `items/<id>.json` 和它的卡片原图；不会删除 PDF 等原文件。
+- 首次创建 `palace.json` 时放六个示例；已有文件（包括空画布）升级时不追加。示例显示使用客户端模板，不保存当前语言。只支持 schema 2 的旧版插件会拒绝写入 schema 3；含示例指针的画布需要升级后才能完整显示。
 
 ## 3. items/&lt;id&gt;.json
 
-book 和 note 格子各有一个；group 没有。
+真实的 book 和 note 格子各有一个；group 和示例格子没有。
 
 ```jsonc
 {
-  "schema": 2,
+  "schema": 3,
   "id": "c_…",
   "source": { "type": "pdf", "path": "/abs/a.pdf", "pageCount": 254 },  // note 格子为 null
   "targetDate": "2026-12-31",
@@ -228,16 +231,16 @@ function mountEpub(el: HTMLElement, opts: {
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `palace` | `{ rev, palace, summaries, dataDir }`。summaries 是每个格子的进度摘要（`{done,total,perDay?,cards,finished,source?,period?,percent?}`，percent 给格子上的月亮用），画布不用读全部 item |
+| GET | `palace` | `{ rev, palace, summaries, dataDir }`。palace 包含画布上的示例指针；summaries 是真实格子的进度摘要（`{done,total,perDay?,cards,finished,source?,period?,percent?}`，percent 给格子上的月亮用） |
 | GET | `item?id=` | `{ rev, item }` |
 | GET | `rev` | `{ rev }`，前端轮询，变了就重新拉取 |
-| POST | `op` | `{ op, args }` → `{ rev, result }`，op 白名单见 `src/host/routes.ts` |
+| POST | `op` | `{ op, args }` → `{ rev, result }`，op 白名单见 `src/host/routes.ts`。用 `addSample` 加一个指定模板的示例到空位，`addCell` / `addBook` 可传 `sampleId` 原地转化（生成新 id） |
 | GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径 |
 | GET | `image?name=` | 卡片原图 |
 | GET | `page-text?id=&pages=1,2` | `{ pages: [{page,text}], scanned: [页码] }`，PDF 选目录页用 |
-| GET | `asset?f=` | 前端需要的静态资源：`reader/epub.min.js`、`reader/jszip.min.js`（白名单），pdf.js 的 CMap 等，界面字体 `fonts/*.woff2`，皮肤的图片和字体 `themes/<id>/[子目录/]<名字>`（webp、png、svg、ttf、woff2；`theme.json` 打包在前端里，不从这里读） |
+| GET | `asset?f=` | 前端需要的静态资源：`reader/epub.min.js`、`reader/jszip.min.js`、`samples/reading/zh.epub` 和 `samples/reading/en.epub`（白名单），pdf.js 的 CMap 等，界面字体 `fonts/*.woff2`，皮肤的图片和字体 `themes/<id>/[子目录/]<名字>`（webp、png、svg、ttf、woff2） |
 | POST | `pick-file` | macOS 弹出文件选择框 |
-| POST | `open` | 用系统程序打开原文或数据目录；格子带 `href` 时打开这个网址；`{ target: "welcome" }` 打开演示网页（底栏「ⓘ」） |
+| POST | `open` | 用系统程序打开原文或数据目录；格子带 `href` 时打开这个网址；`{ target: "welcome" }` 从「产品介绍」打开演示网页 |
 | POST | `active` | `{ sessionId, itemId \| null }`：某个对话当前打开的格子 |
 | GET | `arcs` | `{ rev, arcs }`：电弧，`[{ from, to, strands, why, lastAt, links }]`，按股数排序（见 §8） |
 | POST | `cut-arc` | `{ from, to }`：用户剪断两格之间的电弧 |
@@ -251,6 +254,8 @@ function mountEpub(el: HTMLElement, opts: {
 ## 6. AI 工具
 
 工具定义和处理函数共用 `src/core/tools.ts`。各入口提供必要的提示和输入说明，由 Core 组装工具定义及扫描页提示。需要格子 id 的处理函数由调用方显式传入，Harness 在注册时补上当前打开的格子。MCP 注册的 `palace_context` 与 Harness 注入都直接使用 `Memory.context`，共用同一份背景正文。下面列出的 16 个工具由 Harness 和 MCP 共用。
+
+示例格子从 Core 的格子列表中过滤，因此概览和记忆背景不包含它们。直接向示例 id 写入会提示先转化成自己的格子。
 
 | 工具 | 作用 |
 |---|---|

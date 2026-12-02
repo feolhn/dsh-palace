@@ -1,0 +1,12 @@
+{
+  "title": "产品介绍",
+  "subtitle": "Memory Palace",
+  "icon": "open-book",
+  "kind": "note",
+  "credit": "Memory Palace · 原创示例",
+  "description": "把书、课、剧和随手的念头放进一座宫殿。所有数据只存在你这台电脑上。",
+  "prompt": [
+    "我想先放进一本正在读的书。",
+    "帮我记下我刚才说的那个念头。"
+  ]
+}

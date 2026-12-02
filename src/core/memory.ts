@@ -121,6 +121,7 @@ export class Memory {
   private pageFile(target: string): string {
     if (target === 'me') return join(this.dir, 'me.md')
     assertCellId(target)
+    this.store.assertRealCell(target)
     return join(this.cellsDir, `${target}.md`)
   }
 
@@ -201,6 +202,7 @@ export class Memory {
 
   private cellOf(id: unknown, allowGroup: boolean): Cell {
     assertCellId(id)
+    this.store.assertRealCell(id)
     const cell = this.store.getPalace().cells.find(c => c.id === id)
     if (cell === undefined || (!allowGroup && cell.kind === 'group')) throw new ShelfError('格子不存在')
     return cell
@@ -339,6 +341,7 @@ export class Memory {
    * 格子多时索引分级：最近活跃的和当前格的邻居写一整行，其余只列标题（总字数控制在 maxChars 内）。
    */
   context(opts: { itemId?: string; maxChars?: number }): string {
+    this.store.assertRealCell(opts.itemId)
     const maxChars = opts.maxChars ?? 6000
     const palace = this.store.getPalace()
     const arcs = this.arcs()

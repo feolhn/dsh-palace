@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { Memory } from '../src/core/memory.ts'
 import { PalaceStore } from '../src/core/store.ts'
 import * as ops from '../src/core/ops.ts'
-import { paceOf, progressOf } from '../src/shared/palace.ts'
+import { paceOf, progressOf, SAMPLE_IDS } from '../src/shared/palace.ts'
 
 const fresh = () => new PalaceStore(mkdtempSync(join(tmpdir(), 'dsh-palace-')))
 const pdf = { type: 'pdf', path: '/tmp/a.pdf', pageCount: 100 }
@@ -335,13 +335,35 @@ test('图标名可以带数字（gta6），不能有大写或别的符号', asyn
   await assert.rejects(ops.updateCell(store, { id: n.id, icon: '../x' }), /图标名无效/)
 })
 
-test('首次打开放一格「什么是 Memory Palace」：带网址、在原点，删掉就没了（#107）', async () => {
+test('示例只存指针，能挪动、原地转化、删除和重复召回', async (t) => {
   const store = fresh()
-  const c = await ops.seedWelcome(store)
-  assert.deepEqual([c.title, c.subtitle, c.col, c.row, c.href], ['Memory Palace ↗', '什么是', 0, 0, ops.WELCOME_URL])
-  assert.equal(store.getPalace().cells.length, 1)
-  await ops.deleteCell(store, { id: c.id })
-  assert.equal(store.getPalace().cells.length, 0)
+  t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+  await ops.seedSamples(store)
+  const written = readJson(join(store.dir, 'palace.json'))
+  assert.equal(written.schema, 3)
+  assert.deepEqual(written.cells.map(c => c.sample), SAMPLE_IDS)
+  for (const c of written.cells) assert.deepEqual(Object.keys(c).sort(), ['col', 'createdAt', 'id', 'parentId', 'row', 'sample'])
+  const reopened = new PalaceStore(store.dir)
+  assert.deepEqual(reopened.getCanvas(), written)
+  assert.deepEqual(reopened.getPalace().cells, [])
+  assert.deepEqual(readdirSync(reopened.itemsDir), [])
+  assert.equal(existsSync(join(reopened.dir, 'memory')), false)
+  const [reading] = written.cells
+  assert.ok(!new Memory(reopened).context({}).includes(reading.id))
+  await assert.rejects(ops.addCard(reopened, { id: reading.id, type: 'thought', note: '尝试写入' }), /先转化/)
+  await ops.moveCell(reopened, { id: reading.id, col: -2, row: 4 })
+  const mine = await ops.addCell(reopened, { sampleId: reading.id, kind: 'book', title: '自己的书' })
+  assert.notEqual(mine.id, reading.id)
+  assert.deepEqual([mine.col, mine.row], [-2, 4])
+  assert.deepEqual(reopened.getItem(mine.id).cards, [])
+  assert.equal(reopened.getItem(mine.id).source, null)
+  assert.ok(!reopened.getCanvas().cells.some(c => c.id === reading.id))
+  await ops.addCard(reopened, { id: mine.id, type: 'thought', note: '可以写入' })
+  await ops.seedSamples(reopened, { sample: 'about' })
+  const about = reopened.getCanvas().cells.filter(c => c.sample === 'about')
+  assert.equal(about.length, 2)
+  await ops.deleteCell(reopened, { id: about[0].id })
+  assert.equal(reopened.getCanvas().cells.filter(c => c.sample === 'about').length, 1)
 })
 
 test('每日快照在首次写入前保存数据，同日共用一份，最多保留三份', async (t) => {

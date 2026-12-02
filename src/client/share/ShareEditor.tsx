@@ -13,11 +13,12 @@ import {
   type FontId, type Range, type ShareDraft, type ShareTexts, type TextKey,
 } from './model.ts'
 
-export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
+export function ShareEditor({ itemId, card, title, subtitle, temporary, onClose }: {
   itemId: string
   card: Card
   title: string
   subtitle?: string
+  temporary?: boolean
   onClose: () => void
 }) {
   const texts: ShareTexts = { quote: card.quote ?? '', note: card.note ?? '' }
@@ -36,6 +37,7 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
   const update = (patch: Partial<ShareDraft>) => {
     const next = { ...draft, ...patch }
     setDraft(next)
+    if (temporary) return
     pending.current = next
     clearTimeout(timer.current)
     timer.current = setTimeout(() => void flush(), 600)

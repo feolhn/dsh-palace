@@ -26,7 +26,9 @@ function sectionOf(item: Item, anchor: string | undefined): Section | undefined 
 /** onChat 带 quote：划词后「问问 AI」，把原文放进输入框 */
 export interface Embedded { onNotes: () => void; onChat?: (quote?: string) => void }
 
-export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTitlePages }: { item: Item; title: string; sampleTitlePages?: boolean; subtitle?: string; onClose: () => void; embedded?: Embedded }) {
+export function EpubReader({ item: original, title, subtitle, onClose, embedded, sampleTitlePages, sampleAsset }: { item: Item; title: string; sampleTitlePages?: boolean; subtitle?: string; onClose: () => void; embedded?: Embedded; sampleAsset?: string }) {
+  const [temporary, setTemporary] = useState(original)
+  const item = sampleAsset ? temporary : original
   // 浮层第一次渲染时容器还不在，用 state 记住挂载点，出现后再打开书
   const [stage, setStage] = useState<HTMLDivElement | null>(null)
   const handle = useRef<EpubHandle>()
@@ -59,7 +61,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
   const savePosition = () => {
     clearTimeout(posTimer.current)
     const pos = pendingPos.current
-    if (pos === undefined) return
+    if (pos === undefined || sampleAsset) return
     pendingPos.current = undefined
     void palaceOp('setPosition', { id: latest.current.id, ...pos }).catch(() => undefined)
   }
@@ -69,7 +71,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
     if (!el) return
     let destroyed = false
     void (async () => {
-      const response = await fetch(apiUrl('file', { id: item.id }))
+      const response = await fetch(sampleAsset ? apiUrl('asset', { f: sampleAsset }) : apiUrl('file', { id: item.id }))
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string }
         throw new Error(body.error ?? `EPUB 读取失败（HTTP ${response.status}）`)
@@ -94,10 +96,11 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
           const index = section === undefined ? -1 : flat.findIndex(x => x.id === section.id)
           const prev = lastIndex.current
           lastIndex.current = index >= 0 ? index : undefined
-          if (pos.byTurn && prev !== undefined && index === prev + 1 && !flat[prev].done) {
+          if (!sampleAsset && pos.byTurn && prev !== undefined && index === prev + 1 && !flat[prev].done) {
             void palaceOp('setSectionDone', { id: it.id, sectionId: flat[prev].id, done: true }).catch(() => undefined)
           }
           // 精确进度还没算好时沿用上次的，不存粗略估算；翻页很快，停 1 秒再存
+          if (sampleAsset) return
           const percent = pos.percent ?? pendingPos.current?.percent ?? it.position?.percent ?? 0
           pendingPos.current = { loc: pos.loc, percent }
           clearTimeout(posTimer.current)
@@ -112,7 +115,11 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
         onToc: (outline) => {
           // 第一次打开：用书自带的目录建「进度」里的章节
           if (latest.current.chapters.length === 0 && outline.length > 0) {
-            void palaceOp('setOutline', { id: item.id, chapters: outline, source: 'toc' }).catch(() => undefined)
+            if (sampleAsset) setTemporary(it => ({ ...it, chapters: outline.map((chapter, i) => ({
+              id: String(i), title: chapter.title, sections: (chapter.sections?.length ? chapter.sections : [chapter])
+                .map((section, j) => ({ ...(typeof section === 'string' ? { title: section } : section), id: `${i}-${j}`, done: false })),
+            })) }))
+            else void palaceOp('setOutline', { id: item.id, chapters: outline, source: 'toc' }).catch(() => undefined)
           }
         },
       })
@@ -126,7 +133,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
       handle.current?.destroy()
       handle.current = undefined
     }
-  }, [item.id, stage]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item.id, sampleAsset, stage]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Esc 只关最上面一层：分享编辑器自己处理；有选中 / 高亮操作条时先收起它
   useEffect(() => {
@@ -147,7 +154,8 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
   const cancelExcerpt = async () => {
     if (!pickedCard || picked === undefined) return
     try {
-      await palaceOp('deleteCard', { id: item.id, cardId: pickedCard.id })
+      if (sampleAsset) setTemporary(it => ({ ...it, cards: it.cards.filter(card => card.id !== pickedCard.id) }))
+      else await palaceOp('deleteCard', { id: item.id, cardId: pickedCard.id })
       handle.current?.unhighlight(picked)
       setPicked(undefined)
     } catch (e) {
@@ -165,7 +173,9 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
   const saveExcerpt = async () => {
     if (!selection) return
     try {
-      await palaceOp('addCard', { id: item.id, type: 'excerpt', quote: selection.quote, loc: selection.loc, sectionId: current?.id })
+      const card = { type: 'excerpt' as const, quote: selection.quote, loc: selection.loc, sectionId: current?.id }
+      if (sampleAsset) setTemporary(it => ({ ...it, cards: [...it.cards, { ...card, id: selection.loc, createdAt: new Date().toISOString() }] }))
+      else await palaceOp('addCard', { id: item.id, ...card })
       handle.current?.highlight(selection.loc)
       handle.current?.clearSelection()
       setSelection(undefined)
@@ -210,7 +220,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
         </div>
       )}
       {word && <WordPopup anchor={word} onClose={() => setWord(undefined)} />}
-      {sharing && <ShareEditor itemId={item.id} card={sharing} title={title} subtitle={subtitle} onClose={() => setSharing(undefined)} />}
+      {sharing && <ShareEditor itemId={item.id} card={sharing} title={title} subtitle={subtitle} temporary={Boolean(sampleAsset)} onClose={() => setSharing(undefined)} />}
     </>
   )
 

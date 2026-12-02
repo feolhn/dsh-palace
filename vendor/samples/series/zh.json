@@ -1,0 +1,21 @@
+{
+  "title": "追剧",
+  "subtitle": "老友记 · 第一季",
+  "icon": "moon",
+  "kind": "book",
+  "credit": "《老友记》· Warner Bros. Television · 哔哩哔哩（外链）",
+  "description": "按集留下你记得的场景，下次从这里接着聊。",
+  "prompt": [
+    "把我刚说的这一幕存成一条想法。",
+    "前两集里，瑞秋的选择有什么变化？"
+  ],
+  "url": "https://www.bilibili.com/bangumi/media/md28234419/",
+  "outline": [
+    {
+      "title": "第一集 · 瑞秋搬来"
+    },
+    {
+      "title": "第二集 · 超声波"
+    }
+  ]
+}

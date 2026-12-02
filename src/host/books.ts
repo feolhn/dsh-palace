@@ -19,7 +19,7 @@ export function expandHome(path: string): string {
  * 添加一本书：先读原文（PDF 页数和书签、B 站分 P），再一次性建格子。
  * 读原文要等待，所以放在 mutate 之外。取消（signal）后不写入任何数据（CONTRACT §4.1）。
  */
-export async function addBook(store: PalaceStore, args: { file?: unknown; url?: unknown; title?: unknown; subtitle?: unknown; parentId?: unknown; targetDate?: unknown }, signal?: AbortSignal, { readVideo = true } = {}) {
+export async function addBook(store: PalaceStore, args: { file?: unknown; url?: unknown; title?: unknown; subtitle?: unknown; parentId?: unknown; sampleId?: unknown; targetDate?: unknown }, signal?: AbortSignal, { readVideo = true } = {}) {
   const cancelled = () => { if (signal?.aborted) throw new ShelfError('已取消') }
   let source: SourceRef
   let title: string
@@ -32,7 +32,7 @@ export async function addBook(store: PalaceStore, args: { file?: unknown; url?: 
       if (!/^https?:\/\/\S+$/.test(url)) throw new ShelfError('视频链接要以 http:// 或 https:// 开头')
       if (typeof args.title !== 'string' || args.title.trim() === '') throw new ShelfError(readVideo ? '不是 B 站链接时要填作品名' : '视频链接要填作品名')
       cancelled()
-      return core.addCell(store, { kind: 'book', title: args.title.trim(), subtitle: args.subtitle, source: { type: 'video', url }, parentId: args.parentId, targetDate: args.targetDate })
+      return core.addCell(store, { kind: 'book', title: args.title.trim(), subtitle: args.subtitle, source: { type: 'video', url }, parentId: args.parentId, sampleId: args.sampleId, targetDate: args.targetDate })
     }
     const course = await readVideoCourse(url, signal).catch((error: Error) => { cancelled(); throw new ShelfError(error.message) })
     source = { type: 'video', url: course.url }
@@ -53,7 +53,7 @@ export async function addBook(store: PalaceStore, args: { file?: unknown; url?: 
       title = basename(file, ext)
       if (typeof args.title === 'string' && args.title.trim() !== '') title = args.title.trim()
       cancelled()
-      return core.addCell(store, { kind: 'book', title, subtitle: args.subtitle, source, parentId: args.parentId, targetDate: args.targetDate })
+      return core.addCell(store, { kind: 'book', title, subtitle: args.subtitle, source, parentId: args.parentId, sampleId: args.sampleId, targetDate: args.targetDate })
     }
     const info = await readPdfInfo(file).catch((error: Error) => { throw new ShelfError(`PDF 打不开：${error.message}`) })
     source = { type: 'pdf', path: file, pageCount: info.pageCount }
@@ -69,7 +69,7 @@ export async function addBook(store: PalaceStore, args: { file?: unknown; url?: 
   }
   if (typeof args.title === 'string' && args.title.trim() !== '') title = args.title.trim()
   cancelled()
-  return core.addCell(store, { kind: 'book', title, subtitle: args.subtitle, source, parentId: args.parentId, targetDate: args.targetDate, outline, outlineSource })
+  return core.addCell(store, { kind: 'book', title, subtitle: args.subtitle, source, parentId: args.parentId, sampleId: args.sampleId, targetDate: args.targetDate, outline, outlineSource })
 }
 
 /** zip 文件头 PK\x03\x04。 */

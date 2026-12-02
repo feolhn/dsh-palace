@@ -1,0 +1,29 @@
+{
+  "title": "Reading notes",
+  "subtitle": "Clues worth keeping",
+  "icon": "orange",
+  "kind": "note",
+  "credit": "Arthur Conan Doyle · Public domain; original sample commentary",
+  "description": "Pair each quotation with a thought of your own, then try sharing one as a card.",
+  "prompt": [
+    "What connects these three quotations?",
+    "Help me sharpen the question I left in my notes."
+  ],
+  "cards": [
+    {
+      "quote": "To Sherlock Holmes she is always THE woman.",
+      "note": "The choice of article makes the exception feel like a rule."
+    },
+    {
+      "quote": "You see, but you do not observe.",
+      "note": "It takes practice to notice the stairs I climb every day."
+    },
+    {
+      "quote": "a capital mistake to theorize before one has data",
+      "note": "The moment I name a theory, I start favouring the details it explains."
+    },
+    {
+      "note": "When does attention to detail turn into a search for evidence I already expect to see?"
+    }
+  ]
+}

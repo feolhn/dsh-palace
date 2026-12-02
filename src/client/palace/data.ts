@@ -2,8 +2,9 @@
  * 宫殿数据：全局共享一份，有人在看时每 1.5 秒查一次 rev，变了就重新拉取（AI 改了数据，界面能跟上）。
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { CellSummary, Item, Palace } from '../../shared/palace.ts'
+import type { CellSummary, Item, Palace, PalaceCanvas } from '../../shared/palace.ts'
 import { apiUrl, readJson } from '../api.ts'
+import { sampleCanvas } from './sample-templates.ts'
 
 interface State {
   palace?: Palace
@@ -17,6 +18,7 @@ let state: State = { summaries: {}, rev: 0 }
 const listeners = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 let loading: Promise<void> | undefined
+let languageObserver: MutationObserver | undefined
 
 function emit(next: State): void {
   state = next
@@ -25,8 +27,8 @@ function emit(next: State): void {
 
 export function refreshPalace(): Promise<void> {
   loading ??= fetch(apiUrl('palace'), { cache: 'no-store' })
-    .then(r => readJson<{ rev: number; palace: Palace; summaries: Record<string, CellSummary>; dataDir: string }>(r))
-    .then(r => emit({ palace: r.palace, summaries: r.summaries, dataDir: r.dataDir, rev: r.rev }))
+    .then(r => readJson<{ rev: number; palace: PalaceCanvas; summaries: Record<string, CellSummary>; dataDir: string }>(r))
+    .then(r => emit({ palace: sampleCanvas(r.palace), summaries: r.summaries, dataDir: r.dataDir, rev: r.rev }))
     .catch((error: Error) => emit({ ...state, error: error.message }))
     .finally(() => { loading = undefined })
   return loading
@@ -46,6 +48,9 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (listeners.size === 1) {
     void refreshPalace()
+    window.addEventListener('languagechange', refreshPalace)
+    languageObserver = new MutationObserver(refreshPalace)
+    languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
     timer = setInterval(() => void poll(), 1500)
   }
   return () => {
@@ -53,6 +58,8 @@ function subscribe(listener: () => void): () => void {
     if (listeners.size === 0 && timer !== undefined) {
       clearInterval(timer)
       timer = undefined
+      window.removeEventListener('languagechange', refreshPalace)
+      languageObserver?.disconnect()
     }
   }
 }

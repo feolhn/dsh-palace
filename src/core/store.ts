@@ -8,7 +8,7 @@
 import { randomBytes } from 'node:crypto'
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { emptyItem, emptyPalace, SCHEMA, summaryOf, today, type CellSummary, type Item, type Palace } from '../shared/palace.ts'
+import { emptyItem, emptyPalace, SCHEMA, summaryOf, today, type CellSummary, type Item, type Palace, type PalaceCanvas } from '../shared/palace.ts'
 
 /** 用户可读的业务错误（路由返回 400，工具把 message 返回给 AI）。 */
 export class ShelfError extends Error {}
@@ -36,10 +36,17 @@ function schemaOf(data: { schema?: number } | null | undefined): number {
 function parsePalace(data: Partial<Palace>): Palace {
   if (data === null || typeof data !== 'object' || !Array.isArray(data.cells)) throw new Error('缺少 cells 数组')
   for (const c of data.cells) {
-    if (typeof c?.id !== 'string' || !KINDS.has(c.kind) || !Number.isSafeInteger(c.col) || !Number.isSafeInteger(c.row) || typeof c.title !== 'string') {
+    if (typeof c?.id !== 'string' || !Number.isSafeInteger(c.col) || !Number.isSafeInteger(c.row)
+      || (typeof c.sample !== 'string' && (!KINDS.has(c.kind) || typeof c.title !== 'string'))) {
       throw new Error(`格子格式有误：${JSON.stringify(c)?.slice(0, 80)}`)
     }
     if (c.parentId === undefined) c.parentId = null
+    if (c.sample !== undefined) {
+      if (typeof c.sample !== 'string' || typeof c.createdAt !== 'string') throw new Error('示例指针格式有误')
+      // 事务只需要一个可移动的占位，展示内容由客户端加载。
+      c.kind = 'note'
+      c.title = ''
+    }
   }
   return { ...data, schema: schemaOf(data), cells: data.cells }
 }
@@ -61,6 +68,14 @@ function parseItem(data: Partial<Item>, id: string): Item {
     ...emptyItem(id), ...data, schema: schemaOf(data), id,
     chapters: data.chapters ?? [], cards: data.cards ?? [], inspirations: data.inspirations ?? [],
   }
+}
+
+function canvasOf({ cells, ...palace }: Palace): PalaceCanvas {
+  return { ...palace, cells: cells.map(cell => {
+    if (cell.sample === undefined) return cell
+    const { id, parentId, col, row, sample, createdAt } = cell
+    return { id, parentId, col, row, sample, createdAt }
+  }) }
 }
 
 /** 文件「版本」：修改时间 + 大小。只看修改时间的话，同一时刻的两次改动会被漏掉。 */
@@ -170,10 +185,22 @@ export class PalaceStore {
   }
 
   getPalace(): Palace {
-    return this.refreshPalace().value
+    const palace = this.refreshPalace().value
+    return { ...palace, cells: palace.cells.filter(cell => cell.sample === undefined) }
+  }
+
+  getCanvas(): PalaceCanvas {
+    return canvasOf(this.refreshPalace().value)
+  }
+
+  assertRealCell(id: unknown): void {
+    if (this.refreshPalace().value.cells.some(cell => cell.id === id && cell.sample !== undefined)) {
+      throw new ShelfError('这是示例，先转化成你自己的格子')
+    }
   }
 
   getItem(id: string): Item {
+    this.assertRealCell(id)
     return this.refreshItem(id).value
   }
 
@@ -221,7 +248,7 @@ export class PalaceStore {
     const palace = this.refreshPalace()
     this.assertSupportedSchema(palace, 'palace.json')
     for (const cell of palace.value.cells) {
-      if (cell.kind === 'group' || !CELL_ID.test(cell.id)) continue
+      if (cell.sample !== undefined || cell.kind === 'group' || !CELL_ID.test(cell.id)) continue
       this.assertSupportedSchema(this.refreshItem(cell.id), `items/${cell.id}.json`)
     }
   }
@@ -256,6 +283,7 @@ export class PalaceStore {
     const tx: Tx = {
       palace,
       item: (id) => {
+        this.assertRealCell(id)
         const hit = touched.get(id)
         if (hit !== undefined) {
           if (hit.item === null) throw new ShelfError('格子已删除')
@@ -299,7 +327,7 @@ export class PalaceStore {
       this.items.set(id, { value: item, stamp: st, broken: false })
     }
     if (palaceChanged) {
-      const st = writeAtomic(this.palaceFile, palace)
+      const st = writeAtomic(this.palaceFile, canvasOf(palace))
       this.palace = { value: palace, stamp: st, broken: false }
     }
     this.rev += 1

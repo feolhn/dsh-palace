@@ -7,8 +7,10 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import type { Cell, CellSummary } from '../../shared/palace.ts'
-import { openSource, openWelcome } from '../api.ts'
+import { openSource, openWelcome, usesStaticAssets } from '../api.ts'
 import { AddDialog } from './AddDialog.tsx'
+import { SampleDialog, SampleReader, SampleRoom } from './Samples.tsx'
+import { sampleLanguage, templateOf } from './sample-templates.ts'
 import { Room, RoomTabs } from './Room.tsx'
 import { Orb } from './Orb.tsx'
 import type { OrbView, Rect } from './orb.ts'
@@ -158,6 +160,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const [exiting, setExiting] = useState(false)
   const roomKey = useRef('')
   const [adding, setAdding] = useState(false)
+  const [sampleDialog, setSampleDialog] = useState<Cell | true>()
   const [gesture, setGesture] = useState<Gesture>()
   const [opError, setOpError] = useState<string>()
   // AI 对话面板开着没有（记在本机，下次打开宫殿还是这样）
@@ -279,7 +282,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     if (sel !== undefined && live.current.cam !== undefined) {
       if (p.open < 0.001) beforeRoom.current = live.current.cam
       lastRoom.current = sel.id
-      const r = roomSize(size, chatOpen, roomMode)
+      const r = roomSize(size, chatOpen && sel.sample === undefined, roomMode)
       const w = worldCellRef.current(sel)
       const left = r.beside ? 20 + CHAT_W + 16 + (size.w - 40 - CHAT_W - 16 - r.w) / 2 : (size.w - r.w) / 2
       toCam = { scale: 1, x: left - w.col * B, y: (size.h - r.h) / 2 + 10 - w.row * B }
@@ -297,6 +300,13 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
 
   /** 点图标「读」：EPUB 在这一格里打开；PDF、视频交给系统程序。 */
   const read = (id: string) => {
+    const cell = cells.find(c => c.id === id)
+    if (cell?.sample !== undefined) {
+      setOrbChat(undefined)
+      setRoomMode(templateOf(cell.sample)?.source ? 'reader' : 'notes')
+      setSelected(id)
+      return
+    }
     if (summaries[id]?.source === 'epub') { setOrbChat(undefined); setRoomMode('reader'); setSelected(id) } else setReading(id)
   }
   const closeRoom = () => {
@@ -546,7 +556,12 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const group = openGroup !== undefined ? cells.find(c => c.id === openGroup) : undefined
   /** 所有分组原地展开中（轴测视图）。 */
   const spreading = proj.spread > 0.001 && group === undefined
-  const arcs = useArcs(iso)
+  const realArcs = useArcs(iso)
+  const arcs = [...realArcs, ...cells.flatMap(from => {
+    const template = templateOf(from.sample)
+    const to = template?.linkTo ? cells.find(c => c.sample === template.linkTo) : undefined
+    return to && template?.why ? [{ from: from.id, to: to.id, strands: 1, why: template.why, lastAt: from.createdAt }] : []
+  })]
 
   /** 格子显示在哪一格（世界网格坐标，过渡中是小数）。 */
   const worldCell = (c: Cell): { col: number; row: number } => {
@@ -568,7 +583,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   // 对话收起或换了书，没用上的划词原文、「＋」的消息就作废，下次打开不再填、不再发
   useEffect(() => { if (orbChat === undefined) { setSeed(undefined); setAsk(undefined) } }, [orbChat, roomCell?.id])
   const roomAt = roomCell !== undefined ? worldCell(roomCell) : undefined
-  const rsize = roomSize(size, chatOpen, roomMode)
+  const rsize = roomSize(size, chatOpen && roomCell?.sample === undefined, roomMode)
   const ax = (i: number, axis: 'col' | 'row'): number => {
     if (roomAt === undefined) return i * B
     const at = axis === 'col' ? roomAt.col : roomAt.row
@@ -627,17 +642,24 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       y += d.y / cam.scale
     }
     return (
-      <div key={c.id} data-cell-id={c.id} className={`mp-cell mp-${c.kind} ${isDragged ? 'mp-lifted' : ''}`}
+      <div key={c.id} data-cell-id={c.id} className={`mp-cell mp-${c.kind} ${c.sample !== undefined ? 'mp-sample' : ''} ${isDragged ? 'mp-lifted' : ''}`}
         style={{ ...rect(x, y, B, B), opacity: (spreading && c.parentId !== null ? proj.spread : 1) * outside * fade, pointerEvents: proj.open > 0.001 || fade < 1 ? 'none' : undefined }}
         onPointerEnter={() => setHover(c.id)} onPointerLeave={() => setHover(h => (h === c.id ? undefined : h))}
         onPointerDown={e => onCellDown(e, c)}>
-        <CellFace cell={c} summary={summaries[c.id]} count={childCount.get(c.id) ?? 0} groupPercent={groupPercent.get(c.id)} onRead={() => (c.href !== undefined ? openLink(c.id) : read(c.id))} />
+        <CellFace cell={c} summary={summaries[c.id]} count={childCount.get(c.id) ?? 0} groupPercent={groupPercent.get(c.id)} onRead={() => {
+          if (c.sample !== undefined) { setOrbChat(undefined); setRoomMode('notes'); setSelected(c.id) }
+          else if (c.href !== undefined) openLink(c.id)
+          else read(c.id)
+        }} />
+        {c.sample !== undefined && <button type="button" className="mp-text-btn mp-sample-dismiss" aria-label={sampleLanguage() === 'en' ? 'Dismiss ' + c.title : '叉掉' + c.title}
+          onPointerDown={e => e.stopPropagation()} onClick={() => void run('deleteCell', { id: c.id })}>×</button>}
       </div>
     )
   }
 
   // 光球：宫殿里（平面、没开阅览室）或阅读时出现；打开笔记、轴测、拖动、添加时不出现（原型 palaceOrb.update 的 blocked）
-  const reader = selected !== undefined && roomMode === 'reader'
+  const reader = selected !== undefined && roomMode === 'reader' && roomCell?.sample === undefined
+  const guideLabel = usesStaticAssets() ? '查看教程' : sampleLanguage() === 'en' ? 'Getting started' : '新手引导'
   const orbView: OrbView | undefined = (() => {
     if (cam === undefined || palace === undefined || size.w === 0) return undefined
     if (proj.amount > 0.001 || dragging !== undefined || adding || gesture?.kind === 'pan') return undefined
@@ -732,9 +754,8 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
           {/* 调色盘 */}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.4-1.9-1.4-3.2 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7" r="1.2" /></svg>
         </button>
-        {/* 重看介绍（#107）：删掉了「什么是 Memory Palace」那一格、或者格子多了找不到，也能从这里打开 */}
-        <button type="button" className="mp-view-toggle mp-icon-only" aria-label="查看教程（在浏览器打开）" title="查看教程"
-          onClick={() => openWelcome().catch((e: Error) => setOpError(e.message))}>
+        <button type="button" className="mp-view-toggle mp-icon-only" aria-label={guideLabel} title={guideLabel}
+          onClick={() => usesStaticAssets() ? void openWelcome().catch((e: Error) => setOpError(e.message)) : setSampleDialog(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6 M12 7.5v.5" /></svg>
         </button>
         <div className="mp-zoom">
@@ -754,12 +775,16 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         return (
           <>
             <div className={`mp-room ${roomMode === 'reader' ? 'mp-room-reader' : ''} ${settled && shown ? 'mp-settled' : ''}`} style={rect(x, y, w, h)}>
-              {proj.open > 0.6 && roomMode === 'notes' && (
+              {proj.open > 0.6 && roomCell.sample !== undefined && (roomMode === 'reader'
+                ? <SampleReader key={roomCell.id} cell={roomCell} onNotes={() => setRoomMode('notes')} />
+                : <SampleRoom key={roomCell.id} cell={roomCell} onRead={() => read(roomCell.id)} onConvert={() => setSampleDialog(roomCell)}
+                    onDismiss={() => void run('deleteCell', { id: roomCell.id }).then(() => closeRoom())} />)}
+              {proj.open > 0.6 && roomCell.sample === undefined && roomMode === 'notes' && (
                 <Room key={roomCell.id} palace={palace} cellId={roomCell.id} summary={summaries[roomCell.id]} tab={tab} onTab={setTab}
                   sessionId={chatOpen && roomSession?.cellId === roomCell.id ? roomSession.sessionId : undefined}
                   onRead={() => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id))} onClose={closeRoom} />
               )}
-              {proj.open > 0.6 && roomMode === 'reader' && (
+              {proj.open > 0.6 && roomCell.sample === undefined && roomMode === 'reader' && (
                 <RoomReader key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
                   onChat={(quote) => {
                     if (quote !== undefined) setSeed(v => ({ text: `「${quote}」\n`, n: (v?.n ?? 0) + 1 }))
@@ -767,10 +792,10 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
                     setOrbChat(o => o ?? { x: sx + w * cam.scale - ORB_CHAT.w + 100, y: Math.max(20, sy - ORB_CHAT.h / 2), w: 0, h: 0 })
                   }} />
               )}
-              {shown && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title="和这本书对话" onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
+              {shown && roomCell.sample === undefined && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title="和这本书对话" onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
             </div>
-            {shown && roomMode === 'notes' && <RoomTabs summary={summaries[roomCell.id]} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
-            {shown && roomMode === 'notes' && chatOpen && proj.open > 0.6 && (
+            {shown && roomCell.sample === undefined && roomMode === 'notes' && <RoomTabs summary={summaries[roomCell.id]} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
+            {shown && roomCell.sample === undefined && roomMode === 'notes' && chatOpen && proj.open > 0.6 && (
               <PalaceChat key={roomCell.id} scope={roomCell.id} itemId={roomCell.id} dock={besideDock(rsize.beside, sx, sy, h * cam.scale)} side={rsize.beside}
                 onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} onClose={() => setChatOpen(false)} />
             )}
@@ -799,6 +824,8 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
           setSeed(v => ({ text: IMPORT_DRAFT[source], n: (v?.n ?? 0) + 1 }))
           openAddChat()
         } : undefined} />}
+      {sampleDialog && <SampleDialog cell={sampleDialog === true ? undefined : sampleDialog} onClose={() => setSampleDialog(undefined)}
+        onConverted={() => { setSampleDialog(undefined); closeRoom() }} />}
       {naming !== undefined && <GroupNameDialog group={naming} onClose={() => setNaming(undefined)} />}
     </div>
   )
@@ -846,7 +873,7 @@ function dropTarget(cells: Cell[], openGroup: string | undefined, tile: { col: n
  */
 function CellFace({ cell, summary, count, groupPercent, onRead }: { cell: Cell; summary?: CellSummary; count: number; groupPercent?: number; onRead: () => void }) {
   // 带网址的格子：图标按钮（含键盘 Enter / 空格）也打开网页
-  const readable = summary?.source !== undefined || cell.href !== undefined
+  const readable = summary?.source !== undefined || cell.href !== undefined || cell.sample !== undefined
   const percent = cell.kind === 'group' ? groupPercent : summary?.percent
   // 右边竖排：阅读起止月份，如 2026.11-now、2026.11-2026.12（原型 formatPeriod）
   const p = summary?.period

@@ -1,0 +1,24 @@
+{
+  "title": "备考",
+  "subtitle": "一周写作复习",
+  "icon": "star",
+  "kind": "book",
+  "credit": "Aaron Tucker、Paul Chafe，Ryerson University，2018 · CC BY 4.0（在线版）",
+  "description": "从一段论点开始，分成读题、找证据、改写三个练习。",
+  "prompt": [
+    "用我这周的空闲时间排一个复习计划。",
+    "我总把观点和证据混在一起，出一道练习题。"
+  ],
+  "url": "https://pressbooks.library.torontomu.ca/writehere/",
+  "outline": [
+    {
+      "title": "读题和拆题"
+    },
+    {
+      "title": "给主张找证据"
+    },
+    {
+      "title": "回读和修改"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import { PalaceStore } from '../src/core/store.ts'
 import { createContextTool } from '../src/core/tools.ts'
 import { apply } from '../src/host/harness/index.ts'
 import { saveImage } from '../src/host/books.ts'
-import { SCHEMA } from '../src/shared/palace.ts'
+import { SAMPLE_IDS, SCHEMA } from '../src/shared/palace.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const localPath = path => relative(root, path).split(sep).join('/')
@@ -107,6 +107,34 @@ test('Harness 注册的工具名单与契约一致，MCP 和 Harness 的背景�
   const text = await context.execute({ item_id: cell.id })
   assert.match(text, /这格的记忆/)
   assert.equal(prompt({ agent: { id: 'test' } }), text)
+})
+
+test('Harness 仅在没有 palace.json 时播种，工具和记忆不访问示例', async (t) => {
+  const newDir = fresh(t).dir
+  const oldDir = fresh(t).dir
+  writeFileSync(join(oldDir, 'palace.json'), '{"schema":2,"cells":[]}')
+  const tools = new Map()
+  const harness = {
+    inject: (_deps, run) => run(harness),
+    effect: run => run(),
+    tools: { register: tool => tools.set(tool.name, tool) },
+    connection: { fetch: { register() {} } },
+    systemPrompt: { context() {} },
+  }
+  apply(harness, { dataDir: oldDir })
+  assert.deepEqual(new PalaceStore(oldDir).getCanvas().cells, [])
+  apply(harness, { dataDir: newDir })
+  const store = new PalaceStore(newDir)
+  const cells = store.getCanvas().cells
+  assert.deepEqual(cells.map(c => c.sample), SAMPLE_IDS)
+  const call = (name, args) => tools.get(name).execute(args, { agent: { id: 'test' } })
+  assert.match(await call('palace_overview', {}), /宫殿是空的/)
+  assert.match(await call('palace_wiki_write', { target: cells[0].id, body: '测试' }), /先转化/)
+  assert.match(await call('palace_remove', { item_id: cells[0].id }), /先转化/)
+  assert.match(await createContextTool(new Memory(store)).execute({ item_id: cells[0].id }), /先转化/)
+  for (const c of cells) await deleteCell(store, { id: c.id })
+  apply(harness, { dataDir: newDir })
+  assert.deepEqual(new PalaceStore(newDir).getCanvas().cells, [])
 })
 
 test('发现高版本数据后仍能读，写格子、图片和记忆均不动文件', async (t) => {

@@ -1,0 +1,18 @@
+{
+  "title": "读书",
+  "subtitle": "鲁迅 · 朝花夕拾",
+  "icon": "open-book",
+  "kind": "book",
+  "credit": "鲁迅《朝花夕拾》· 公有领域 · Project Gutenberg #25271",
+  "description": "翻几页《朝花夕拾》，划下一句话，试着把它留作摘录。",
+  "prompt": [
+    "这本书里我最想记住的是什么？",
+    "帮我把这段划线整理成自己的想法。"
+  ],
+  "source": {
+    "type": "epub",
+    "path": "vendor/samples/reading/zh.epub"
+  },
+  "linkTo": "notes",
+  "why": "我至今一想起，還詫異"
+}

@@ -46,6 +46,7 @@ function describe(store: PalaceStore, active: string | undefined): string {
 }
 
 function itemDetail(store: PalaceStore, id: string): string {
+  store.assertRealCell(id)
   const cell = store.getPalace().cells.find(c => c.id === id)
   if (cell === undefined || cell.kind === 'group') throw new ShelfError('格子不存在')
   const item = store.getItem(id)
@@ -142,6 +143,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       },
       async execute(args, options) {
         return guard(async () => {
+          store.assertRealCell(args.parent_id)
           if (args.kind !== 'book') {
             const c = await core.addCell(store, { kind: args.kind, title: args.title, subtitle: args.subtitle, parentId: args.parent_id })
             return `已新建${KIND_LABEL[c.kind]}「${c.title}」 id=${c.id}`
@@ -172,6 +174,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       },
       async execute(args) {
         return guard(async () => {
+          store.assertRealCell(args.item_id)
           const cell = store.getPalace().cells.find(c => c.id === args.item_id)
           if (cell === undefined) throw new ShelfError('格子不存在')
           const item = cell.kind === 'group' ? undefined : store.getItem(cell.id)
@@ -512,7 +515,7 @@ export function createContextTool(memory: Memory, help = ''): Tool {
     name: 'palace_context',
     description: '读取 Memory Palace 的记忆背景，可指定格子 id。' + help,
     parameters: { item_id: { type: 'string' } },
-    async execute(args) { return memory.context({ itemId: args.item_id }) },
+    async execute(args) { return guard(async () => memory.context({ itemId: args.item_id })) },
   }
 }
 

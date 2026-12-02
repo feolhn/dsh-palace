@@ -1,0 +1,24 @@
+{
+  "title": "Prepare for an exam",
+  "subtitle": "Write Here, Right Now",
+  "icon": "star",
+  "kind": "book",
+  "credit": "Aaron Tucker and Paul Chafe, Ryerson University (2018) · CC BY 4.0 (web edition)",
+  "description": "Practice moving from a close reading to a short argument you can defend.",
+  "prompt": [
+    "Build a three-day revision plan around this outline.",
+    "Quiz me on the difference between a claim and its evidence."
+  ],
+  "url": "https://pressbooks.library.torontomu.ca/writehere/",
+  "outline": [
+    {
+      "title": "Close reading"
+    },
+    {
+      "title": "Draft a working thesis"
+    },
+    {
+      "title": "Check your evidence"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Read a book",
+  "subtitle": "Arthur Conan Doyle · Sherlock Holmes",
+  "icon": "open-book",
+  "kind": "book",
+  "credit": "Arthur Conan Doyle · Public domain · Project Gutenberg #1661",
+  "description": "Open A Scandal in Bohemia and highlight a sentence that changes what you suspect.",
+  "prompt": [
+    "Which detail in this story made you change your mind?",
+    "Help me turn this quotation into a note."
+  ],
+  "source": {
+    "type": "epub",
+    "path": "vendor/samples/reading/en.epub"
+  },
+  "linkTo": "notes",
+  "why": "You see, but you do not observe."
+}

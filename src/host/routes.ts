@@ -31,15 +31,16 @@ export interface FetchRoute {
 
 type Op = (store: PalaceStore, args: never, signal?: AbortSignal) => Promise<unknown>
 
-/** HTTP 只能新建分组和笔记；书要走 addBook，经过原文校验（不信任前端传来的 source）。 */
+/** 有原文的书统一走 addBook 校验，不信任前端传来的 source。 */
 function addCell(store: PalaceStore, args: Record<string, unknown>): Promise<unknown> {
-  if (args.kind === 'book' || args.source !== undefined) throw new ShelfError('添加书请用 addBook')
+  if ((args.kind === 'book' && args.sampleId === undefined) || args.source !== undefined) throw new ShelfError('添加书请用 addBook')
   return core.addCell(store, { ...args, outline: undefined, outlineSource: undefined } as never)
 }
 
 /** 前端可调用的写操作白名单。 */
 const OPS: Record<string, Op> = {
   addBook,
+  addSample: (store, args) => core.seedSamples(store, args),
   addCell,
   updateCell: core.updateCell,
   moveCell: core.moveCell,
@@ -152,7 +153,7 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
   return [
     route('POST', 'weread-key', ({ body }) => json({ ok: true, saved: wereadKey(body.key, undefined, store.dir) })),
     route('GET', 'palace', () => json({
-      ok: true, rev: store.rev, palace: store.getPalace(), summaries: store.summaries(), dataDir: displayPath(store.dir),
+      ok: true, rev: store.rev, palace: store.getCanvas(), summaries: store.summaries(), dataDir: displayPath(store.dir),
     })),
 
     // 宫殿里的 AI 对话建在数据目录这个工作区下（左侧会话列表里归在一起）；绝对路径只给前端建会话用，不显示
@@ -217,6 +218,10 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
     // 前端按需加载的资源：阅读器脚本 ?f=reader/epub.min.js；pdf.js 的 CMap / 标准字体 / wasm：?f=cmaps/UniGB-UCS2-H.bcmap
     route('GET', 'asset', ({ url }) => {
       const rel = normalize(url.searchParams.get('f') ?? '')
+      if (/^samples\/reading\/(zh|en)\.epub$/.test(rel.split(sep).join('/'))) {
+        const file = join(vendorDir(), rel)
+        return existsSync(file) ? streamFile(file, 'application/epub+zip') : new Response('not found', { status: 404 })
+      }
       if (rel.startsWith('reader/')) {
         const name = rel.slice('reader/'.length)
         if (!READER_SCRIPTS.includes(name)) return new Response('not found', { status: 404 })

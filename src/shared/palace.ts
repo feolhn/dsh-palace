@@ -5,9 +5,27 @@
  * 存储层会原样保留认不出的字段，所以这里的类型只列出我们认识的部分。
  */
 
-export const SCHEMA = 2
+export const SCHEMA = 3
 
 // ---------- 宫殿 ----------
+
+export const SAMPLE_IDS = ['reading', 'exam', 'skill', 'series', 'notes', 'about'] as const
+export type SampleId = typeof SAMPLE_IDS[number]
+export interface SampleTemplate {
+  title: string
+  subtitle: string
+  icon: string
+  kind: 'book' | 'note'
+  credit: string
+  prompt: [string, string]
+  description?: string
+  url?: string
+  source?: { type: 'epub'; path: string }
+  outline?: { title: string; url?: string }[]
+  cards?: { quote?: string; note: string }[]
+  linkTo?: SampleId
+  why?: string
+}
 
 /** book：有原文；note：没有原文；group：分组（只能在最外层）。 */
 export type CellKind = 'book' | 'note' | 'group'
@@ -27,12 +45,16 @@ export interface Cell {
   /** 点开直接用浏览器打开的网址（http / https），不进阅览室。目前只有首次打开时放的「什么是 Memory Palace」（#107） */
   href?: string
   createdAt: string
+  sample?: string
 }
 
 export interface Palace {
   schema: number
   cells: Cell[]
 }
+
+export type SamplePointer = Pick<Cell, 'id' | 'parentId' | 'col' | 'row' | 'createdAt'> & { sample: string }
+export type PalaceCanvas = Omit<Palace, 'cells'> & { cells: (Cell | SamplePointer)[] }
 
 export function emptyPalace(): Palace {
   return { schema: SCHEMA, cells: [] }

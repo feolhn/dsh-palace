@@ -1,0 +1,24 @@
+{
+  "title": "Learn guitar",
+  "subtitle": "JustinGuitar Grade 1",
+  "icon": "shell",
+  "kind": "book",
+  "credit": "JustinGuitar · linked course",
+  "description": "Try the first chords and make a note about one change that feels awkward.",
+  "prompt": [
+    "What should I practise if my A-to-D change keeps buzzing?",
+    "Give me a short practice routine for this week."
+  ],
+  "url": "https://www.justinguitar.com/classes/beginner-guitar-course-grade-one",
+  "outline": [
+    {
+      "title": "Meet your guitar"
+    },
+    {
+      "title": "Learn A and D"
+    },
+    {
+      "title": "Play your first song"
+    }
+  ]
+}
