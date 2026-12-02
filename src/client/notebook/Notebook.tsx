@@ -2,7 +2,7 @@
  * 笔记本：一个书 / 笔记格子的内容，三个标签：进度 / 卡片 / 灵感。
  * 右侧栏（有对话，AI 功能能用）和全屏宫殿的详情里共用。
  */
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   findSection, paceOf, progressOf, summaryOf, today,
   type Card, type CardType, type Inspiration, type Item, type Section,
@@ -18,7 +18,7 @@ import { percentText } from '../palace/Moon.tsx'
 
 export type NotebookTab = 'progress' | 'cards' | 'inspirations'
 
-export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, hideTabs = false }: {
+export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, hideTabs = false, preview, children }: {
   id: string
   title: string
   /** 备注（作者、中文名……），分享卡片的出处用。 */
@@ -31,8 +31,17 @@ export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, h
   onRead?: () => void
   /** 全屏阅览室里标签是画面顶上的舷窗，这里不画。 */
   hideTabs?: boolean
+  /** 示例内容在内存里，跳过 item 请求。 */
+  preview?: Item
+  children?: ReactNode
 }) {
-  const { item, error } = useItem(id)
+  const { item: saved, error } = useItem(preview === undefined ? id : undefined)
+  const [checks, setChecks] = useState<Record<string, boolean>>({})
+  const togglePreview = preview === undefined ? undefined : (section: Section) =>
+    setChecks(checks => ({ ...checks, [section.id]: !section.done }))
+  const item = preview === undefined ? saved : { ...preview, chapters: preview.chapters.map(c => ({
+    ...c, sections: c.sections.map(s => ({ ...s, done: checks[s.id] ?? s.done })),
+  })) }
   const [picking, setPicking] = useState(false)
   const [opError, setOpError] = useState<string>()
 
@@ -56,9 +65,10 @@ export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, h
         ))}
       </div>}
       {opError && <div className="nb-error" onClick={() => setOpError(undefined)}>{opError}</div>}
-      {current === 'progress' && <ProgressTab key={item.targetDate ?? ''} item={item} title={title} subtitle={subtitle} onPick={() => setPicking(true)} onRead={onRead} onError={setOpError} />}
-      {current === 'cards' && <CardsTab item={item} title={title} subtitle={subtitle} onError={setOpError} />}
-      {current === 'inspirations' && <InspirationsTab item={item} title={title} sessionId={sessionId} onError={setOpError} />}
+      {current === 'progress' && <ProgressTab key={item.targetDate ?? ''} item={item} title={title} subtitle={subtitle} onPick={() => setPicking(true)} onRead={onRead} onError={setOpError} togglePreview={togglePreview} />}
+      {current === 'cards' && <CardsTab item={item} title={title} subtitle={subtitle} onError={setOpError} preview={preview !== undefined} />}
+      {current === 'inspirations' && preview === undefined && <InspirationsTab item={item} title={title} sessionId={sessionId} onError={setOpError} />}
+      {children}
     </div>
   )
 }
@@ -68,7 +78,8 @@ export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, h
 /** 目标日期按设计稿显示成 YYYY.MM.DD。 */
 const dotted = (d?: string) => (d ?? '').replaceAll('-', '.')
 
-function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item: Item; title: string; subtitle?: string; onPick: () => void; onRead?: () => void; onError: (m: string) => void }) {
+function ProgressTab({ item, title, subtitle, onPick, onRead, onError, togglePreview }: { item: Item; title: string; subtitle?: string; onPick: () => void; onRead?: () => void; onError: (m: string) => void; togglePreview?: (section: Section) => void }) {
+  const preview = togglePreview !== undefined
   const run = useOp(onError)
   const [reading, setReading] = useState(false)
   const p = progressOf(item)
@@ -104,10 +115,11 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
         {/* 点日期弹出系统日历（和原来一样），显示按设计稿写成 YYYY.MM.DD */}
         <div className="nb-target">目标完成日期
           <button type="button" className={item.targetDate ? '' : 'nb-target-empty'}
+            disabled={preview}
             onClick={() => { const el = picker.current; if (!el) return; try { el.showPicker() } catch { el.focus(); el.click() } }}>
             {item.targetDate ? dotted(item.targetDate) : 'YYYY.MM.DD'}
           </button>
-          <input ref={picker} type="date" className="nb-target-picker" tabIndex={-1} aria-label="目标完成日期" value={item.targetDate ?? ''} onChange={e => saveDate(e.target.value)} />
+          <input ref={picker} type="date" className="nb-target-picker" disabled={preview} tabIndex={-1} aria-label="目标完成日期" value={item.targetDate ?? ''} onChange={e => saveDate(e.target.value)} />
           {paceText !== '' && <small className={pace?.overdue ? 'nb-danger' : undefined}>{paceText}</small>}
         </div>
       </div>
@@ -120,7 +132,11 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
       {reading && <EpubReader item={item} title={title} subtitle={subtitle} onClose={() => setReading(false)} />}
       {item.source !== null && item.source.type !== 'epub' && (
         <div className="nb-row">
-          <button type="button" className="nb-btn" onClick={() => void openSource(item.id, video ? p.current?.section.id : undefined).catch((e: Error) => onError(e.message))}>
+          <button type="button" className="nb-btn" onClick={() => {
+            if (!preview) void openSource(item.id, video ? p.current?.section.id : undefined).catch((e: Error) => onError(e.message))
+            else if (video && p.current?.section.loc) window.open(p.current.section.loc, '_blank', 'noopener,noreferrer')
+            else onRead?.()
+          }}>
             {video ? (p.current ? '继续看' : '打开视频') : item.source.type === 'pdf' ? '打开 PDF' : '打开原文'}
           </button>
         </div>
@@ -135,32 +151,32 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
             {item.source?.type === 'pdf' && (
               <>
                 <p className="nb-small nb-muted">这本 PDF 没有书签。勾选目录所在的页面，AI 会读出章节结构。</p>
-                <button type="button" className="nb-btn nb-primary" onClick={onPick}>勾选目录页</button>
+                {!preview && <button type="button" className="nb-btn nb-primary" onClick={onPick}>勾选目录页</button>}
               </>
             )}
           </div>
         )
-        : <Outline item={item} currentId={p.current?.section.id} onError={onError} />}
+        : <Outline item={item} currentId={p.current?.section.id} onError={onError} togglePreview={togglePreview} />}
 
       <div className="nb-progress-foot">
         {p.total > 0 && <span>{p.done} / {p.total} 章节已读</span>}
         <span className="nb-spacer" />
-        {item.source?.type === 'pdf' && item.chapters.length > 0 && <button type="button" className="nb-link" onClick={onPick}>重新生成目录</button>}
-        {p.done > 0 && <ConfirmButton label="重置进度" confirmLabel="确认清空全部打勾？" onConfirm={() => void run('resetProgress', { id: item.id })} />}
-        <button type="button" className="nb-link" onClick={() => void run('updateItem', { id: item.id, finishedAt: finished ? null : today() })}>{finished ? '重新标为在读 ↺' : '标记读完 ○'}</button>
+        {!preview && item.source?.type === 'pdf' && item.chapters.length > 0 && <button type="button" className="nb-link" onClick={onPick}>重新生成目录</button>}
+        {!preview && p.done > 0 && <ConfirmButton label="重置进度" confirmLabel="确认清空全部打勾？" onConfirm={() => void run('resetProgress', { id: item.id })} />}
+        <button type="button" className="nb-link" disabled={preview} onClick={() => void run('updateItem', { id: item.id, finishedAt: finished ? null : today() })}>{finished ? '重新标为在读 ↺' : '标记读完 ○'}</button>
       </div>
     </div>
   )
 }
 
-function Outline({ item, currentId, onError }: { item: Item; currentId?: string; onError: (m: string) => void }) {
+function Outline({ item, currentId, onError, togglePreview }: { item: Item; currentId?: string; onError: (m: string) => void; togglePreview?: (section: Section) => void }) {
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
   const single = item.chapters.length === 1
   return (
     <div className="nb-outline">
       {item.chapters.map((c) => {
         const flat = c.sections.length === 1 && c.sections[0].title === c.title
-        if (flat) return <SectionRow key={c.id} item={item} section={c.sections[0]} current={c.sections[0].id === currentId} onError={onError} />
+        if (flat) return <SectionRow key={c.id} item={item} section={c.sections[0]} current={c.sections[0].id === currentId} onError={onError} togglePreview={togglePreview} />
         const done = c.sections.filter(s => s.done).length
         // 默认展开当前章；章少时全部展开
         const open = openMap[c.id] ?? (single || item.chapters.length <= 3 || c.sections.some(s => s.id === currentId))
@@ -171,7 +187,7 @@ function Outline({ item, currentId, onError }: { item: Item; currentId?: string;
                 <span>{open ? '▾' : '▸'}</span>{c.title}<small>{done}/{c.sections.length}</small>
               </button>
             )}
-            {open && c.sections.map(s => <SectionRow key={s.id} item={item} section={s} current={s.id === currentId} indent={!single} onError={onError} />)}
+            {open && c.sections.map(s => <SectionRow key={s.id} item={item} section={s} current={s.id === currentId} indent={!single} onError={onError} togglePreview={togglePreview} />)}
           </div>
         )
       })}
@@ -179,19 +195,19 @@ function Outline({ item, currentId, onError }: { item: Item; currentId?: string;
   )
 }
 
-function SectionRow({ item, section: s, current, indent = false, onError }: { item: Item; section: Section; current: boolean; indent?: boolean; onError: (m: string) => void }) {
+function SectionRow({ item, section: s, current, indent = false, onError, togglePreview }: { item: Item; section: Section; current: boolean; indent?: boolean; onError: (m: string) => void; togglePreview?: (section: Section) => void }) {
   const run = useOp(onError)
-  const toggle = () => void run('setSectionDone', { id: item.id, sectionId: s.id, done: !s.done })
+  const toggle = () => togglePreview ? togglePreview(s) : void run('setSectionDone', { id: item.id, sectionId: s.id, done: !s.done })
   const video = item.source?.type === 'video'
   return (
     <div className={`nb-sec ${s.done ? 'nb-done' : ''} ${current ? 'nb-cur' : ''} ${indent ? 'nb-indent' : ''}`}>
       <input type="checkbox" checked={s.done} onChange={toggle} />
       <span className="nb-sec-title" onClick={toggle}>{s.title}</span>
       {/* 「学到这里」：鼠标移到哪一节，就在那一节旁边出现一个白色向下三角（#40） */}
-      <span className="nb-sec-actions">
+      {togglePreview ? (video && s.loc && <a className="nb-link nb-play" href={s.loc} target="_blank" rel="noreferrer">播放</a>) : <span className="nb-sec-actions">
         <button type="button" className="nb-upto" title="学到这里：这一节及之前都标记为已读" aria-label={`学到这里：${s.title}`} onClick={() => void run('markUpTo', { id: item.id, sectionId: s.id })}><i /></button>
         {video && <button type="button" className="nb-link nb-play" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>播放</button>}
-      </span>
+      </span>}
       <span className="nb-spacer" />
       {item.source?.type === 'pdf' && s.loc && <small className="nb-muted">p{s.loc}</small>}
     </div>
@@ -212,7 +228,7 @@ function shuffle<T>(items: T[]): T[] {
   return a
 }
 
-function CardsTab({ item, title, subtitle, onError }: { item: Item; title: string; subtitle?: string; onError: (m: string) => void }) {
+function CardsTab({ item, title, subtitle, onError, preview }: { item: Item; title: string; subtitle?: string; onError: (m: string) => void; preview: boolean }) {
   const run = useOp(onError)
   const [filter, setFilter] = useState<Filter>('all')
   const [seed, setSeed] = useState(0)
@@ -232,11 +248,11 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
 
   return (
     <div className="nb-section">
-      <div className="nb-compose">
+      {!preview && <div className="nb-compose">
         <textarea value={draft} placeholder="写下一个想法…（⌘ + 回车保存）" rows={2} onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addThought() }} />
         {draft.trim() !== '' && <button type="button" className="nb-btn nb-primary" onClick={addThought}>保存</button>}
-      </div>
+      </div>}
 
       {(types.length > 1 || todo.length > 1) && (
         <div className="nb-chips">
@@ -246,20 +262,20 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
         </div>
       )}
 
-      {item.cards.length === 0 && (
+      {!preview && item.cards.length === 0 && (
         <p className="nb-hint">
           随手记下的想法、读到的好句子、做错的题，都是卡片。<br />
           在左边对话里粘贴错题截图说「记错题」，或者把一段原文发给 AI 说「摘录下来」，AI 会记到这里当前在读的那一节。
         </p>
       )}
       <div className="nb-cards">
-        {shown.map(k => <CardView key={k.id} item={item} card={k} title={title} subtitle={subtitle} onError={onError} />)}
+        {shown.map(k => <CardView key={k.id} item={item} card={k} title={title} subtitle={subtitle} onError={onError} preview={preview} />)}
       </div>
     </div>
   )
 }
 
-function CardView({ item, card: k, title, subtitle, onError }: { item: Item; card: Card; title: string; subtitle?: string; onError: (m: string) => void }) {
+function CardView({ item, card: k, title, subtitle, onError, preview }: { item: Item; card: Card; title: string; subtitle?: string; onError: (m: string) => void; preview: boolean }) {
   const [sharing, setSharing] = useState(false)
   const run = useOp(onError)
   const [showAnswer, setShowAnswer] = useState(false)
@@ -277,7 +293,7 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
     <article className={`nb-card nb-${k.type} ${k.status === 'mastered' ? 'nb-mastered' : ''}`}>
       <header className="nb-row nb-small nb-muted">
         <span>{TYPE_LABEL[k.type]}{k.type === 'mistake' && k.status === 'mastered' ? ' · 已掌握' : ''}</span>
-        {sections.length > 0
+        {!preview && sections.length > 0
           ? (
             <select value={where?.section.id ?? ''} title="改到别的章节" onChange={e => void run('updateCard', { id: item.id, cardId: k.id, sectionId: e.target.value === '' ? null : e.target.value })}>
               <option value="">未归类</option>
@@ -305,17 +321,17 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
         ? <p className="nb-answer">{k.answer}</p>
         : <button type="button" className="nb-link" onClick={() => setShowAnswer(true)}>看答案</button>)}
       <footer className="nb-row">
-        {k.type === 'mistake' && (
+        {!preview && k.type === 'mistake' && (
           <button type="button" className="nb-link" onClick={() => void run('updateCard', { id: item.id, cardId: k.id, status: k.status === 'mastered' ? 'todo' : 'mastered' })}>
             {k.status === 'mastered' ? '放回待重做' : '已掌握'}
           </button>
         )}
-        {editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? '改想法' : '写想法'}</button>}
+        {!preview && editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? '改想法' : '写想法'}</button>}
         {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-link" onClick={() => setSharing(true)}>分享</button>}
         <span className="nb-spacer" />
-        <ConfirmButton label="删除" confirmLabel="确认删除" onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />
+        {!preview && <ConfirmButton label="删除" confirmLabel="确认删除" onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />}
       </footer>
-      {sharing && <ShareEditor itemId={item.id} card={k} title={title} subtitle={subtitle} onClose={() => setSharing(false)} />}
+      {sharing && <ShareEditor itemId={item.id} card={k} title={title} subtitle={subtitle} temporary={preview} onClose={() => setSharing(false)} />}
       {zoom && image && <Overlay onClose={() => setZoom(false)}><img src={image} alt="原图" /></Overlay>}
     </article>
   )

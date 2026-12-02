@@ -359,7 +359,6 @@
 .mp-sample .mp-moon-ring { opacity: .48; }
 .mp-sample-dismiss { position: absolute; top: 12px; left: 12px; min-width: 30px; min-height: 30px; opacity: .65; }
 .mp-sample-dismiss:hover, .mp-sample-dismiss:focus-visible { opacity: 1; }
-.mp-sample-title { font-weight: 400; margin-bottom: 0; }
 .mp-sample-prompt { max-width: 100%; white-space: normal; text-align: start; }
 .mp-sample-recall { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mp-sample-recall button { text-align: start; }

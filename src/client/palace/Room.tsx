@@ -2,8 +2,8 @@
  * 阅览室（#29 第二步，移植原型的 #room / #notes-panel）：点开书 / 笔记格子后，这一格在网格里展开（Palace 负责几何），
  * 里面是标题、备注、右上角图标（点了进入阅读）和笔记本；三个标签是画面顶上的舷窗（Palace 里的 RoomTabs）。
  */
-import { useEffect, useState } from 'react'
-import type { Cell, CellSummary, Palace } from '../../shared/palace.ts'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Cell, CellSummary, Item, Palace } from '../../shared/palace.ts'
 import { Notebook, type NotebookTab } from '../notebook/Notebook.tsx'
 import { palaceOp } from './data.ts'
 import { ICON_NAMES, iconGroups, iconOf } from './icons.ts'
@@ -32,9 +32,12 @@ export function RoomTabs({ summary, tab, onTab, style }: { summary?: CellSummary
   )
 }
 
-export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, onClose }: {
+export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, onClose, preview, previewActions, children }: {
   palace: Palace; cellId: string; summary?: CellSummary; sessionId?: string
   tab: NotebookTab; onTab: (t: NotebookTab) => void; onRead: () => void; onClose: () => void
+  preview?: Item
+  previewActions?: { dismiss: string; convert: string; onConvert?: () => void }
+  children?: ReactNode
 }) {
   const cell = palace.cells.find(c => c.id === cellId) as Cell
   const [title, setTitle] = useState(cell.title)
@@ -51,7 +54,7 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
 
   const run = (op: string, args: Record<string, unknown>) => palaceOp(op, { id: cell.id, ...args }).catch((e: Error) => { setError(e.message); throw e })
   const saveText = () => {
-    if (title.trim() === cell.title && subtitle.trim() === (cell.subtitle ?? '')) return
+    if (preview || (title.trim() === cell.title && subtitle.trim() === (cell.subtitle ?? ''))) return
     void run('updateCell', { title, subtitle: subtitle.trim() === '' ? null : subtitle }).catch(() => setTitle(cell.title))
   }
   const close = () => { saveText(); onClose() }
@@ -64,15 +67,15 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
       <div className="mp-room-heading">
         <div className="mp-room-heading-text">
           <span className="mp-eyebrow">{cell.kind === 'book' ? 'READING ROOM' : 'NOTEBOOK'}</span>
-          <input className="mp-room-sub" value={subtitle} placeholder="备注（作者、中文名……随便写）" onChange={e => setSubtitle(e.target.value)} onBlur={saveText}
+          <input className="mp-room-sub" value={subtitle} readOnly={preview !== undefined} placeholder="备注（作者、中文名……随便写）" onChange={e => setSubtitle(e.target.value)} onBlur={saveText}
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
-          <input className="mp-room-title" value={title} onChange={e => setTitle(e.target.value)} onBlur={saveText}
+          <input className="mp-room-title" value={title} readOnly={preview !== undefined} onChange={e => setTitle(e.target.value)} onBlur={saveText}
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
         </div>
-        <div className="mp-room-moon">
-          <Moon icon={iconOf(cell)} percent={summary?.percent} label={cell.href !== undefined ? `${cell.title}（在浏览器打开）` : readable ? `阅读《${cell.title}》` : '换一个图标'}
-            onOpen={readable ? onRead : () => setPicking(!picking)} />
-          {readable && <button type="button" className="mp-text-btn mp-room-icon-btn" onClick={() => setPicking(!picking)}>换图标</button>}
+        <div className={`mp-room-moon${preview ? ' mp-sample' : ''}`}>
+          <Moon icon={iconOf(cell)} percent={summary?.percent} label={cell.href !== undefined ? `${cell.title}（在浏览器打开）` : readable ? `阅读《${cell.title}》` : preview ? cell.title : '换一个图标'}
+            onOpen={readable ? onRead : preview ? undefined : () => setPicking(!picking)} />
+          {readable && !preview && <button type="button" className="mp-text-btn mp-room-icon-btn" onClick={() => setPicking(!picking)}>换图标</button>}
         </div>
         {picking && (
           <div className={`mp-icon-picker ${iconChoices(themeId).length > 16 ? 'mp-many' : ''}`} role="listbox" aria-label="选一个图标">
@@ -90,18 +93,26 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
         )}
       </div>
 
-      <Notebook id={cell.id} title={cell.title} subtitle={cell.subtitle} sessionId={sessionId} tab={current} onTab={onTab} onRead={onRead} hideTabs />
+      <Notebook id={cell.id} title={cell.title} subtitle={cell.subtitle} sessionId={sessionId} tab={current} onTab={onTab} onRead={onRead} preview={preview} hideTabs>
+        {children}
+      </Notebook>
 
       {error && <p className="mp-error">{error}</p>}
       <div className="mp-room-footer">
         <button type="button" className="mp-text-btn" onClick={close}>← 回到宫殿</button>
         <span className="mp-spacer" />
-        {cell.parentId !== null && <button type="button" className="mp-text-btn" onClick={() => void run('moveCell', { parentId: null })}>移出分组</button>}
-        <button type="button" className="mp-text-btn mp-danger"
-          onClick={() => (armed ? void run('deleteCell', {}).then(onClose) : setArmed(true))}
-          onBlur={() => setArmed(false)}>
-          {armed ? '再点一次删除（卡片也会删掉）' : '删除'}
-        </button>
+        {previewActions ? <>
+          {previewActions.onConvert && <button type="button" className="mp-text-btn" onClick={previewActions.onConvert}>{previewActions.convert}</button>}
+          <button type="button" className="mp-text-btn" aria-label={previewActions.dismiss}
+            onClick={() => void run('deleteCell', {}).then(onClose).catch(() => undefined)}>×</button>
+        </> : <>
+          {cell.parentId !== null && <button type="button" className="mp-text-btn" onClick={() => void run('moveCell', { parentId: null })}>移出分组</button>}
+          <button type="button" className="mp-text-btn mp-danger"
+            onClick={() => (armed ? void run('deleteCell', {}).then(onClose) : setArmed(true))}
+            onBlur={() => setArmed(false)}>
+            {armed ? '再点一次删除（卡片也会删掉）' : '删除'}
+          </button>
+        </>}
       </div>
     </div>
   )

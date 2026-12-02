@@ -6,10 +6,10 @@
  * 视觉参考设计负责人的原型（蓝纸、白色网格线、去封面的标准排版）；轴测视图（#42）移植自原型代码。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
-import type { Cell, CellSummary } from '../../shared/palace.ts'
-import { openSource, openWelcome, usesStaticAssets } from '../api.ts'
+import { isSampleGroupChild, summaryOf, type Cell, type CellSummary } from '../../shared/palace.ts'
+import { openSource, openWelcome, post, usesStaticAssets } from '../api.ts'
 import { AddDialog } from './AddDialog.tsx'
-import { SampleDialog, SampleReader, SampleRoom } from './Samples.tsx'
+import { SampleDialog, SamplePrompts, SampleReader, sampleItem, sampleWords } from './Samples.tsx'
 import { sampleLanguage, templateOf } from './sample-templates.ts'
 import { Room, RoomTabs } from './Room.tsx'
 import { Orb } from './Orb.tsx'
@@ -302,9 +302,16 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const read = (id: string) => {
     const cell = cells.find(c => c.id === id)
     if (cell?.sample !== undefined) {
-      setOrbChat(undefined)
-      setRoomMode(templateOf(cell.sample)?.source?.type === 'epub' ? 'reader' : 'notes')
-      setSelected(id)
+      const sample = templateOf(cell.sample)
+      if (sample?.source?.type === 'epub') {
+        setOrbChat(undefined)
+        setRoomMode('reader')
+        setSelected(id)
+      } else if (sample?.source?.type === 'pdf') {
+        void post('open', { target: 'sample-pdf', asset: sample.source.path.slice('vendor/'.length) }).catch((e: Error) => setOpError(e.message))
+      } else if (sample?.url) {
+        window.open(sample.url, '_blank', 'noopener,noreferrer')
+      }
       return
     }
     if (summaries[id]?.source === 'epub') { setOrbChat(undefined); setRoomMode('reader'); setSelected(id) } else setReading(id)
@@ -781,19 +788,26 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         const w = ax(roomAt.col + 1, 'col') - x, h = ax(roomAt.row + 1, 'row') - y
         const shown = selected === roomCell.id
         const roomVisible = shown && !exiting && (roomCell.sample !== undefined ? proj.open > 0.6 : settled)
+        const preview = roomCell.sample === undefined ? undefined : sampleItem(roomCell)
+        const summary = preview ? summaryOf(preview) : summaries[roomCell.id]
+        const previewActions = preview ? {
+          ...sampleWords(),
+          onConvert: templateOf(roomCell.sample) && !isSampleGroupChild(roomCell.sample) ? () => setSampleDialog(roomCell) : undefined,
+        } : undefined
         // 阅览室在屏幕上的位置（这时已经是平面）：对话面板贴在它左边
         const sx = cam.x + x * cam.scale, sy = cam.y + y * cam.scale
         return (
           <>
             <div className={`mp-room ${roomMode === 'reader' ? 'mp-room-reader' : ''} ${roomVisible ? 'mp-settled' : ''}`} style={rect(x, y, w, h)}>
-              {proj.open > 0.6 && roomCell.sample !== undefined && (roomMode === 'reader'
-                ? <SampleReader key={roomCell.id} cell={roomCell} onNotes={() => setRoomMode('notes')} />
-                : <SampleRoom key={roomCell.id} cell={roomCell} onRead={() => read(roomCell.id)} onConvert={() => setSampleDialog(roomCell)} onClose={closeRoom}
-                    onDismiss={() => void run('deleteCell', { id: roomCell.id }).then(() => closeRoom())} />)}
-              {proj.open > 0.6 && roomCell.sample === undefined && roomMode === 'notes' && (
-                <Room key={roomCell.id} palace={palace} cellId={roomCell.id} summary={summaries[roomCell.id]} tab={tab} onTab={setTab}
+              {proj.open > 0.6 && preview !== undefined && roomMode === 'reader' &&
+                <SampleReader key={roomCell.id} cell={roomCell} onNotes={() => setRoomMode('notes')} />}
+              {proj.open > 0.6 && roomMode === 'notes' && (
+                <Room key={roomCell.id} palace={palace} cellId={roomCell.id} summary={summary} tab={tab} onTab={setTab}
+                  preview={preview} previewActions={previewActions}
                   sessionId={chatOpen && roomSession?.cellId === roomCell.id ? roomSession.sessionId : undefined}
-                  onRead={() => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id))} onClose={closeRoom} />
+                  onRead={() => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id))} onClose={closeRoom}>
+                  {preview && <SamplePrompts cell={roomCell} />}
+                </Room>
               )}
               {proj.open > 0.6 && roomCell.sample === undefined && roomMode === 'reader' && (
                 <RoomReader key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
@@ -805,7 +819,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
               )}
               {shown && roomCell.sample === undefined && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title="和这本书对话" onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
             </div>
-            {shown && roomCell.sample === undefined && roomMode === 'notes' && <RoomTabs summary={summaries[roomCell.id]} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
+            {shown && roomMode === 'notes' && <RoomTabs summary={summary} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
             {shown && roomCell.sample === undefined && roomMode === 'notes' && chatOpen && proj.open > 0.6 && (
               <PalaceChat key={roomCell.id} scope={roomCell.id} itemId={roomCell.id} dock={besideDock(rsize.beside, sx, sy, h * cam.scale)} side={rsize.beside}
                 onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} onClose={() => setChatOpen(false)} />
