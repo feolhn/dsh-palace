@@ -15,6 +15,7 @@ import { PagePicker } from './PagePicker.tsx'
 import { ShareEditor } from '../share/ShareEditor.tsx'
 import { EpubReader } from '../readers/EpubReader.tsx'
 import { percentText } from '../palace/Moon.tsx'
+import { Markdown } from '../markdown/Markdown.tsx'
 
 export type NotebookTab = 'progress' | 'cards' | 'inspirations'
 
@@ -300,9 +301,9 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
             </div>
           </div>
         )
-        : k.note && <p className="nb-note">{k.note}</p>}
+        : k.note && <Markdown className="nb-note" text={k.note} />}
       {k.answer && (showAnswer
-        ? <p className="nb-answer">{k.answer}</p>
+        ? <Markdown className="nb-answer" text={k.answer} />
         : <button type="button" className="nb-link" onClick={() => setShowAnswer(true)}>看答案</button>)}
       <footer className="nb-row">
         {k.type === 'mistake' && (
@@ -358,7 +359,7 @@ function InspirationView({ item, insp, onError }: { item: Item; insp: Inspiratio
         <span className="nb-spacer" />
         <span className="nb-small nb-muted">{insp.createdAt.slice(0, 10)}</span>
       </header>
-      <div className="nb-insp-body">{insp.body}</div>
+      <Markdown className="nb-insp-body" text={insp.body} />
       <footer className="nb-row">
         <span className="nb-spacer" />
         <ConfirmButton label="删除" confirmLabel="确认删除" onConfirm={() => void run('deleteInspiration', { id: item.id, inspirationId: insp.id })} />
