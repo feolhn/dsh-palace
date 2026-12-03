@@ -117,11 +117,13 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
                 ? <p className="mp-guide-new"><i className="mp-settings-dot" aria-hidden="true" />有新版 {update.latestVersion}，让 Codex 帮你更新。</p>
                 : <p className="mp-guide-new"><i className="mp-settings-dot" aria-hidden="true" />有新版 {update.latestVersion}，去 Harness 插件页搜索
                   <button type="button" className="mp-copy" title="点一下复制" onClick={() => void navigator.clipboard.writeText('dsh-palace').then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }, () => undefined)}>{copied ? '已复制' : 'dsh-palace'}</button>更新。</p>)}
-              <div className="mp-settings-actions">
-                {update?.updateAvailable === true && updatesViaCodex() && (
-                  // 预填好、由用户发送；数据目录和插件分开放，更新不碰数据，所以明说不用备份
+              {/* 预填好、由用户发送；数据目录和插件分开放，更新不碰数据，所以明说不用备份 */}
+              {update?.updateAvailable === true && updatesViaCodex() && (
+                <div className="mp-settings-actions">
                   <a className="nb-btn" href={`codex://new?prompt=${encodeURIComponent(`帮我把 Memory Palace 更新到 ${update.latestVersion}：运行 npm install -g dsh-palace@${update.latestVersion} 。数据在单独的目录，更新不会动它，不用备份。装好后提醒我重启 Codex。`)}`}>在 Codex 中更新 ↗</a>
-                )}
+                </div>
+              )}
+              <div className="mp-settings-actions">
                 {old.length > 0 && <button type="button" className="nb-btn" aria-expanded={oldOpen} onClick={() => setOldOpen(!oldOpen)}>{oldOpen ? '收起往期版本' : `往期版本（${old.length}）`}</button>}
                 <a className="nb-btn" href={RELEASES} target="_blank" rel="noreferrer">{update?.updateAvailable === true ? '看看更新了什么 ↗' : '全部更新记录 ↗'}</a>
               </div>
