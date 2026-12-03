@@ -157,10 +157,10 @@
 .mp-room-panel .nb-card, .mp-room-panel .nb-insp { background: var(--mp-fill, #f9f5e842); border: 1px solid var(--mp-edge, #ffffff59); border-radius: 0; padding: 18px 20px; }
 .mp-room-panel .nb-card blockquote { border-left-color: var(--mp-ring, #e5ba68); }
 .mp-room-panel .nb-compose textarea { background: var(--mp-fill, #ffffff28); border: 0; border-bottom: 1px solid var(--mp-edge, #7a99a455); border-radius: 0; }
-/* 阅览室里的按钮统一成描边胶囊（继续读、全部 / 摘录 / 想法 / 错题、存成灵感），11px */
-.mp-room-panel .nb-btn:not(.nb-primary), .mp-room-panel .nb-chips button { padding: 6px 14px !important; border: 1px solid var(--mp-edge, #ffffffb0) !important; border-radius: 999px; font-size: 11px; background: transparent !important; color: inherit !important; }
-.mp-room-panel .nb-btn:not(.nb-primary):hover, .mp-room-panel .nb-chips button:hover { background: var(--mp-hover, #ffffff26) !important; }
-.mp-room-panel .nb-chips button.nb-on { background: var(--mp-hover, #ffffff40) !important; }
+/* 全产品统一的按钮：描边胶囊，11px（继续读、全部 / 摘录 / 想法 / 错题、存成灵感、ⓘ 面板里的按钮）。新按钮直接用 .nb-btn */
+.mp-room-panel .nb-btn:not(.nb-primary), .mp-room-panel .nb-chips button, .mp-settings :is(.nb-btn, .nb-chips button) { padding: 6px 14px !important; border: 1px solid var(--mp-edge, #ffffffb0) !important; border-radius: 999px; font-size: 11px; background: transparent !important; color: inherit !important; }
+.mp-room-panel .nb-btn:not(.nb-primary):hover, .mp-room-panel .nb-chips button:hover, .mp-settings :is(.nb-btn, .nb-chips button):hover:not(:disabled) { background: var(--mp-hover, #ffffff26) !important; }
+.mp-room-panel .nb-chips button.nb-on, .mp-settings .nb-chips button.nb-on { background: var(--mp-hover, #ffffff40) !important; }
 .mp-room-panel .nb-btn.nb-primary { border-color: transparent !important; }
 @container (max-width: 560px) { .mp-room-panel .nb-cards { grid-template-columns: minmax(0, 1fr); } }
 /* 原型 .thought-card 的字：卡片标题宋体、正文 12px、批注上方细线 */

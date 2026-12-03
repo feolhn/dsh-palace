@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import notes from '../../../whats-new.json'
 import { openWelcome } from '../api.ts'
 import { palaceOp } from './data.ts'
-import { languageName, languageOf, preferredLanguage, rememberLanguage, type LanguageChoice } from './samples.ts'
+import { languageOf, preferredLanguage, rememberLanguage, type LanguageChoice } from './samples.ts'
 import { checkUpdate, type UpdateStatus } from './update.ts'
 
 const RELEASES = 'https://github.com/feolhn/dsh-palace/releases'
@@ -30,8 +30,6 @@ const history = (current: string | undefined): [string, string[]][] =>
 export function GettingStarted({ count, onClose }: { count: number; onClose: () => void }) {
   const [section, setSection] = useState<SectionId>('samples')
   const [language, setLanguage] = useState<LanguageChoice>(preferredLanguage)
-  /** 最近一次换语言，可以撤销回去。 */
-  const [undo, setUndo] = useState<{ token: string; from: LanguageChoice }>()
   const [update, setUpdate] = useState<UpdateStatus>()
   const [oldOpen, setOldOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -53,21 +51,10 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
   }
 
   const switchLanguage = async (choice: LanguageChoice) => {
-    const from = language
-    const result = await run('reseedSamples', { lang: languageOf(choice) }) as { undoToken?: string } | undefined
     // 失败就什么都不改：画布还是原来的语言
-    if (result === undefined) return
+    if (await run('reseedSamples', { lang: languageOf(choice) }) === undefined) return
     setLanguage(choice)
     rememberLanguage(choice)
-    setUndo(result.undoToken === undefined ? undefined : { token: result.undoToken, from })
-  }
-
-  const undoSwitch = async () => {
-    if (undo === undefined) return
-    if (await run('undoReseedSamples', { undoToken: undo.token }) === undefined) return
-    setLanguage(undo.from)
-    rememberLanguage(undo.from)
-    setUndo(undefined)
   }
 
   const version = update?.currentVersion
@@ -98,21 +85,18 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
               {/* 三个选项直接摆出来，点一下就换，不用先展开下拉 */}
               <div className="mp-settings-row">
                 <span>示例语言</span>
-                <div className="mp-segmented" role="radiogroup" aria-label="示例语言">
+                <div className="nb-chips" role="radiogroup" aria-label="示例语言">
                   {([['auto', '跟随系统'], ['zh', '中文'], ['en', 'English']] as const).map(([v, label]) => (
-                    <button key={v} type="button" role="radio" aria-checked={language === v} disabled={busy}
+                    <button key={v} type="button" role="radio" aria-checked={language === v} className={language === v ? 'nb-on' : ''} disabled={busy}
                       onClick={() => { if (v !== language) void switchLanguage(v) }}>{label}</button>
                   ))}
                 </div>
               </div>
-              {undo !== undefined && (
-                <p className="mp-guide-text">已换成{languageName(language)}示例。<button type="button" className="mp-text-btn mp-underline" disabled={busy} onClick={() => void undoSwitch()}>撤销</button></p>
-              )}
               <div className="mp-settings-row">
                 <span>示例格子</span>
                 {count === 0
-                  ? <button type="button" className="mp-pill" disabled={busy} onClick={() => void run('recallAll', { lang: languageOf(language) })}>放回全部示例</button>
-                  : <button type="button" className="mp-pill" disabled={busy} onClick={() => void run('dismissSamples', {})}>收起全部示例 · {count}</button>}
+                  ? <button type="button" className="nb-btn" disabled={busy} onClick={() => void run('recallAll', { lang: languageOf(language) })}>放回全部示例</button>
+                  : <button type="button" className="nb-btn" disabled={busy} onClick={() => void run('dismissSamples', {})}>收起全部示例 · {count}</button>}
               </div>
             </>
           )}
@@ -124,31 +108,28 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
               {update?.updateAvailable === true
                 ? <p className="mp-guide-text">有新版 {update.latestVersion} 可用。<a href={RELEASES} target="_blank" rel="noreferrer">去升级</a>。</p>
                 : update !== undefined && <p className="mp-guide-text">已经是最新的了。</p>}
-              {old.length > 0 && (
-                <p className="mp-guide-text"><button type="button" className="mp-text-btn mp-underline" onClick={() => setOldOpen(!oldOpen)}>{oldOpen ? '收起往期版本' : `往期版本（${old.length}）`}</button></p>
-              )}
+              <div className="mp-settings-actions">
+                {old.length > 0 && <button type="button" className="nb-btn" aria-expanded={oldOpen} onClick={() => setOldOpen(!oldOpen)}>{oldOpen ? '收起往期版本' : `往期版本（${old.length}）`}</button>}
+                <a className="nb-btn" href={RELEASES} target="_blank" rel="noreferrer">全部更新记录 ↗</a>
+              </div>
               {oldOpen && old.map(([v, lines]) => (
                 <div key={v} className="mp-guide-old">
                   <p className="mp-guide-version">{v}</p>
                   <ul className="mp-guide-notes">{lines.map(line => <li key={line}>{line}</li>)}</ul>
                 </div>
               ))}
-              <p className="mp-guide-text"><a href={RELEASES} target="_blank" rel="noreferrer">全部更新记录 ↗</a></p>
             </>
           )}
 
           {section === 'feedback' && (
-            <>
-              <p className="mp-guide-text">有想法、遇到问题，或者想看看别人怎么用，去小红书搜「瓦阿」进群。</p>
-              <p className="mp-guide-text">说清楚你在做什么、看到了什么，比一句「用不了」更容易被修好。</p>
-            </>
+            <p className="mp-guide-text">小红书搜「瓦阿」或「memory palace」进群。</p>
           )}
 
           {section === 'demo' && (
             <>
               <p className="mp-guide-text">不想装插件也能先逛一圈：演示站里是一座只读的宫殿，格子随便挪，刷新就复原。</p>
-              <div className="mp-dialog-actions">
-                <button type="button" className="mp-text-btn mp-underline" onClick={() => void openWelcome().catch((e: Error) => setError(e.message))}>去演示站 ↗</button>
+              <div className="mp-settings-actions">
+                <button type="button" className="nb-btn" onClick={() => void openWelcome().catch((e: Error) => setError(e.message))}>去演示站 ↗</button>
               </div>
             </>
           )}
