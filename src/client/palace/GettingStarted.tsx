@@ -112,10 +112,10 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
               <p className="mp-guide-version">版本 {version ?? '—'}</p>
               {update !== undefined && update.whatsNew.length > 0 && <ul className="mp-guide-notes">{update.whatsNew.map(line => <li key={line}>{line}</li>)}</ul>}
               {/* 只在确认有新版时提示；断网、检查失败和没有新版都不说话 */}
-              {update?.updateAvailable === true && <p className="mp-guide-text">有新版 {update.latestVersion} 可用。<a href={RELEASES} target="_blank" rel="noreferrer">去升级</a>。</p>}
+              {update?.updateAvailable === true && <p className="mp-guide-text">有新版 {update.latestVersion}，去 Harness 插件页搜索 dsh-palace 更新。</p>}
               <div className="mp-settings-actions">
                 {old.length > 0 && <button type="button" className="nb-btn" aria-expanded={oldOpen} onClick={() => setOldOpen(!oldOpen)}>{oldOpen ? '收起往期版本' : `往期版本（${old.length}）`}</button>}
-                <a className="nb-btn" href={RELEASES} target="_blank" rel="noreferrer">全部更新记录 ↗</a>
+                <a className="nb-btn" href={RELEASES} target="_blank" rel="noreferrer">{update?.updateAvailable === true ? '看看更新了什么 ↗' : '全部更新记录 ↗'}</a>
               </div>
               {oldOpen && old.map(([v, lines]) => (
                 <div key={v} className="mp-guide-old">
