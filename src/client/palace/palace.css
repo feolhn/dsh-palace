@@ -196,11 +196,34 @@
 .mp-dialog-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
 
 /* 「关于」面板：新手引导、版本更新、反馈 */
-.mp-underline { border-bottom: 1px solid #5f7c8a77; padding-bottom: 1px; }
-.mp-dialog select { margin-left: 8px; }
 .mp-guide-text { margin: 10px 0; font-size: 12px; line-height: 1.7; opacity: .8; }
 .mp-guide-text a { color: inherit; text-underline-offset: 3px; }
-.mp-guide-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid #7a99a433; }
+/* 左栏导航：每项两个字，栏就窄，窄到右侧栏里也放得下 */
+.mp-root .mp-dialog.mp-settings { display: flex; gap: 18px; width: min(560px, calc(100% - 36px)); height: min(440px, calc(100% - 48px)); padding: 22px 0 22px 24px; overflow: hidden; }
+.mp-settings-nav { flex: none; display: flex; flex-direction: column; gap: 2px; width: 44px; }
+.mp-settings-nav button { position: relative; padding: 7px 0; border: 0; border-radius: 999px; background: none; color: inherit;
+  font: 12px var(--mp-sans); opacity: .55; cursor: pointer; }
+.mp-settings-nav button:hover { opacity: .85; background: var(--mp-hover, #ffffff26); }
+.mp-settings-nav button[aria-current='page'] { opacity: 1; background: var(--mp-hover, #ffffff40); }
+.mp-settings-dot { position: absolute; top: 4px; right: 7px; width: 5px; height: 5px; border-radius: 50%; background: #b4654a; }
+.mp-settings-body { flex: 1; min-width: 0; overflow-y: auto; padding-right: 24px; }
+/* 一行：左边说明，右边控件 */
+.mp-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0; font-size: 12px; }
+.mp-settings-row > span { opacity: .8; }
+.mp-hard :is(.mp-settings .nb-btn, .nb-seg) { box-shadow: 2px 2px 0 var(--mp-shadow); }
+.mp-settings .mp-dialog-head { margin-bottom: 10px; }
+.mp-settings .mp-dialog-head h2 { font-size: 18px; }
+.mp-settings a.nb-btn { display: inline-block; color: inherit; text-decoration: none; }
+.mp-settings-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.mp-guide-old { margin-top: 14px; }
+/* 有新版：和左栏小圆点同一个颜色，加粗，前面带同样的点 */
+.mp-guide-new { margin: 14px 0 0; font-size: 12px; font-weight: 600; color: #b4654a; }
+/* 「dsh-palace 复制」：演示站安装说明和 ⓘ 面板共用。名字放在 code 里，后面跟一个小描边按钮 */
+.mp-code { padding: 1px 6px; background: var(--mp-fill, #ffffffb3); }
+.mp-copy, .mp-root .mp-copy { margin-left: 6px; padding: 0 8px; font: inherit; font-size: 12px; color: inherit; background: none; border: 1px solid currentColor; cursor: pointer; }
+.mp-settings .mp-code { background: #7a99a41f; border-radius: 3px; }
+.mp-guide-new .mp-settings-dot { position: static; display: inline-block; vertical-align: middle; margin: 0 8px 2px 0; width: 6px; height: 6px; }
+.mp-guide-old .mp-guide-version { opacity: .55; }
 .mp-guide-version { margin: 0; font: 12px var(--mp-serif); letter-spacing: .05em; opacity: .7; }
 .mp-guide-notes { margin: 10px 0; padding-left: 17px; font-size: 12px; line-height: 1.75; opacity: .82; }
 /* ⓘ 上新版的弱提示：一个静态小圆点 */

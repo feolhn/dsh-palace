@@ -68,7 +68,7 @@ function DemoChat({ scope, lines }: { scope: string; lines: ChatLine[] | undefin
               <div key={`t${i}`} className="dm-tried">
                 <p className="dm-line dm-user">{t}</p>
                 <p className="dm-system">这是演示，AI 不会回复。装上插件就能真的聊。
-                  <button type="button" className="dm-copy" onClick={() => dispatchEvent(new Event(ASK_INSTALL))}>安装</button></p>
+                  <button type="button" className="mp-copy" onClick={() => dispatchEvent(new Event(ASK_INSTALL))}>安装</button></p>
               </div>
             ))}
             <div ref={end} />
@@ -245,15 +245,15 @@ function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
             <ol>
               <li>还没有 Harness 的话，先到<a href="https://www.deepseek.com/harness/" target="_blank" rel="noreferrer">官网</a>下载桌面版并安装。</li>
               <li>打开 Harness，进入插件安装界面。</li>
-              <li>输入 <code>dsh-palace</code><button type="button" className="dm-copy" onClick={() => copy('dsh-palace')}>{copied === 'dsh-palace' ? '已复制' : '复制'}</button>，点安装。</li>
+              <li>输入 <code className="mp-code">dsh-palace</code><button type="button" className="mp-copy" onClick={() => copy('dsh-palace')}>{copied === 'dsh-palace' ? '已复制' : '复制'}</button>，点安装。</li>
               <li>完全退出 Harness，再重新打开。</li>
               <li>左侧导航出现「Memory Palace」，就装好了。</li>
             </ol>
           )}
           {h.id === 'chatgpt' && open === 'chatgpt' && (
             <ol>
-              <li>打开 ChatGPT 桌面端，进入 Codex，把这段话复制给它<button type="button" className="dm-copy" onClick={() => copy(MCP_ASK)}>{copied === MCP_ASK ? '已复制' : '复制'}</button>：
-                <code className="dm-cmd">{MCP_ASK}</code>Codex 要运行命令时会先问你，点允许就行。</li>
+              <li>打开 ChatGPT 桌面端，进入 Codex，把这段话复制给它<button type="button" className="mp-copy" onClick={() => copy(MCP_ASK)}>{copied === MCP_ASK ? '已复制' : '复制'}</button>：
+                <code className="mp-code dm-cmd">{MCP_ASK}</code>Codex 要运行命令时会先问你，点允许就行。</li>
               <li>它说装好以后，完全退出 ChatGPT，再重新打开。</li>
               <li>进入 Codex，说「打开我的宫殿」，点链接就能在浏览器里看到宫殿；聊天在 Codex 里。</li>
             </ol>

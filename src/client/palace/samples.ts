@@ -18,5 +18,3 @@ export function rememberLanguage(choice: LanguageChoice): void {
 export function languageOf(choice: LanguageChoice): 'zh' | 'en' {
   return choice === 'auto' ? sampleLanguage(navigator.language) : choice
 }
-
-export const languageName = (choice: LanguageChoice): string => (languageOf(choice) === 'en' ? '英文' : '中文')
