@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { constants, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Cell, Item, Palace } from '../shared/palace.ts'
 import { firstEmptySlot, removeSamples } from './ops.ts'
@@ -100,6 +100,13 @@ function copySamples(store: PalaceStore, tx: Tx, lang: unknown, selected?: unkno
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
       }
       item.source.path = target
+    }
+    for (const card of item.cards) {
+      if (!card.image) continue
+      const file = basename(card.image)
+      const name = newId('img') + extname(file)
+      copyFileSync(join(dir, '..', 'images', file), join(store.imagesDir, name), constants.COPYFILE_EXCL)
+      card.image = name
     }
     tx.createItem({ ...item, id })
   }

@@ -85,6 +85,28 @@
       "type": "thought",
       "note": "https://pressbooks.library.torontomu.ca/writehere/",
       "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000002",
+      "type": "mistake",
+      "status": "todo",
+      "sectionId": "s_0000000004",
+      "quote": "你只写了「作者的语气很愤怒」，没有圈出原文里的任何词句。这样的证据能直接在原文里指出来吗？",
+      "note": "我把自己读出来的情绪当成了原文证据。",
+      "answer": "**否。**「很愤怒」是你的判断。先指出原文里的具体词句，再解释它怎样传达了愤怒。",
+      "image": "point-to-evidence.png",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000003",
+      "type": "mistake",
+      "status": "todo",
+      "sectionId": "s_000000000a",
+      "quote": "你的段落以一条研究者的引文结尾，引文之后没有自己的分析。这个结尾符合题目的要求吗？",
+      "note": "我以为引文已经替我说明了这一段的观点。",
+      "answer": "**否。**引文可以提供证据，结尾还要用自己的话解释这条证据为什么支持这一段的观点。",
+      "image": "end-with-analysis.png",
+      "createdAt": "2026-12-02T00:00:00.000Z"
     }
   ],
   "inspirations": [],

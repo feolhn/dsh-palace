@@ -85,6 +85,28 @@
       "type": "thought",
       "note": "https://pressbooks.library.torontomu.ca/writehere/",
       "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000002",
+      "type": "mistake",
+      "status": "todo",
+      "sectionId": "s_0000000004",
+      "quote": "You wrote only “The author sounds angry” and marked no specific words or phrases. Can you point to that evidence in the text?",
+      "note": "I mistook my impression of the tone for evidence from the text.",
+      "answer": "**No.** “Sounds angry” is an interpretation. Point to specific words or phrases first, then explain how they create that tone.",
+      "image": "point-to-evidence.png",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000003",
+      "type": "mistake",
+      "status": "todo",
+      "sectionId": "s_000000000a",
+      "quote": "Your paragraph ends with a quotation from a researcher, with no analysis of your own after it. Does that ending meet the checklist criterion?",
+      "note": "I assumed the quotation had already made my point for me.",
+      "answer": "**No.** The quotation can supply evidence. End in your own words by explaining how that evidence supports the paragraph’s claim.",
+      "image": "end-with-analysis.png",
+      "createdAt": "2026-12-02T00:00:00.000Z"
     }
   ],
   "inspirations": [],

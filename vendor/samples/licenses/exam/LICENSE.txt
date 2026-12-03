@@ -4,3 +4,8 @@ Bundled PDF: first 10 pages of https://pressbooks.library.torontomu.ca/writehere
 The digital PDF credits its authors and states CC BY-NC 4.0, except where otherwise noted: https://creativecommons.org/licenses/by-nc/4.0/
 The excerpt preserves the page content and removes navigation links from the full edition.
 Sample prompts and outline are original practice activities.
+
+Sample mistake question images, cropped from the same CC BY-NC 4.0 digital PDF:
+- point-to-evidence.png: Chapter 4, "Self-Evaluation of Your Three-Storey Thesis", p. 83 (PDF page 99).
+- end-with-analysis.png: Chapter 10, "Your Turn!", p. 273 (PDF page 289).
+The scenarios and answer explanations accompanying the images were written for these sample cards.
