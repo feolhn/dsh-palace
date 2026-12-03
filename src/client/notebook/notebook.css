@@ -78,8 +78,11 @@
 .nb-card img { max-width: 100%; height: auto; }
 .nb-card > blockquote { margin: 0; padding-left: 10px; border-left: 2px solid var(--nb-accent, #294c60); font-family: var(--nb-serif); font-size: 15px; line-height: 1.75; white-space: pre-wrap; }
 .nb-card.nb-mistake > blockquote { font-family: inherit; font-size: 13px; }
-.nb-answer { padding: 8px 10px; background: var(--nb-soft, #f3f5f6); border-radius: 6px; }
-.nb-card-img { max-width: 100%; max-height: 220px; object-fit: contain; align-self: flex-start; border-radius: 6px; cursor: zoom-in; }
+/* 答案和想法同一个样子：正文字号，上方一条细线，前面标「答案」 */
+.nb-answer { padding-top: 8px; border-top: 1px solid var(--nb-line, #d6dde0); }
+.nb-answer::before { content: '答案'; display: block; margin-bottom: 2px; font-size: .85em; opacity: .6; }
+/* 长截图只露出上面一截（点开看全图），不会被缩成一条细线 */
+.nb-card-img { width: 100%; max-height: 220px; object-fit: cover; object-position: top; align-self: flex-start; border-radius: 6px; cursor: zoom-in; }
 .nb-card footer, .nb-insp footer { gap: 14px; }
 
 /* 灵感 */
@@ -96,8 +99,10 @@
 .nb-markdown a { color: inherit; text-decoration: underline; }
 
 /* 放大层 */
-.nb-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .72); display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
-.nb-overlay img, .nb-overlay canvas { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+/* 放大层可以滚动：长截图按宽度铺开，往下滚着看；短图照样居中 */
+.nb-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .72); display: flex; overflow: auto; padding: 24px; cursor: zoom-out; }
+.nb-overlay img, .nb-overlay canvas { margin: auto; max-width: 100%; background: #fff; }
+.nb-overlay canvas { max-height: 100%; object-fit: contain; }
 
 /* 勾选目录页 */
 .nb-picker-bar { position: sticky; top: 0; z-index: 2; background: var(--dsw-alias-bg-base, #fff); padding: 4px 0 10px; border-bottom: 1px solid var(--nb-line, #e4e8ea); }
@@ -179,7 +184,7 @@
 @container (max-width: 560px) { .mp-room-panel .nb-cards { grid-template-columns: minmax(0, 1fr); } }
 /* 原型 .thought-card 的字：卡片标题宋体、正文 12px、批注上方细线 */
 .mp-room-panel .nb-card > blockquote { font-size: 15px; line-height: 1.8; }
-.mp-room-panel .nb-card .nb-note { font-size: 12px; line-height: 1.9; border-top: 1px solid var(--mp-edge-soft, #fff8); padding-top: 10px; }
+.mp-room-panel .nb-card :is(.nb-note, .nb-answer) { font-size: 12px; line-height: 1.9; border-top: 1px solid var(--mp-edge-soft, #fff8); padding-top: 10px; }
 .mp-room-panel .nb-card > blockquote + .nb-note { margin-top: 2px; }
 .mp-room-panel .nb-card footer .nb-link, .mp-room-panel .nb-insp footer .nb-link { font-size: 10px; }
 .mp-room-panel .nb-insp h3 { font-size: 19px; }
