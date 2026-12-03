@@ -7,5 +7,5 @@ Sample prompts and outline are original practice activities.
 
 Sample mistake question images, cropped from the same CC BY-NC 4.0 digital PDF:
 - point-to-evidence.png: Chapter 4, "Self-Evaluation of Your Three-Storey Thesis", p. 83 (PDF page 99).
-- end-with-analysis.png: Chapter 10, "Your Turn!", p. 273 (PDF page 289).
+- choose-a-source.png: Chapter 7, "Your Turn!", first prompt only, p. 164 (PDF page 180).
 The scenarios and answer explanations accompanying the images were written for these sample cards.

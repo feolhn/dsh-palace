@@ -466,7 +466,7 @@ test('示例作品目录完整，播种后章节与资源仍然对得上', async
 test('错题原图随示例播种、切换语言、撤销和放回', async t => {
   const store = fresh()
   t.after(() => rmSync(store.dir, { recursive: true, force: true }))
-  const originalImages = ['point-to-evidence.png', 'end-with-analysis.png'].map(
+  const originalImages = ['point-to-evidence.png', 'choose-a-source.png'].map(
     file => readFileSync(new URL(`../vendor/samples/images/${file}`, import.meta.url)),
   )
   const imagesFor = title => {
@@ -476,7 +476,7 @@ test('错题原图随示例播种、切换语言、撤销和放回', async t => 
     assert.equal(cards.length, 2)
     assert.equal(new Set(cards.map(card => card.image)).size, 2)
     const sections = item.chapters.flatMap(chapter => chapter.sections)
-    assert.deepEqual(cards.map(card => sections.findIndex(section => section.id === card.sectionId)), [3, 9])
+    assert.deepEqual(cards.map(card => sections.findIndex(section => section.id === card.sectionId)), [3, 6])
     assert.ok(cards.every(card => card.status === 'todo' && card.answer))
     assert.deepEqual(cards.map(card => readFileSync(join(store.imagesDir, card.image))), originalImages)
     return cards.map(card => card.image)
