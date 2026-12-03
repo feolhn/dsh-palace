@@ -218,8 +218,9 @@
 .mp-guide-old { margin-top: 14px; }
 /* 有新版：和左栏小圆点同一个颜色，加粗，前面带同样的点 */
 .mp-guide-new { margin: 14px 0 10px; font-size: 12px; font-weight: 600; color: #b4654a; }
-.mp-root .mp-copy { margin: 0 4px; padding: 0 6px; border-radius: 4px; background: #b4654a1a; font: 600 12px ui-monospace, monospace; color: inherit; cursor: copy; }
-.mp-root .mp-copy:hover { background: #b4654a33; }
+/* 「dsh-palace 复制」：演示站安装说明和 ⓘ 面板共用。名字放在 code 里，后面跟一个小描边按钮 */
+.mp-code { padding: 1px 6px; background: var(--mp-fill, #ffffffb3); }
+.mp-copy, .mp-root .mp-copy { margin-left: 6px; padding: 0 8px; font: inherit; font-size: 12px; color: inherit; background: none; border: 1px solid currentColor; cursor: pointer; }
 .mp-guide-new .mp-settings-dot { position: static; display: inline-block; vertical-align: middle; margin: 0 8px 2px 0; width: 6px; height: 6px; }
 .mp-guide-old .mp-guide-version { opacity: .55; }
 .mp-guide-version { margin: 0; font: 12px var(--mp-serif); letter-spacing: .05em; opacity: .7; }
