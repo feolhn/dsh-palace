@@ -115,8 +115,10 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
               {/* 只在确认有新版时提示；断网、检查失败和没有新版都不说话 */}
               {update?.updateAvailable === true && (updatesViaCodex()
                 ? <p className="mp-guide-new"><i className="mp-settings-dot" aria-hidden="true" />有新版 {update.latestVersion}，让 Codex 帮你更新。</p>
-                : <p className="mp-guide-new"><i className="mp-settings-dot" aria-hidden="true" />有新版 {update.latestVersion}，去 Harness 插件页搜索 <code className="mp-code">dsh-palace</code>
-                  <button type="button" className="mp-copy" onClick={() => void navigator.clipboard.writeText('dsh-palace').then(() => setCopied(true), () => undefined)}>{copied ? '已复制' : '复制'}</button> 更新。</p>)}
+                : <>
+                  <p className="mp-guide-new"><i className="mp-settings-dot" aria-hidden="true" />有新版 {update.latestVersion}</p>
+                  <p className="mp-guide-text">去 Harness 插件页搜索 <code className="mp-code">dsh-palace</code><button type="button" className="mp-copy" onClick={() => void navigator.clipboard.writeText('dsh-palace').then(() => setCopied(true), () => undefined)}>{copied ? '已复制' : '复制'}</button> 更新。</p>
+                </>)}
               {/* 预填好、由用户发送；数据目录和插件分开放，更新不碰数据，所以明说不用备份 */}
               {update?.updateAvailable === true && updatesViaCodex() && (
                 <div className="mp-settings-actions">
