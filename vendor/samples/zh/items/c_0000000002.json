@@ -85,6 +85,28 @@
       "type": "thought",
       "note": "https://pressbooks.library.torontomu.ca/writehere/",
       "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000002",
+      "type": "mistake",
+      "status": "todo",
+      "sectionId": "s_0000000004",
+      "quote": "你只写了「作者的语气很愤怒」，没有圈出原文里的任何词句。这样的证据能直接在原文里指出来吗？",
+      "note": "我把自己读出来的情绪当成了原文证据。",
+      "answer": "**否。**「很愤怒」是你的判断。先指出原文里的具体词句，再解释它怎样传达了愤怒。",
+      "image": "point-to-evidence.png",
+      "createdAt": "2026-12-02T00:00:00.000Z"
+    },
+    {
+      "id": "k_0000000003",
+      "type": "mistake",
+      "status": "todo",
+      "sectionId": "s_0000000007",
+      "quote": "如果要写一篇关于 YouTube 音乐视频如何影响高中生的短文，你会选哪一个具体的视频作为分析材料？",
+      "note": "我把整个 YouTube 当成了分析对象，范围太大了。",
+      "answer": "**参考写法。**选一支具体的影片，例如 Taylor Swift 的《Anti-Hero》官方 MV，聚焦其中一个场景。讨论它对高中生的影响时，再用他们的实际反应作证。",
+      "image": "choose-a-source.png",
+      "createdAt": "2026-12-02T00:00:00.000Z"
     }
   ],
   "inspirations": [],

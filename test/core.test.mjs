@@ -462,3 +462,35 @@ test('示例作品目录完整，播种后章节与资源仍然对得上', async
     }
   }
 })
+
+test('错题原图随示例播种、切换语言、撤销和放回', async t => {
+  const store = fresh()
+  t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+  const originalImages = ['point-to-evidence.png', 'choose-a-source.png'].map(
+    file => readFileSync(new URL(`../vendor/samples/images/${file}`, import.meta.url)),
+  )
+  const imagesFor = title => {
+    const cell = store.getLayout().cells.find(c => c.title === title)
+    const item = store.getItem(cell.id)
+    const cards = item.cards.filter(card => card.type === 'mistake')
+    assert.equal(cards.length, 2)
+    assert.equal(new Set(cards.map(card => card.image)).size, 2)
+    const sections = item.chapters.flatMap(chapter => chapter.sections)
+    assert.deepEqual(cards.map(card => sections.findIndex(section => section.id === card.sectionId)), [3, 6])
+    assert.ok(cards.every(card => card.status === 'todo' && card.answer))
+    assert.deepEqual(cards.map(card => readFileSync(join(store.imagesDir, card.image))), originalImages)
+    return cards.map(card => card.image)
+  }
+
+  await seedSamples(store, 'zh')
+  const first = imagesFor('备考')
+  const { undoToken } = await reseedSamples(store, 'en')
+  const switched = imagesFor('For an exam')
+  assert.ok(first.every(name => !existsSync(join(store.imagesDir, name))))
+  await undoReseedSamples(store, undoToken)
+  assert.deepEqual(imagesFor('备考'), first)
+  assert.ok(switched.every(name => !existsSync(join(store.imagesDir, name))))
+  await ops.dismissSamples(store)
+  await recallAll(store, 'zh')
+  assert.notDeepEqual(imagesFor('备考'), first)
+})
