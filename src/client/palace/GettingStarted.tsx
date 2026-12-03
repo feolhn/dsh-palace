@@ -33,6 +33,8 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
   const [update, setUpdate] = useState<UpdateStatus>()
   const [oldOpen, setOldOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** 收起示例点第一下只是待确认，和画布上那个入口一样要确认一次 */
+  const [armed, setArmed] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -51,8 +53,9 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
   }
 
   const switchLanguage = async (choice: LanguageChoice) => {
+    // 实际语言没变（比如「跟随系统」换成同一种语言）只记偏好，不重建示例，免得冲掉用户在示例里写的东西
     // 失败就什么都不改：画布还是原来的语言
-    if (await run('reseedSamples', { lang: languageOf(choice) }) === undefined) return
+    if (languageOf(choice) !== languageOf(language) && await run('reseedSamples', { lang: languageOf(choice) }) === undefined) return
     setLanguage(choice)
     rememberLanguage(choice)
   }
@@ -96,7 +99,10 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
                 <span>示例格子</span>
                 {count === 0
                   ? <button type="button" className="nb-btn" disabled={busy} onClick={() => void run('recallAll', { lang: languageOf(language) })}>放回全部示例</button>
-                  : <button type="button" className="nb-btn" disabled={busy} onClick={() => void run('dismissSamples', {})}>收起全部示例 · {count}</button>}
+                  : <button type="button" className="nb-btn" disabled={busy} onBlur={() => setArmed(false)}
+                    onClick={() => { if (!armed) { setArmed(true); return } setArmed(false); void run('dismissSamples', {}) }}>
+                    {armed ? `再点一次收起（示例里写的也会删掉）` : `收起全部示例 · ${count}`}
+                  </button>}
               </div>
             </>
           )}
@@ -105,9 +111,8 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
             <>
               <p className="mp-guide-version">版本 {version ?? '—'}</p>
               {update !== undefined && update.whatsNew.length > 0 && <ul className="mp-guide-notes">{update.whatsNew.map(line => <li key={line}>{line}</li>)}</ul>}
-              {update?.updateAvailable === true
-                ? <p className="mp-guide-text">有新版 {update.latestVersion} 可用。<a href={RELEASES} target="_blank" rel="noreferrer">去升级</a>。</p>
-                : update !== undefined && <p className="mp-guide-text">已经是最新的了。</p>}
+              {/* 只在确认有新版时提示；断网、检查失败和没有新版都不说话 */}
+              {update?.updateAvailable === true && <p className="mp-guide-text">有新版 {update.latestVersion} 可用。<a href={RELEASES} target="_blank" rel="noreferrer">去升级</a>。</p>}
               <div className="mp-settings-actions">
                 {old.length > 0 && <button type="button" className="nb-btn" aria-expanded={oldOpen} onClick={() => setOldOpen(!oldOpen)}>{oldOpen ? '收起往期版本' : `往期版本（${old.length}）`}</button>}
                 <a className="nb-btn" href={RELEASES} target="_blank" rel="noreferrer">全部更新记录 ↗</a>

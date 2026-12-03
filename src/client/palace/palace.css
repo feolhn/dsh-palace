@@ -196,7 +196,6 @@
 .mp-dialog-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
 
 /* 「关于」面板：新手引导、版本更新、反馈 */
-.mp-underline { border-bottom: 1px solid #5f7c8a77; padding-bottom: 1px; }
 .mp-guide-text { margin: 10px 0; font-size: 12px; line-height: 1.7; opacity: .8; }
 .mp-guide-text a { color: inherit; text-underline-offset: 3px; }
 /* 左栏导航：每项两个字，栏就窄，窄到右侧栏里也放得下 */
