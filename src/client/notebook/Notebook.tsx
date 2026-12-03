@@ -166,12 +166,11 @@ function Outline({ item, currentId, onError }: { item: Item; currentId?: string;
         const open = openMap[c.id] ?? (single || item.chapters.length <= 3 || c.sections.some(s => s.id === currentId))
         return (
           <div key={c.id}>
-            {!single && (
-              <button type="button" className="nb-chapter" onClick={() => setOpenMap({ ...openMap, [c.id]: !open })}>
-                <span>{open ? '▾' : '▸'}</span>{c.title}<small>{done}/{c.sections.length}</small>
-              </button>
-            )}
-            {open && c.sections.map(s => <SectionRow key={s.id} item={item} section={s} current={s.id === currentId} indent={!single} onError={onError} />)}
+            {/* 只有一章时也显示章名：示例格子靠它写出作品真名（#180） */}
+            <button type="button" className="nb-chapter" onClick={() => setOpenMap({ ...openMap, [c.id]: !open })}>
+              <span>{open ? '▾' : '▸'}</span>{c.title}<small>{done}/{c.sections.length}</small>
+            </button>
+            {open && c.sections.map(s => <SectionRow key={s.id} item={item} section={s} current={s.id === currentId} indent onError={onError} />)}
           </div>
         )
       })}
