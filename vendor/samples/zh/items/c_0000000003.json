@@ -8,80 +8,44 @@
   "chapters": [
     {
       "id": "ch_0000000001",
-      "title": "「吉他教学」第一期：了解吉他构造，才能懂吉他！",
+      "title": "保姆级吉他零基础教学 · 蛋蛋老师",
       "sections": [
         {
           "id": "s_0000000001",
           "title": "「吉他教学」第一期：了解吉他构造，才能懂吉他！",
           "done": false,
           "loc": "https://www.bilibili.com/video/BV1c7411t7dR?p=1"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000002",
-      "title": "「吉他教学」第二期：9分钟学完十二平均律和基本音调法",
-      "sections": [
+        },
         {
           "id": "s_0000000002",
           "title": "「吉他教学」第二期：9分钟学完十二平均律和基本音调法",
           "done": false,
           "loc": "https://www.bilibili.com/video/BV1c7411t7dR?p=2"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000003",
-      "title": "「吉他教学」第三期：秒懂谱子、和弦、爬格子！",
-      "sections": [
+        },
         {
           "id": "s_0000000003",
           "title": "「吉他教学」第三期：秒懂谱子、和弦、爬格子！",
           "done": false,
           "loc": "https://www.bilibili.com/video/BV1c7411t7dR?p=3"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000004",
-      "title": "「吉他教学」第四期：C调爬格子，这样爬！",
-      "sections": [
+        },
         {
           "id": "s_0000000004",
           "title": "「吉他教学」第四期：C调爬格子，这样爬！",
           "done": false,
           "loc": "https://www.bilibili.com/video/BV1c7411t7dR?p=4"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000005",
-      "title": "「吉他教学」第五期：节拍是重中之重！",
-      "sections": [
+        },
         {
           "id": "s_0000000005",
           "title": "「吉他教学」第五期：节拍是重中之重！",
           "done": false,
           "loc": "https://www.bilibili.com/video/BV1c7411t7dR?p=5"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000006",
-      "title": "「吉他教学」第六期：和弦里有小三和大三！",
-      "sections": [
+        },
         {
           "id": "s_0000000006",
           "title": "「吉他教学」第六期：和弦里有小三和大三！",
           "done": false,
           "loc": "https://www.bilibili.com/video/BV1c7411t7dR?p=6"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000007",
-      "title": "「吉他教学」第七期：常用的和弦该怎样练！",
-      "sections": [
+        },
         {
           "id": "s_0000000007",
           "title": "「吉他教学」第七期：常用的和弦该怎样练！",

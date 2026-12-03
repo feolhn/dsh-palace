@@ -3,42 +3,84 @@
   "id": "c_0000000001",
   "source": {
     "type": "epub",
-    "path": "assets/reading.epub"
+    "path": "assets/reading-title-page.epub"
   },
   "chapters": [
     {
       "id": "ch_0000000001",
-      "title": "A Scandal in Bohemia",
+      "title": "The Adventures of Sherlock Holmes · Arthur Conan Doyle",
       "sections": [
         {
           "id": "s_0000000001",
-          "title": "A Scandal in Bohemia",
+          "title": "Adventure I. A Scandal In Bohemia",
           "done": false,
           "loc": "chapter-1.xhtml"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000002",
-      "title": "The Red-Headed League",
-      "sections": [
+        },
         {
           "id": "s_0000000002",
-          "title": "The Red-Headed League",
+          "title": "Adventure Ii. The Red-Headed League",
           "done": false,
           "loc": "chapter-2.xhtml"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000003",
-      "title": "A Case of Identity",
-      "sections": [
+        },
         {
           "id": "s_0000000003",
-          "title": "A Case of Identity",
+          "title": "Adventure Iii. A Case Of Identity",
           "done": false,
           "loc": "chapter-3.xhtml"
+        },
+        {
+          "id": "s_0000000004",
+          "done": false,
+          "title": "Adventure Iv. The Boscombe Valley Mystery",
+          "loc": "chapter-4.xhtml"
+        },
+        {
+          "id": "s_0000000005",
+          "done": false,
+          "title": "Adventure V. The Five Orange Pips",
+          "loc": "chapter-5.xhtml"
+        },
+        {
+          "id": "s_0000000006",
+          "done": false,
+          "title": "Adventure Vi. The Man With The Twisted Lip",
+          "loc": "chapter-6.xhtml"
+        },
+        {
+          "id": "s_0000000007",
+          "done": false,
+          "title": "Vii. The Adventure Of The Blue Carbuncle",
+          "loc": "chapter-7.xhtml"
+        },
+        {
+          "id": "s_0000000008",
+          "done": false,
+          "title": "Viii. The Adventure Of The Speckled Band",
+          "loc": "chapter-8.xhtml"
+        },
+        {
+          "id": "s_0000000009",
+          "done": false,
+          "title": "Ix. The Adventure Of The Engineer'S Thumb",
+          "loc": "chapter-9.xhtml"
+        },
+        {
+          "id": "s_000000000a",
+          "done": false,
+          "title": "X. The Adventure Of The Noble Bachelor",
+          "loc": "chapter-10.xhtml"
+        },
+        {
+          "id": "s_000000000b",
+          "done": false,
+          "title": "Xi. The Adventure Of The Beryl Coronet",
+          "loc": "chapter-11.xhtml"
+        },
+        {
+          "id": "s_000000000c",
+          "done": false,
+          "title": "Xii. The Adventure Of The Copper Beeches",
+          "loc": "chapter-12.xhtml"
         }
       ]
     }

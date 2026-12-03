@@ -434,3 +434,31 @@ test('快照失败只告警，宫殿仍可写入', async (t) => {
   assert.match(warn.mock.calls[0].arguments[0], /每日快照失败/)
   assert.equal(store.getPalace().cells[0].title, '仍能保存')
 })
+
+test('示例作品目录完整，播种后章节与资源仍然对得上', async t => {
+  for (const [lang, titles] of [
+    ['zh', ['一本书', '备考', '学习旅程', '一部剧']],
+    ['en', ['A book', 'For an exam', 'A new skill', 'A series']],
+  ]) {
+    const store = fresh()
+    t.after(() => rmSync(store.dir, { recursive: true, force: true }))
+    await seedSamples(store, lang)
+    const items = titles.map(title => {
+      const cell = store.getLayout().cells.find(c => c.title === title)
+      return store.getItem(cell.id)
+    })
+    assert.deepEqual(items.map(item => item.chapters.length), [1, 1, 1, 1])
+    assert.match(items[0].chapters[0].title, lang === 'zh' ? /朝花夕拾.*鲁迅/ : /Sherlock Holmes.*Arthur Conan Doyle/)
+    assert.match(items[3].chapters[0].title, lang === 'zh' ? /老友记.*第一季/ : /Friends.*Season 1/)
+    assert.deepEqual(items.map(item => item.chapters[0].sections.length), [12, 13, lang === 'zh' ? 7 : 8, 24])
+    assert.match(items[0].source.path, /reading-title-page\.epub$/)
+    assert.ok(existsSync(items[0].source.path))
+    assert.deepEqual(items[0].chapters[0].sections.map(section => section.loc),
+      Array.from({ length: 12 }, (_, i) => `chapter-${i + 1}.xhtml`))
+    assert.ok(items[1].chapters[0].sections.every(section => section.loc === undefined))
+    for (const item of items) {
+      const sectionIds = new Set(item.chapters.flatMap(chapter => chapter.sections.map(section => section.id)))
+      assert.ok(item.cards.every(card => card.sectionId === undefined || sectionIds.has(card.sectionId)))
+    }
+  }
+})

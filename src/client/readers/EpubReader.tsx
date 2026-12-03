@@ -78,8 +78,8 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
       if (destroyed) return
       const h = await mountEpub(el, {
         data,
-        demoTitlePage: sampleTitlePages === true &&
-          item.source?.type === 'epub' && item.source.path.endsWith('-title-page.epub'),
+        demoTitlePage: item.source?.type === 'epub' && item.source.path.endsWith('-title-page.epub') &&
+          (sampleTitlePages === true || /[\\/]assets[\\/]samples[\\/](zh|en)[\\/]/.test(item.source.path)),
         initialLoc: item.position?.loc,
         highlights: item.cards.filter(k => k.type === 'excerpt' && k.loc?.startsWith('epubcfi(')).map(k => k.loc as string),
         fontSize,
