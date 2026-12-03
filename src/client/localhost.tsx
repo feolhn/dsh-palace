@@ -1,5 +1,8 @@
 import shareCss from './share/share.css?raw'
 import { mountStandalone, PalaceStage } from './standalone.tsx'
+import { updateViaCodex } from './palace/update.ts'
+
+updateViaCodex()
 
 /** 浏览器里的宫殿没有聊天后端：版式照抄 Harness 空对话的引导，点哪条都跳到 Codex 新对话，预填好、由用户发送。 */
 mountStandalone(<PalaceStage onImport={draft => { location.href = `codex://new?prompt=${encodeURIComponent(draft)}` }} />, ({ itemId, context, prompts = [], draft }) => {

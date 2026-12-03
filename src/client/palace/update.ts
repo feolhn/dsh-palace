@@ -17,3 +17,8 @@ export function loadUpdateStatus(): Promise<UpdateStatus> {
 export function checkUpdate(): Promise<UpdateStatus> {
   return post<UpdateStatus>('check-update', {})
 }
+
+/** 浏览器宫殿（Codex）没有插件页，更新只能交给 Codex 去装；入口文件启动时声明一次。 */
+let viaCodex = false
+export function updateViaCodex(): void { viaCodex = true }
+export const updatesViaCodex = (): boolean => viaCodex
