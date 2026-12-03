@@ -202,10 +202,10 @@
 /* 左栏导航：每项两个字，栏就窄，窄到右侧栏里也放得下 */
 .mp-root .mp-dialog.mp-settings { display: flex; gap: 18px; width: min(560px, calc(100% - 36px)); height: min(440px, calc(100% - 48px)); padding: 22px 0 22px 24px; overflow: hidden; }
 .mp-settings-nav { flex: none; display: flex; flex-direction: column; gap: 2px; width: 44px; }
-.mp-settings-nav button { position: relative; padding: 7px 0; border: 0; border-radius: 8px; background: none; color: inherit;
+.mp-settings-nav button { position: relative; padding: 7px 0; border: 0; border-radius: 999px; background: none; color: inherit;
   font: 12px var(--mp-sans); opacity: .55; cursor: pointer; }
-.mp-settings-nav button:hover { opacity: .85; background: #ffffff40; }
-.mp-settings-nav button[aria-current='page'] { opacity: 1; background: #ffffff6b; box-shadow: inset 0 0 0 1px #ffffff80; }
+.mp-settings-nav button:hover { opacity: .85; background: var(--mp-hover, #ffffff26); }
+.mp-settings-nav button[aria-current='page'] { opacity: 1; background: var(--mp-hover, #ffffff40); }
 .mp-settings-dot { position: absolute; top: 4px; right: 7px; width: 5px; height: 5px; border-radius: 50%; background: #b4654a; }
 .mp-settings-body { flex: 1; min-width: 0; overflow-y: auto; padding-right: 24px; }
 /* 一行：左边说明，右边控件 */
