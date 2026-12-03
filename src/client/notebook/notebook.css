@@ -163,10 +163,10 @@
 .mp-room-panel .nb-chips button.nb-on { background: var(--mp-hover, #ffffff40) !important; }
 /* .nb-btn 的变体：三个以上里选一个时，几个选项装进同一个胶囊（外框和 .nb-btn 一样高），选中的那段亮起来 */
 .nb-seg { display: inline-flex; padding: 1px !important; }
-.nb-seg button { padding: 5px 13px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: .6; cursor: pointer; }
-.nb-seg button:hover:not(:disabled) { opacity: .9; }
-.nb-seg button[aria-checked='true'] { opacity: 1; background: var(--mp-hover, #ffffff40); }
-.nb-seg button:disabled { cursor: default; }
+.mp-root .nb-seg button { padding: 5px 13px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: .6; cursor: pointer; }
+.mp-root .nb-seg button:hover:not(:disabled) { opacity: .9; }
+.mp-root .nb-seg button[aria-checked='true'] { opacity: 1; background: var(--mp-hover, #ffffff40); }
+.mp-root .nb-seg button:disabled { cursor: default; }
 .mp-room-panel .nb-btn.nb-primary { border-color: transparent !important; }
 @container (max-width: 560px) { .mp-room-panel .nb-cards { grid-template-columns: minmax(0, 1fr); } }
 /* 原型 .thought-card 的字：卡片标题宋体、正文 12px、批注上方细线 */
