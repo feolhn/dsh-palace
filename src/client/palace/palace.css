@@ -216,6 +216,9 @@
 .mp-settings a.nb-btn { display: inline-block; color: inherit; text-decoration: none; }
 .mp-settings-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
 .mp-guide-old { margin-top: 14px; }
+/* 有新版：和左栏小圆点同一个颜色，加粗，前面带同样的点 */
+.mp-guide-new { display: flex; align-items: center; gap: 8px; margin: 14px 0 10px; font-size: 12px; font-weight: 600; color: #b4654a; }
+.mp-guide-new .mp-settings-dot { position: static; flex: none; width: 6px; height: 6px; }
 .mp-guide-old .mp-guide-version { opacity: .55; }
 .mp-guide-version { margin: 0; font: 12px var(--mp-serif); letter-spacing: .05em; opacity: .7; }
 .mp-guide-notes { margin: 10px 0; padding-left: 17px; font-size: 12px; line-height: 1.75; opacity: .82; }
