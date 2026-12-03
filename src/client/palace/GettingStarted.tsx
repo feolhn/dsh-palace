@@ -85,9 +85,9 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
               {/* 三个选项直接摆出来，点一下就换，不用先展开下拉 */}
               <div className="mp-settings-row">
                 <span>示例语言</span>
-                <div className="nb-chips" role="radiogroup" aria-label="示例语言">
+                <div className="nb-seg" role="radiogroup" aria-label="示例语言">
                   {([['auto', '跟随系统'], ['zh', '中文'], ['en', 'English']] as const).map(([v, label]) => (
-                    <button key={v} type="button" role="radio" aria-checked={language === v} className={language === v ? 'nb-on' : ''} disabled={busy}
+                    <button key={v} type="button" role="radio" aria-checked={language === v} disabled={busy}
                       onClick={() => { if (v !== language) void switchLanguage(v) }}>{label}</button>
                   ))}
                 </div>
