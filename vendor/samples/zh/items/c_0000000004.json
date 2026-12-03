@@ -8,284 +8,146 @@
   "chapters": [
     {
       "id": "ch_0000000001",
-      "title": "第 1 集",
+      "title": "老友记 · 第一季",
       "sections": [
         {
           "id": "s_0000000001",
           "title": "第 1 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468227?ep_id=468227"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000002",
-      "title": "第 2 集",
-      "sections": [
+        },
         {
           "id": "s_0000000002",
           "title": "第 2 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468228?ep_id=468228"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000003",
-      "title": "第 3 集",
-      "sections": [
+        },
         {
           "id": "s_0000000003",
           "title": "第 3 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468229?ep_id=468229"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000004",
-      "title": "第 4 集",
-      "sections": [
+        },
         {
           "id": "s_0000000004",
           "title": "第 4 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468253?ep_id=468253"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000005",
-      "title": "第 5 集",
-      "sections": [
+        },
         {
           "id": "s_0000000005",
           "title": "第 5 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468255?ep_id=468255"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000006",
-      "title": "第 6 集",
-      "sections": [
+        },
         {
           "id": "s_0000000006",
           "title": "第 6 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468258?ep_id=468258"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000007",
-      "title": "第 7 集",
-      "sections": [
+        },
         {
           "id": "s_0000000007",
           "title": "第 7 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468262?ep_id=468262"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000008",
-      "title": "第 8 集",
-      "sections": [
+        },
         {
           "id": "s_0000000008",
           "title": "第 8 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468269?ep_id=468269"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000009",
-      "title": "第 9 集",
-      "sections": [
+        },
         {
           "id": "s_0000000009",
           "title": "第 9 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468274?ep_id=468274"
-        }
-      ]
-    },
-    {
-      "id": "ch_000000000a",
-      "title": "第 10 集",
-      "sections": [
+        },
         {
           "id": "s_000000000a",
           "title": "第 10 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468276?ep_id=468276"
-        }
-      ]
-    },
-    {
-      "id": "ch_000000000b",
-      "title": "第 11 集",
-      "sections": [
+        },
         {
           "id": "s_000000000b",
           "title": "第 11 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468281?ep_id=468281"
-        }
-      ]
-    },
-    {
-      "id": "ch_000000000c",
-      "title": "第 12 集",
-      "sections": [
+        },
         {
           "id": "s_000000000c",
           "title": "第 12 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468299?ep_id=468299"
-        }
-      ]
-    },
-    {
-      "id": "ch_000000000d",
-      "title": "第 13 集",
-      "sections": [
+        },
         {
           "id": "s_000000000d",
           "title": "第 13 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468302?ep_id=468302"
-        }
-      ]
-    },
-    {
-      "id": "ch_000000000e",
-      "title": "第 14 集",
-      "sections": [
+        },
         {
           "id": "s_000000000e",
           "title": "第 14 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468305?ep_id=468305"
-        }
-      ]
-    },
-    {
-      "id": "ch_000000000f",
-      "title": "第 15 集",
-      "sections": [
+        },
         {
           "id": "s_000000000f",
           "title": "第 15 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468306?ep_id=468306"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000010",
-      "title": "第 16 集",
-      "sections": [
+        },
         {
           "id": "s_0000000010",
           "title": "第 16 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468307?ep_id=468307"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000011",
-      "title": "第 17 集",
-      "sections": [
+        },
         {
           "id": "s_0000000011",
           "title": "第 17 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468308?ep_id=468308"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000012",
-      "title": "第 18 集",
-      "sections": [
+        },
         {
           "id": "s_0000000012",
           "title": "第 18 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468310?ep_id=468310"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000013",
-      "title": "第 19 集",
-      "sections": [
+        },
         {
           "id": "s_0000000013",
           "title": "第 19 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468311?ep_id=468311"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000014",
-      "title": "第 20 集",
-      "sections": [
+        },
         {
           "id": "s_0000000014",
           "title": "第 20 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468313?ep_id=468313"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000015",
-      "title": "第 21 集",
-      "sections": [
+        },
         {
           "id": "s_0000000015",
           "title": "第 21 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468314?ep_id=468314"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000016",
-      "title": "第 22 集",
-      "sections": [
+        },
         {
           "id": "s_0000000016",
           "title": "第 22 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468316?ep_id=468316"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000017",
-      "title": "第 23 集",
-      "sections": [
+        },
         {
           "id": "s_0000000017",
           "title": "第 23 集",
           "done": false,
           "loc": "https://www.bilibili.com/bangumi/play/ep468317?ep_id=468317"
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000018",
-      "title": "第 24 集",
-      "sections": [
+        },
         {
           "id": "s_0000000018",
           "title": "第 24 集",

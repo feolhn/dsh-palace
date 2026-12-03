@@ -9,33 +9,71 @@
   "chapters": [
     {
       "id": "ch_0000000001",
-      "title": "读题和拆题",
+      "title": "Write Here, Right Now · Aaron Tucker & Paul Chafe",
       "sections": [
         {
           "id": "s_0000000001",
-          "title": "读题和拆题",
+          "title": "第 1 章：时间站在你这一边",
           "done": false
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000002",
-      "title": "给主张找证据",
-      "sections": [
+        },
         {
           "id": "s_0000000002",
-          "title": "给主张找证据",
+          "title": "第 2 章：证据",
           "done": false
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000003",
-      "title": "回读和修改",
-      "sections": [
+        },
         {
           "id": "s_0000000003",
-          "title": "回读和修改",
+          "title": "第 3 章：完整的三层论点",
+          "done": false
+        },
+        {
+          "id": "s_0000000004",
+          "title": "第 4 章：从论点到文章",
+          "done": false
+        },
+        {
+          "id": "s_0000000005",
+          "title": "第 5 章：保持重点和目的：正文段落",
+          "done": false
+        },
+        {
+          "id": "s_0000000006",
+          "title": "第 6 章：最后一步：结论和最终检查",
+          "done": false
+        },
+        {
+          "id": "s_0000000007",
+          "title": "第 7 章：形成自己的论证",
+          "done": false
+        },
+        {
+          "id": "s_0000000008",
+          "title": "第 8 章：收集研究资料与建立证据",
+          "done": false
+        },
+        {
+          "id": "s_0000000009",
+          "title": "第 9 章：迈向充分研究的论文",
+          "done": false
+        },
+        {
+          "id": "s_000000000a",
+          "title": "第 10 章：加入对话：一手资料、二手资料与写作者",
+          "done": false
+        },
+        {
+          "id": "s_000000000b",
+          "title": "第 11 章：修改和完善论点与提纲",
+          "done": false
+        },
+        {
+          "id": "s_000000000c",
+          "title": "第 12 章：我完成了什么？结论与最终评估",
+          "done": false
+        },
+        {
+          "id": "s_000000000d",
+          "title": "第 13 章：引用文献",
           "done": false
         }
       ]

@@ -9,33 +9,71 @@
   "chapters": [
     {
       "id": "ch_0000000001",
-      "title": "Close reading",
+      "title": "Write Here, Right Now · Aaron Tucker & Paul Chafe",
       "sections": [
         {
           "id": "s_0000000001",
-          "title": "Close reading",
+          "title": "Chapter 1: Time is on Your Side",
           "done": false
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000002",
-      "title": "Draft a working thesis",
-      "sections": [
+        },
         {
           "id": "s_0000000002",
-          "title": "Draft a working thesis",
+          "title": "Chapter 2: Evidence",
           "done": false
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000003",
-      "title": "Check your evidence",
-      "sections": [
+        },
         {
           "id": "s_0000000003",
-          "title": "Check your evidence",
+          "title": "Chapter 3: The Full Three Storey Thesis",
+          "done": false
+        },
+        {
+          "id": "s_0000000004",
+          "title": "Chapter 4: From Thesis to Essay",
+          "done": false
+        },
+        {
+          "id": "s_0000000005",
+          "title": "Chapter 5: Maintaining Focus and Purpose: The Body Paragraphs",
+          "done": false
+        },
+        {
+          "id": "s_0000000006",
+          "title": "Chapter 6: One Last Time Before You Go: The Conclusion and Final Review",
+          "done": false
+        },
+        {
+          "id": "s_0000000007",
+          "title": "Chapter 7: Making Your Own Argument",
+          "done": false
+        },
+        {
+          "id": "s_0000000008",
+          "title": "Chapter 8: Gathering Research and Establishing Evidence",
+          "done": false
+        },
+        {
+          "id": "s_0000000009",
+          "title": "Chapter 9: Towards the Well-Researched Paper",
+          "done": false
+        },
+        {
+          "id": "s_000000000a",
+          "title": "Chapter 10: Joining the Conversation: Primary Sources, Secondary Sources, and You",
+          "done": false
+        },
+        {
+          "id": "s_000000000b",
+          "title": "Chapter 11: Editing and Evolving the Thesis and Outline",
+          "done": false
+        },
+        {
+          "id": "s_000000000c",
+          "title": "Chapter 12: What Have I Accomplished? Conclusion and Final Assessment",
+          "done": false
+        },
+        {
+          "id": "s_000000000d",
+          "title": "Chapter 13: Works Cited",
           "done": false
         }
       ]

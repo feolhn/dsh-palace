@@ -8,34 +8,55 @@
   "chapters": [
     {
       "id": "ch_0000000001",
-      "title": "Meet your guitar",
+      "title": "Beginner Guitar Course Grade 1 · JustinGuitar",
       "sections": [
         {
           "id": "s_0000000001",
-          "title": "Meet your guitar",
-          "done": false
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000002",
-      "title": "Learn A and D",
-      "sections": [
+          "title": "Module 0: Before You Begin: Guitar Basics",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/before-you-begin-guitar-basics"
+        },
         {
           "id": "s_0000000002",
-          "title": "Learn A and D",
-          "done": false
-        }
-      ]
-    },
-    {
-      "id": "ch_0000000003",
-      "title": "Play your first song",
-      "sections": [
+          "title": "Module 1: A & D Chords: Play Your First Song!",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/a-d-chords-play-your-first-song"
+        },
         {
           "id": "s_0000000003",
-          "title": "Play your first song",
-          "done": false
+          "title": "Module 2: Rhythm & Chord Changes + Your First Riff!",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/module-2-the-e-gunn"
+        },
+        {
+          "id": "s_0000000004",
+          "title": "Module 3: Capo, Minor Chords & Up Strums",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/capo-minor-chords-up-strums"
+        },
+        {
+          "id": "s_0000000005",
+          "title": "Module 4: Metronome, Stretches & THE Pattern",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/metronome-stretches-the-pattern"
+        },
+        {
+          "id": "s_0000000006",
+          "title": "Module 5: Basic Theory & Strumming Development",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/basic-theory-strumming-development"
+        },
+        {
+          "id": "s_0000000007",
+          "title": "Module 6: 6:8 Time, Fast Changes & Alternate Picking",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/6-8-time-fast-changes-alternate-picking"
+        },
+        {
+          "id": "s_0000000008",
+          "title": "Module 7: Air Changes, Dynamics & Consolidation!",
+          "done": false,
+          "loc": "https://www.justinguitar.com/modules/air-changes-dynamics-consolidation"
         }
       ]
     }
