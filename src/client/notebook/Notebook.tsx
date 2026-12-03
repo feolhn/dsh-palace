@@ -301,15 +301,15 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
           </div>
         )
         : k.note && <Markdown className="nb-note" text={k.note} />}
-      {k.answer && (showAnswer
-        ? <Markdown className="nb-answer" text={k.answer} />
-        : <button type="button" className="nb-link" onClick={() => setShowAnswer(true)}>看答案</button>)}
+      {k.answer && showAnswer && <Markdown className="nb-answer" text={k.answer} />}
       <footer className="nb-row">
         {k.type === 'mistake' && (
           <button type="button" className="nb-link" onClick={() => void run('updateCard', { id: item.id, cardId: k.id, status: k.status === 'mastered' ? 'todo' : 'mastered' })}>
             {k.status === 'mastered' ? '放回待重做' : '已掌握'}
           </button>
         )}
+        {/* 看答案和其他操作放在一排，点一下展开、再点收起 */}
+        {k.answer && <button type="button" className="nb-link" aria-expanded={showAnswer} onClick={() => setShowAnswer(!showAnswer)}>{showAnswer ? '收起答案' : '看答案'}</button>}
         {editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? '改想法' : '写想法'}</button>}
         {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-link" onClick={() => setSharing(true)}>分享</button>}
         <span className="nb-spacer" />
