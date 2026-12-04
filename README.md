@@ -1,5 +1,7 @@
 <!-- 头图（1280×640，不透明，也用作 GitHub 社交预览）：assets/readme/hero.png，出图后放在这里 -->
 
+<p align="right"><b>简体中文</b> · <a href="README.en.md">English</a></p>
+
 <h1 align="center">Memory Palace</h1>
 
 <p align="center"><b>一个懂你在想什么的 AI</b></p>

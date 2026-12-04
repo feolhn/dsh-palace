@@ -59,9 +59,10 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
   }
 
   const switchLanguage = async (next: LanguageChoice) => {
-    // 界面和示例一起换。实际语言没变（比如「跟随系统」换成同一种语言）只记偏好，不重建示例，免得冲掉用户在示例里写的东西
+    // 界面和示例一起换。实际语言没变（比如「跟随系统」换成同一种语言），或示例已经收起，只记偏好：
+    // 不重建示例，免得冲掉用户在示例里写的东西，也不把收起的示例放回来；以后「放回全部示例」按新语言放
     // 失败就什么都不改：界面和画布都还是原来的语言
-    if (languageOf(next) !== language() && await run('reseedSamples', { lang: languageOf(next) }) === undefined) return
+    if (count > 0 && languageOf(next) !== language() && await run('reseedSamples', { lang: languageOf(next) }) === undefined) return
     setChoice(next)
     setLanguageChoice(next)
   }

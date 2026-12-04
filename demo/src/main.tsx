@@ -93,7 +93,7 @@ function DemoChat({ scope, lines }: { scope: string; lines: ChatLine[] | undefin
 /** 「ⓘ」：打开「关于 Palace」分组。用插件自己的交互：轴测视图里分组是摊开的，先切回平面，再在分组格子上点一下 */
 const ABOUT = 'c_ffffff0000' // 「关于 Palace」分组的 id（demo/data/palace.json）：访客能改分组名，不能按标题找
 async function openAbout(): Promise<void> {
-    const flat = document.querySelector<HTMLButtonElement>('.mp-view-toggle[aria-pressed="true"]')
+    const flat = document.querySelector<HTMLButtonElement>('.mp-view-toggle[aria-keyshortcuts="I"][aria-pressed="true"]')
   if (flat !== null) { flat.click(); await new Promise(r => setTimeout(r, 900)) }
   const el = document.querySelector(`.mp-cell[data-cell-id="${ABOUT}"]`)
   if (el === null) return
