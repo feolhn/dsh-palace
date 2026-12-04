@@ -103,3 +103,16 @@ test('对话背景：me、索引、当前格子的 wiki 和电弧', async () => 
   assert.doesNotMatch(memory.context({}), /当前格子/)
   assert.ok(memory.context({ maxChars: 300 }).length <= 300)
 })
+
+test('示例：打开时 AI 知道是哪一格、能读详情，但什么都写不进去', async () => {
+  const { store, memory, call, a, b } = await setup()
+  await store.mutate(tx => { tx.palace.cells.find(c => c.id === a.id).sample = true })
+  const context = memory.context({ itemId: a.id })
+  assert.match(context, /当前格子《了不起的盖茨比》是示例/)
+  assert.doesNotMatch(context, /- 了不起的盖茨比 id=/)
+  assert.doesNotMatch(memory.context({ itemId: b.id }), /是示例/)
+  assert.match(await call('palace_overview', { item_id: a.id }), /《了不起的盖茨比》目录/)
+  assert.doesNotMatch(await call('palace_overview', {}), /了不起的盖茨比/)
+  assert.match(await call('palace_add_card', { item_id: a.id, type: 'thought', note: '试试' }), /格子不存在/)
+  assert.match(await call('palace_wiki_write', { target: a.id, body: 'x' }), /操作失败/)
+})

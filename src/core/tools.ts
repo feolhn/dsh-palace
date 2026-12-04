@@ -45,8 +45,9 @@ function describe(store: PalaceStore, active: string | undefined): string {
   return lines.join('\n')
 }
 
+/** 详情也能读示例：用户打开示例问 AI 时要读得到；总列表仍不列示例。 */
 function itemDetail(store: PalaceStore, id: string): string {
-  const cell = store.getPalace().cells.find(c => c.id === id)
+  const cell = store.getLayout().cells.find(c => c.id === id)
   if (cell === undefined || cell.kind === 'group') throw new ShelfError('格子不存在')
   const item = store.getItem(id)
   const outline = item.chapters.length === 0
@@ -425,6 +426,8 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       },
     },
   ]
+  // 示例对 AI 只读：用户打开示例问 AI 时要读得到，其余工具一律当它不存在
+  const sampleReadable = new Set(['palace_overview', 'palace_read'])
   return tools.map(tool => ({
     ...tool,
     async execute(args, options) {
@@ -433,7 +436,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
         if (Array.isArray(args.items)) ids.push(...args.items.map(entry => entry.item_id))
         const requested = ids.filter(id => id !== undefined)
         if (requested.length > 0) {
-          const cells = store.getPalace().cells
+          const cells = sampleReadable.has(tool.name) ? store.getLayout().cells : store.getPalace().cells
           if (requested.some(id => !cells.some(cell => cell.id === id))) throw new ShelfError('格子不存在')
         }
         return tool.execute(args, options)
