@@ -44,6 +44,7 @@
     "test": "node --import ./test/stubs/register.mjs --test test/*.test.mjs",
     "verify": "tsc --noEmit && pnpm test && node scripts/check-privacy.mjs && node scripts/build.mjs && npm --prefix demo install --no-audit --no-fund --silent && node demo/build.mjs",
     "demo": "npm --prefix demo install --no-audit --no-fund --silent && node demo/build.mjs --serve",
+    "promo": "npm --prefix demo install --no-audit --no-fund --silent && node demo/promo/shoot.mjs",
     "check-privacy": "node scripts/check-privacy.mjs",
     "setup": "git config core.hooksPath .githooks"
   },
