@@ -28,7 +28,7 @@ export interface Cell {
   subtitle?: string
   /** 图标名（vendor/themes/<皮肤>/icons/<icon>.*）。不填时按 id 挑一个固定的。 */
   icon?: string
-  /** 点开直接用浏览器打开的网址（http / https），不进阅览室。目前只有首次打开时放的「什么是 Memory Palace」（#107） */
+  /** 房间里「在浏览器打开」的网址（http / https），不进阅览室。目前是微信读书的原文链接；老版本首次打开时放过一格「什么是 Memory Palace」（#107） */
   href?: string
   sample?: boolean
   createdAt: string
