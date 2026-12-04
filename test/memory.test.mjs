@@ -113,6 +113,7 @@ test('示例：打开时 AI 知道是哪一格、能读详情，但什么都写�
   assert.doesNotMatch(memory.context({ itemId: b.id }), /是示例/)
   assert.match(await call('palace_overview', { item_id: a.id }), /《了不起的盖茨比》目录/)
   assert.doesNotMatch(await call('palace_overview', {}), /了不起的盖茨比/)
+  assert.match(await call('palace_read', { item_id: a.id, pages: [1] }), /不是 PDF/) // 只读名单放行了示例
   assert.match(await call('palace_add_card', { item_id: a.id, type: 'thought', note: '试试' }), /格子不存在/)
   assert.match(await call('palace_wiki_write', { target: a.id, body: 'x' }), /操作失败/)
 })
