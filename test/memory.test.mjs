@@ -105,10 +105,15 @@ test('对话背景：me、索引、当前格子的 wiki 和电弧', async () => 
 })
 
 test('示例：打开时 AI 知道是哪一格、能读详情，但什么都写不进去', async () => {
-  const { store, memory, call, a, b } = await setup()
+  const { store, memory, active, call, a, b } = await setup()
   await store.mutate(tx => { tx.palace.cells.find(c => c.id === a.id).sample = true })
+  await core.setOutline(store, { id: a.id, chapters: [{ title: '朝花夕拾 · 鲁迅', sections: [{ title: '小引' }] }] })
   const context = memory.context({ itemId: a.id })
   assert.match(context, /当前格子《了不起的盖茨比》是示例/)
+  assert.match(context, /作品看目录：朝花夕拾 · 鲁迅/)
+  active.set('s1', a.id)
+  assert.match(await call('palace_overview', {}), new RegExp(`当前打开的是示例格子《了不起的盖茨比》 id=${a.id}`))
+  active.delete('s1')
   assert.doesNotMatch(context, /- 了不起的盖茨比 id=/)
   assert.doesNotMatch(memory.context({ itemId: b.id }), /是示例/)
   assert.match(await call('palace_overview', { item_id: a.id }), /《了不起的盖茨比》目录/)

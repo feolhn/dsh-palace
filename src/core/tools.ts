@@ -36,12 +36,14 @@ function cellLine(store: PalaceStore, c: Cell, active: string | undefined): stri
 
 function describe(store: PalaceStore, active: string | undefined): string {
   const cells = store.getPalace().cells
-  if (cells.length === 0) return '宫殿是空的。'
-  const lines: string[] = []
+  const lines: string[] = cells.length === 0 ? ['宫殿是空的。'] : []
   for (const c of cells.filter(x => x.parentId === null || !cells.some(parent => parent.id === x.parentId))) {
     lines.push(cellLine(store, c, active))
     for (const child of cells.filter(x => x.parentId === c.id)) lines.push(`  ${cellLine(store, child, active)}`)
   }
+  // 示例不进列表，但用户正打开它时要说清楚，免得 AI 以为「没列出 = 没打开」
+  const sample = active === undefined ? undefined : store.getLayout().cells.find(c => c.id === active && c.sample)
+  if (sample) lines.push(`用户当前打开的是示例格子《${sample.title}》 id=${sample.id}（不在上面的列表里，只能读：传 item_id 查看详情）`)
   return lines.join('\n')
 }
 

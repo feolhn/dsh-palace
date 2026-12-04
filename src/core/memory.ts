@@ -392,7 +392,8 @@ export class Memory {
     } else if (opts.itemId !== undefined) {
       // 示例不进记忆和索引，但用户正看着它时得让 AI 知道是哪一格，否则 AI 只能去联网猜
       const sample = this.store.getLayout().cells.find(c => c.id === opts.itemId && c.sample && c.kind !== 'group')
-      if (sample) parts.push(`### 当前格子《${sample.title}》是示例\n随插件附带，不是用户自己的格子。你可以用 palace_overview(item_id="${sample.id}") 读它的目录和卡片来回答，`
+      const outline = sample ? this.store.getItem(sample.id).chapters.map(c => c.title).join('、') : ''
+      if (sample) parts.push(`### 当前格子《${sample.title}》是示例\n格子名只是示例的展示名${outline ? `，作品看目录：${outline}` : ''}。随插件附带，不是用户自己的格子。你可以用 palace_overview(item_id="${sample.id}") 读它的目录和卡片来回答，`
         + `但不能往里写，记忆也不记录它。用户想在这一格记东西、或让你整理时，请他先点下方「转化成我的」。`)
     }
     const out = parts.join('\n\n')
