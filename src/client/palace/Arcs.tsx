@@ -6,6 +6,7 @@
 import type { CSSProperties } from 'react'
 import type { Cell } from '../../shared/palace.ts'
 import type { Arc } from './data.ts'
+import { t } from '../i18n.ts'
 import { arcPaths, project, type Matrix } from './projection.ts'
 
 const PER_CELL = 5
@@ -71,7 +72,7 @@ export function Arcs({ arcs, cells, hover, amount, m, cam, size, B, worldCell }:
       </svg>
       {drawn.filter(d => d.related).map(({ arc, geo }) => (
         <div key={`${arc.from}|${arc.to}`} className="mp-arc-why" style={{ left: geo.apex.x, top: geo.apex.y, opacity: amount }}>
-          {arc.why}{arc.strands > 1 && <span> · {arc.strands} 股</span>}
+          {arc.why}{arc.strands > 1 && <span> · {t('palace.strands', { n: arc.strands })}</span>}
         </div>
       ))}
     </>

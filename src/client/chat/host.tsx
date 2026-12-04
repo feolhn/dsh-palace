@@ -8,6 +8,7 @@
  */
 import { createContext, useContext, type ReactNode } from 'react'
 import { setDraft } from '../chat.ts'
+import { t } from '../i18n.ts'
 
 /** 子 slot 名：一个 session 作用域的对话位置。Harness 要求子 slot 名全局唯一，全屏和右侧栏各用一个。 */
 export const CHAT_SLOT = 'dsh-palace.chat'
@@ -120,10 +121,10 @@ export function ChatSlotPanel({ sessionId, useSession, useConversation, useSessi
     <div className="mp-chat-shell">
       <div className="mp-chat-intro">
         <span className="mp-chat-mark" aria-hidden="true">✧</span>
-        <p>从一个念头开始。</p>
+        <p>{t('app.chatStart')}</p>
         {intro.context && <p className="mp-chat-context">{intro.context}</p>}
-        <span className="mp-chat-example">可以从这里聊起</span>
-        {intro.prompts.map(t => <button key={t} type="button" className="mp-chat-prompt" onClick={e => pick(e.currentTarget, t)}>{t}</button>)}
+        <span className="mp-chat-example">{t('app.chatExamples')}</span>
+        {intro.prompts.map(p => <button key={p} type="button" className="mp-chat-prompt" onClick={e => pick(e.currentTarget, p)}>{p}</button>)}
       </div>
       {content}
     </div>

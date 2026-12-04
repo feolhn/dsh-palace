@@ -4,6 +4,7 @@
  */
 import type { OutlineInput } from '../../shared/palace.ts'
 import { apiUrl } from '../api.ts'
+import { t } from '../i18n.ts'
 import { wordFromPoint } from './lookup.ts'
 
 /* epub.js 没有类型包，这里只声明用到的部分 */
@@ -55,7 +56,7 @@ function script(name: string): Promise<void> {
     const el = document.createElement('script')
     el.src = apiUrl('asset', { f: `reader/${name}` })
     el.onload = () => resolve()
-    el.onerror = () => { el.remove(); reject(new Error(`阅读器脚本加载失败（${name}）`)) }
+    el.onerror = () => { el.remove(); reject(new Error(t('reader.scriptFailedNamed', { name }))) }
     document.head.append(el)
   })
 }
@@ -66,7 +67,7 @@ export function loadEpub(): Promise<EpubFactory> {
   loading ??= (async () => {
     if (w.JSZip === undefined) await script('jszip.min.js')
     if (w.ePub === undefined) await script('epub.min.js')
-    if (w.ePub === undefined) throw new Error('阅读器脚本加载失败')
+    if (w.ePub === undefined) throw new Error(t('reader.scriptFailed'))
     return w.ePub
   })().catch((e: Error) => { loading = undefined; throw e })
   return loading
@@ -146,12 +147,12 @@ export async function mountEpub(el: HTMLElement, opts: {
   const book = ePub(opts.data)
   // 文件损坏时 epub.js 不会让 ready 失败，而是发 openFailed；再加个超时兜底
   await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('打开超时')), 30_000)
+    const timer = setTimeout(() => reject(new Error(t('reader.openTimeout'))), 30_000)
     book.on('openFailed', (e) => { clearTimeout(timer); reject(e) })
     book.ready.then(() => { clearTimeout(timer); resolve() }, (e: Error) => { clearTimeout(timer); reject(e) })
   }).catch((e: Error) => {
     try { book.destroy() } catch { /* 已经坏了 */ }
-    throw new Error(`这本 EPUB 打不开，可能文件损坏或没下载完整（${e?.message ?? e}）`)
+    throw new Error(t('reader.epubOpenFailed', { msg: e?.message ?? e }))
   })
   const toc = await book.loaded.navigation.then(n => n.toc, () => [] as NavItem[])
   const hrefs = flatHrefs(toc)

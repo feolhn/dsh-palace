@@ -2,8 +2,9 @@
  * 宫殿数据：全局共享一份，有人在看时每 1.5 秒查一次 rev，变了就重新拉取（AI 改了数据，界面能跟上）。
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { sampleLanguage, type CellSummary, type Item, type Palace } from '../../shared/palace.ts'
+import { type CellSummary, type Item, type Palace } from '../../shared/palace.ts'
 import { apiUrl, post, readJson } from '../api.ts'
+import { language } from '../i18n.ts'
 
 interface State {
   palace?: Palace
@@ -37,7 +38,7 @@ export function refreshPalace(): Promise<void> {
       const seeded = 'dsh-palace:seeded:' + r.dataDir
       if (!r.needsSeed || localStorage.getItem(seeded)) return r
       // 等播种结束再发布数据，首屏不会短暂显示空画布。
-      await post('op', { op: 'seedSamples', args: { lang: sampleLanguage(navigator.language) } })
+      await post('op', { op: 'seedSamples', args: { lang: language() } })
       localStorage.setItem(seeded, '1')
       seededNow = true
       return loadPalace()

@@ -3,6 +3,7 @@
  * 草稿存在 card.share 里（停手 0.6 秒自动保存），下次打开接着改。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { t } from '../i18n.ts'
 import { PanelOverlay } from '../host.tsx'
 import type { Card } from '../../shared/palace.ts'
 import { palaceOp } from '../palace/data.ts'
@@ -24,7 +25,7 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
   const [draft, setDraft] = useState<ShareDraft>(() => draftFor(card.share, texts, defaultPaper()))
   const [status, setStatus] = useState('')
   // 还没画出第一帧时也算「有问题」，不能导出
-  const [problem, setProblem] = useState<string | undefined>('正在排版…')
+  const [problem, setProblem] = useState<string | undefined>(t('share.layouting'))
   // 画布在浮层里，晚于本组件挂载：用 state 记住它，挂上后触发绘制
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null)
   const canvas = useRef<HTMLCanvasElement | null>(null)
@@ -51,11 +52,11 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
       pending.current = undefined
       try {
         await palaceOp('updateCard', { id: itemId, cardId: card.id, share: mergeDraft(card.share, next) })
-        setStatus('草稿已保存')
+        setStatus(t('share.draftSaved'))
         return true
       } catch (e) {
         pending.current ??= next
-        setStatus(`草稿保存失败：${(e as Error).message}`)
+        setStatus(t('share.draftSaveFailed', { error: (e as Error).message }))
         return false
       }
     })
@@ -88,7 +89,7 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
       if (stale || !ctx) return
       const result = layout(draft, texts, sourceOf(draft, fallbackSource), measurer(ctx, draft))
       draw(ctx, draft, result, !flatPaper())
-      setProblem(result.empty ? '请选择要分享的文字。' : result.overflow ? '文字放不下一张纸，请少选一些，或者把字号调小。' : undefined)
+      setProblem(result.empty ? t('share.pickText') : result.overflow ? t('share.overflow') : undefined)
     })
     return () => { stale = true }
   }, [draft, card.quote, card.note, fallbackSource, canvasEl]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -104,11 +105,11 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
     await rendering.current
     const el = canvas.current
     const blob = el ? await new Promise<Blob | null>(resolve => el.toBlob(resolve, 'image/png')) : null
-    if (!blob) { setStatus('图片导出失败，请重试'); return }
+    if (!blob) { setStatus(t('share.exportFailed')); return }
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${title.replace(/[\\/:*?"<>|]/g, '').slice(0, 40) || '卡片'}-分享.png`
+    a.download = `${title.replace(/[\\/:*?"<>|]/g, '').slice(0, 40) || t('share.fileCard')}${t('share.fileSuffix')}.png`
     document.body.append(a)
     a.click()
     a.remove()
@@ -121,15 +122,15 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
   return (
     <PanelOverlay>
     <div className="sh-backdrop" onPointerDown={e => { if (e.target === e.currentTarget) close() }}>
-      <div className="sh-dialog" role="dialog" aria-label="分享卡片">
+      <div className="sh-dialog" role="dialog" aria-label={t('share.title')}>
         <header className="sh-head">
           <div>
             <div className="sh-eyebrow">A THOUGHT TO KEEP</div>
-            <h2>分享卡片</h2>
+            <h2>{t('share.title')}</h2>
           </div>
           <span className="sh-status">{status}</span>
-          <button type="button" className="sh-btn sh-primary" disabled={problem !== undefined} onClick={() => void exportPng()}>导出 PNG</button>
-          <button type="button" className="sh-close" aria-label="关闭" onClick={close}>×</button>
+          <button type="button" className="sh-btn sh-primary" disabled={problem !== undefined} onClick={() => void exportPng()}>{t('share.exportPng')}</button>
+          <button type="button" className="sh-close" aria-label={t('common.close')} onClick={close}>×</button>
         </header>
         <div className="sh-body">
           <div className="sh-stage">
@@ -137,43 +138,43 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
             <div className={problem ? 'sh-feedback sh-error' : 'sh-feedback'}>{problem ?? '3 : 4 · 1080 × 1440 PNG'}</div>
           </div>
           <div className="sh-panel">
-            <Field label="纸色">
+            <Field label={t('share.paper')}>
               <div className="sh-swatches">
                 {PAPERS.map(c => (
                   <button key={c} type="button" aria-label={c} aria-pressed={draft.color === c} style={{ background: c }} onClick={() => update({ color: c })} />
                 ))}
-                <input type="color" value={draft.color} aria-label="自定义纸色" onChange={e => update({ color: e.target.value })} />
+                <input type="color" value={draft.color} aria-label={t('share.customPaper')} onChange={e => update({ color: e.target.value })} />
               </div>
             </Field>
-            <Field label="字体">
+            <Field label={t('share.font')}>
               <select value={draft.font} onChange={e => update({ font: e.target.value as FontId })}>
-                {Object.entries(FONTS).map(([id, f]) => <option key={id} value={id}>{f.label}</option>)}
+                {Object.entries(FONTS).map(([id, f]) => <option key={id} value={id}>{t(f.labelKey)}</option>)}
               </select>
             </Field>
-            <Field label="对齐">
+            <Field label={t('share.align')}>
               <div className="sh-seg">
                 {(['left', 'center'] as const).map(a => (
-                  <button key={a} type="button" aria-pressed={draft.align === a} onClick={() => update({ align: a })}>{a === 'left' ? '居左' : '居中'}</button>
+                  <button key={a} type="button" aria-pressed={draft.align === a} onClick={() => update({ align: a })}>{a === 'left' ? t('share.alignLeft') : t('share.alignCenter')}</button>
                 ))}
               </div>
             </Field>
 
             {texts.quote && (
-              <TextPart label="原文" text={texts.quote} shown={draft.showQuote} ranges={draft.ranges.quote}
+              <TextPart label={t('share.quote')} text={texts.quote} shown={draft.showQuote} ranges={draft.ranges.quote}
                 size={draft.size} onShown={v => update({ showQuote: v })} onRanges={r => setRanges('quote', r)} onSize={v => update({ size: v })} />
             )}
             {texts.note && (
-              <TextPart label="想法" text={texts.note} shown={draft.showNote} ranges={draft.ranges.note}
+              <TextPart label={t('share.note')} text={texts.note} shown={draft.showNote} ranges={draft.ranges.note}
                 size={draft.noteSize} onShown={v => update({ showNote: v })} onRanges={r => setRanges('note', r)} onSize={v => update({ noteSize: v })} />
             )}
 
             <section className="sh-part">
-              <label className="sh-check"><input type="checkbox" checked={draft.showSource} onChange={e => update({ showSource: e.target.checked })} />出处</label>
+              <label className="sh-check"><input type="checkbox" checked={draft.showSource} onChange={e => update({ showSource: e.target.checked })} />{t('share.source')}</label>
               {draft.showSource && (
                 <>
                   <input className="sh-input" value={sourceOf(draft, fallbackSource)} onChange={e => update({ source: e.target.value })} />
                   {draft.source !== undefined && draft.source !== fallbackSource && (
-                    <button type="button" className="sh-link" onClick={() => update({ source: undefined })}>恢复默认出处</button>
+                    <button type="button" className="sh-link" onClick={() => update({ source: undefined })}>{t('share.resetSource')}</button>
                   )}
                 </>
               )}
@@ -245,14 +246,14 @@ function TextPart({ label, text, shown, ranges, size, onShown, onRanges, onSize 
         <>
           <div ref={box} className="sh-pick" onPointerUp={pick}>{pieces}</div>
           <div className="sh-row">
-            <span>{count} 字已选</span>
+            <span>{t('share.selected', { n: count })}</span>
             <span className="sh-spacer" />
-            {!all && <button type="button" className="sh-link" onClick={() => onRanges([[0, text.length]])}>全选</button>}
-            {list.length > 0 && <button type="button" className="sh-link" onClick={() => onRanges([])}>清空</button>}
+            {!all && <button type="button" className="sh-link" onClick={() => onRanges([[0, text.length]])}>{t('share.selectAll')}</button>}
+            {list.length > 0 && <button type="button" className="sh-link" onClick={() => onRanges([])}>{t('share.clear')}</button>}
           </div>
           <label className="sh-range">
-            <span>字号 {size}</span>
-            <input type="range" min={label === '想法' ? 18 : 28} max={76} value={size} onChange={e => onSize(Number(e.target.value))} />
+            <span>{t('share.fontSize', { n: size })}</span>
+            <input type="range" min={label === t('share.note') ? 18 : 28} max={76} value={size} onChange={e => onSize(Number(e.target.value))} />
           </label>
         </>
       )}

@@ -14,11 +14,14 @@ function fresh(t) {
   return new PalaceStore(dir)
 }
 
-test('当前版本必须有两三行随包发布的更新说明', () => {
+test('每一版都有中英两份更新说明，当前版本各两三行', () => {
   const entries = JSON.parse(readFileSync(new URL('../whats-new.json', import.meta.url), 'utf8'))
-  const notes = entries[version]
-  assert.ok(Array.isArray(notes) && notes.length >= 2 && notes.length <= 3 && notes.every(line => typeof line === 'string' && line.trim()),
-    `请在 whats-new.json 给 ${version} 写两三行更新说明`)
+  const lines = list => Array.isArray(list) && list.length > 0 && list.every(line => typeof line === 'string' && line.trim())
+  for (const [v, notes] of Object.entries(entries)) {
+    assert.ok(lines(notes.zh) && lines(notes.en) && notes.zh.length === notes.en.length, `whats-new.json 的 ${v} 要有行数相同的 zh 和 en`)
+  }
+  const current = entries[version]
+  assert.ok(current !== undefined && current.zh.length >= 2 && current.zh.length <= 3, `请在 whats-new.json 给 ${version} 写两三行中英更新说明`)
 })
 
 test('只比较正式版，两个宿主共享当天的一次检查和缓存', async t => {
@@ -50,7 +53,7 @@ test('离线、预发布和当前版本都没有更新提示，当天失败也�
     const result = await checkForUpdate(store, fetcher)
     assert.equal(result.updateAvailable, false)
     assert.equal(result.latestVersion, null)
-    assert.ok(result.whatsNew.length > 0)
+    assert.ok(result.whatsNew.zh.length > 0 && result.whatsNew.en.length > 0)
     let retried = false
     assert.deepEqual(await checkForUpdate(store, async () => { retried = true; throw new Error() }), result)
     assert.equal(retried, false)

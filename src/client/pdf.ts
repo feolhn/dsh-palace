@@ -5,6 +5,7 @@
 import { getDocument, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist'
 import workerSource from 'pdfjs-dist/build/pdf.worker.min.mjs?raw'
 import { apiUrl } from './api.ts'
+import { t } from './i18n.ts'
 
 let sharedWorker: PDFWorker | undefined
 
@@ -31,7 +32,7 @@ export function loadPdf(id: string): Promise<PDFDocumentProxy> {
       const response = await fetch(apiUrl('file', { id: id }))
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string }
-        throw new Error(body.error ?? `PDF 读取失败（HTTP ${response.status}）`)
+        throw new Error(body.error ?? t('reader.pdfReadFailed', { status: response.status }))
       }
       const data = new Uint8Array(await response.arrayBuffer())
       return getDocument({
@@ -91,9 +92,9 @@ export async function pagesToFiles(id: string, pages: number[], title: string): 
     canvas.height = Math.floor(viewport.height)
     await page.render({ canvas, viewport }).promise
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(b => (b ? resolve(b) : reject(new Error('页面转图片失败'))), 'image/jpeg', 0.85)
+      canvas.toBlob(b => (b ? resolve(b) : reject(new Error(t('reader.pageToImageFailed')))), 'image/jpeg', 0.85)
     })
-    files.push(new File([blob], `${title}-第${n}页.jpg`, { type: 'image/jpeg' }))
+    files.push(new File([blob], t('reader.pdfPageFile', { title, n }), { type: 'image/jpeg' }))
   }
   return files
 }

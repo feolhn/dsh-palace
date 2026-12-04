@@ -256,7 +256,7 @@ function mountEpub(el: HTMLElement, opts: {
 - `seedSamples({ lang })` 仅初始化新宫殿。`recallAll({ lang })` 仅在画布没有示例时放回整套，`dismissAll({})` 收起全部，`convertSample({ id })` 转化一格。画布从格子的 `sample` 标记决定显示哪个批量操作。
 - `reseedSamples({ lang })` 一次替换全部示例，返回 `{ undoToken }`。用 `undoReseedSamples({ undoToken })` 恢复切换前的示例和进度。撤销限同一宿主进程内最后一次切换，并且宫殿在切换后未被改动。
 - `recallSample({ lang, id })`、`dismissSamples({})` 和 `GET samples` 仅供现有前端临时兼容。界面迁移完成后删除这三个接口。
-- 更新说明来自随包发布的 `whats-new.json`，缓存存放于数据目录的 `.update-check/`。更早的版本说明见 GitHub Releases。
+- 更新说明来自随包发布的 `whats-new.json`，格式为 `{ "版本": { "zh": [...], "en": [...] } }`，两种语言行数相同，前端按界面语言取一份；缓存存放于数据目录的 `.update-check/`。更早的版本说明见 GitHub Releases。
 
 ## 6. AI 工具
 

@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { Cell, CellSummary } from '../../shared/palace.ts'
 import { openSource, openWelcome, usesStaticAssets } from '../api.ts'
 import { GettingStarted } from './GettingStarted.tsx'
-import { languageOf, preferredLanguage } from './samples.ts'
+import { language, t, type Key } from '../i18n.ts'
 import { loadUpdateStatus, type UpdateStatus } from './update.ts'
 import { AddDialog } from './AddDialog.tsx'
 import { Room, RoomTabs, tabsOf } from './Room.tsx'
@@ -29,6 +29,12 @@ import { delta, matrixOf, project, spreadDrop, spreadLayout, unproject, type Mat
 import { lightScheme } from './light.ts'
 import { THEMES, setTheme, themeRoot, useThemeId } from './theme.ts'
 import { GroupNameDialog } from './GroupNameDialog.tsx'
+
+/** 皮肤名按 id 查词典；词典里没有的新皮肤就用 theme.json 里的名字。 */
+const skinName = (id: string): string => {
+  const key = `palace.skin.${id}` as Key
+  return t(key) ?? THEMES[id].name
+}
 
 /** 格子边长（scale = 1 时的像素）。 */
 const B = 268
@@ -103,12 +109,9 @@ function besideDock(beside: boolean, sx: number, sy: number, height: number) {
 /** 光球打开的对话面板大小（原型 #palace-ai-chat 是 260×350，嵌原生对话放大一些）。 */
 const ORB_CHAT = { w: 340, h: 520 }
 /** 空对话时可以点的开头（设计稿原文；宫殿的第二条是新加的）。 */
-const BOOK_PROMPTS = ['这段文字，让我想起……', '这个想法与我读过的书，有什么联系？']
-const PALACE_PROMPTS = ['这个想法与我读过的书，有什么联系？', '最近读的几本书，可以放在一起看吗？']
-const IMPORT_DRAFT = {
-  obsidian: '我想导入我的 Obsidian 笔记库。请先问我文件夹路径，再帮我商量分格方案。',
-  weread: '我想从微信读书导入书和笔记。请先看看书架，再和我商量导入范围。',
-}
+const bookPrompts = () => [t('palace.bookPrompt1'), t('palace.prompt2')]
+const palacePrompts = () => [t('palace.prompt2'), t('palace.palacePrompt2')]
+const importDraft = (source: 'obsidian' | 'weread') => t(source === 'obsidian' ? 'palace.importObsidianDraft' : 'palace.importWereadDraft')
 const VIEW_KEY = 'dsh-palace:view'
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -739,28 +742,28 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       <header className="mp-masthead">
         <span className="mp-wordmark">Memory Palace</span>
         {welcome && selected === undefined && group === undefined && (
-          <p className="mp-welcome" role="status">欢迎来到你的记忆宫殿。<br />这里有几个小小的起点，点开看看，随便改。</p>
+          <p className="mp-welcome" role="status">{t('palace.welcome1')}<br />{t('palace.welcome2')}</p>
         )}
-        {selected !== undefined && <button type="button" className="mp-back" aria-label={roomMode === 'reader' ? '回到笔记' : '回到宫殿'} onPointerDown={e => e.stopPropagation()} onClick={() => (roomMode === 'reader' ? setRoomMode('notes') : closeRoom())}><span /></button>}
+        {selected !== undefined && <button type="button" className="mp-back" aria-label={roomMode === 'reader' ? t('palace.backToNotes') : t('palace.backToPalace')} onPointerDown={e => e.stopPropagation()} onClick={() => (roomMode === 'reader' ? setRoomMode('notes') : closeRoom())}><span /></button>}
         {group !== undefined && selected === undefined && proj.open < 0.001 && <GroupBar group={group} empty={children.length === 0} onBack={closeGroup} onError={setOpError} />}
       </header>
 
       {palace !== undefined && cells.length === 0 && (
-        <div className="mp-empty">宫殿还是空的。点右下角的 ＋ 放进第一本书，或者写一条笔记。</div>
+        <div className="mp-empty">{t('palace.empty')}</div>
       )}
-      {palace === undefined && error === undefined && <div className="mp-empty" role="status">正在打开宫殿…</div>}
-      {(error ?? opError) && <div className="mp-toast">{opError ?? `加载失败：${error}`}</div>}
+      {palace === undefined && error === undefined && <div className="mp-empty" role="status">{t('palace.opening')}</div>}
+      {(error ?? opError) && <div className="mp-toast">{opError ?? t('palace.loadFailed', { error: error ?? '' })}</div>}
 
       <footer className="mp-footer" hidden={proj.open > 0.001} onPointerDown={e => e.stopPropagation()}>
-        <button type="button" className="mp-round" title="放进宫殿" onClick={e => { const r = e.currentTarget.getBoundingClientRect(), b = rootRef.current!.getBoundingClientRect(); addAt.current = { x: r.left - b.left, y: Math.max(95, size.h - ORB_CHAT.h - 90), w: r.width, h: 0 }; setAdding(true) }}>＋</button>
+        <button type="button" className="mp-round" title={t('palace.addTitle')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(), b = rootRef.current!.getBoundingClientRect(); addAt.current = { x: r.left - b.left, y: Math.max(95, size.h - ORB_CHAT.h - 90), w: r.width, h: 0 }; setAdding(true) }}>＋</button>
         {/* 视图和皮肤两个按钮只放图标，说明写在悬停提示里 */}
-        <button type="button" className="mp-view-toggle mp-icon-only" aria-pressed={iso} aria-keyshortcuts="I" aria-label={iso ? '切换到平面视图' : '切换到立体视图'} title={iso ? '切换到平面视图（I）' : '切换到立体视图（I）：看分组和书之间的电弧'} onClick={toggleIso}>
+        <button type="button" className="mp-view-toggle mp-icon-only" aria-pressed={iso} aria-keyshortcuts="I" aria-label={iso ? t('palace.toFlat') : t('palace.toIso')} title={iso ? t('palace.toFlatTip') : t('palace.toIsoTip')} onClick={toggleIso}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9Z M2 13l10 6 10-6 M2 17l10 6 10-6" /></svg>
         </button>
         {/* 备用入口：立体视图里没有光球，或者光球没地方放（窗口太小、格子太密）。切换和找位置的途中不显示，免得闪一下 */}
-        {(iso || orbNoRoom) && <button type="button" className="mp-round mp-ai-orb" title="和宫殿对话（真实的 Harness 对话）" onClick={e => { const r = e.currentTarget.getBoundingClientRect(), b = rootRef.current!.getBoundingClientRect(); setOrbChat({ x: r.left - b.left - 120, y: Math.max(95, size.h - ORB_CHAT.h - 90), w: r.width, h: 0 }) }}>AI</button>}
+        {(iso || orbNoRoom) && <button type="button" className="mp-round mp-ai-orb" title={t('palace.chatPalaceTip')} onClick={e => { const r = e.currentTarget.getBoundingClientRect(), b = rootRef.current!.getBoundingClientRect(); setOrbChat({ x: r.left - b.left - 120, y: Math.max(95, size.h - ORB_CHAT.h - 90), w: r.width, h: 0 }) }}>AI</button>}
         {/* 换皮肤（#102）：在几套官方皮肤之间轮换 */}
-        <button type="button" className="mp-view-toggle mp-icon-only mp-theme-toggle" aria-label={`换皮肤（现在是${THEMES[themeId].name}）`} title={`换皮肤：现在是${THEMES[themeId].name}`}
+        <button type="button" className="mp-view-toggle mp-icon-only mp-theme-toggle" aria-label={t('palace.switchSkin', { name: skinName(themeId) })} title={t('palace.switchSkinTip', { name: skinName(themeId) })}
           onClick={() => { const ids = Object.keys(THEMES); setTheme(ids[(ids.indexOf(themeId) + 1) % ids.length]) }}>
           {/* 调色盘 */}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.8 2-1.8 0-1.4-1.4-1.9-1.4-3.2 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><circle cx="7.5" cy="11" r="1.2" /><circle cx="10" cy="7" r="1.2" /><circle cx="15" cy="7" r="1.2" /></svg>
@@ -770,15 +773,15 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
           {(sampleCount > 0 || undoDismiss) && (
             <div className={`mp-sample-bar ${sampleCount === 0 ? 'mp-sample-bar-fading' : ''}`}>
               {sampleCount > 0 ? (dismissing ? <>
-                <span>收起 {sampleCount} 个示例？</span>
-                <button type="button" onClick={() => setDismissing(false)}>取消</button>
-                <button type="button" className="mp-danger" onClick={() => { setDismissing(false); void palaceOp('dismissSamples', {}).then(() => setUndoDismiss(true), (e: Error) => setOpError(e.message)) }}>收起</button>
-              </> : <button type="button" onClick={() => setDismissing(true)}>收起全部示例</button>) : (
-                <button type="button" onClick={() => { setUndoDismiss(false); void run('recallAll', { lang: languageOf(preferredLanguage()) }) }}>放回全部示例</button>
+                <span>{t('palace.dismissAsk', { n: sampleCount })}</span>
+                <button type="button" onClick={() => setDismissing(false)}>{t('palace.cancel')}</button>
+                <button type="button" className="mp-danger" onClick={() => { setDismissing(false); void palaceOp('dismissSamples', {}).then(() => setUndoDismiss(true), (e: Error) => setOpError(e.message)) }}>{t('palace.dismiss')}</button>
+              </> : <button type="button" onClick={() => setDismissing(true)}>{t('palace.dismissAll')}</button>) : (
+                <button type="button" onClick={() => { setUndoDismiss(false); void run('recallAll', { lang: language() }) }}>{t('palace.recallAll')}</button>
               )}
             </div>
           )}
-          <button type="button" className="mp-view-toggle mp-icon-only mp-guide" aria-label="关于 Memory Palace" title="关于 Memory Palace · 新手引导"
+          <button type="button" className="mp-view-toggle mp-icon-only mp-guide" aria-label={t('palace.aboutAria')} title={t('palace.aboutTip')}
             onClick={() => usesStaticAssets() ? void openWelcome().catch((e: Error) => setOpError(e.message)) : setGuide(true)}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6 M12 7.5v.5" /></svg>
             {update?.updateAvailable === true && <span className="mp-guide-dot" />}
@@ -786,14 +789,14 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
         </div>
         <div className="mp-zoom">
           <button type="button" onClick={() => zoomAt(1 / 1.2, size.w / 2, size.h / 2)} disabled={(cam?.scale ?? 1) <= MIN_SCALE + 0.001}>−</button>
-          <button type="button" className="mp-zoom-reset" title="显示全部" onClick={() => palace && setCam(iso ? isoCamera(palace.cells) : fitCamera(palace.cells, size))}>{Math.round((cam?.scale ?? 1) * 100)}%</button>
+          <button type="button" className="mp-zoom-reset" title={t('palace.showAll')} onClick={() => palace && setCam(iso ? isoCamera(palace.cells) : fitCamera(palace.cells, size))}>{Math.round((cam?.scale ?? 1) * 100)}%</button>
           <button type="button" onClick={() => zoomAt(1.2, size.w / 2, size.h / 2)} disabled={(cam?.scale ?? 1) >= MAX_SCALE - 0.001}>＋</button>
         </div>
         {footer}
       </footer>
 
       {selected === undefined && group?.sample && <div className="mp-sample-group-action" onPointerDown={e => e.stopPropagation()}>
-        <button type="button" className="mp-text-btn" onClick={() => void run('convertSample', { id: group.id })}>转化成我的</button>
+        <button type="button" className="mp-text-btn" onClick={() => void run('convertSample', { id: group.id })}>{t('palace.convert')}</button>
       </div>}
       {guide && <GettingStarted count={sampleCount} onClose={() => { setGuide(false); void refreshUpdate() }} />}
 
@@ -819,34 +822,34 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
                     setOrbChat(o => o ?? { x: sx + w * cam.scale - ORB_CHAT.w + 100, y: Math.max(20, sy - ORB_CHAT.h / 2), w: 0, h: 0 })
                   }} />
               )}
-              {shown && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title="和这本书对话" onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
+              {shown && roomMode === 'notes' && !chatOpen && <button type="button" className="mp-room-ai" title={t('palace.chatBookTip')} onPointerDown={e => e.stopPropagation()} onClick={() => setChatOpen(true)}>AI</button>}
             </div>
             {shown && roomMode === 'notes' && <RoomTabs summary={summaries[roomCell.id]} tab={tab} onTab={setTab} style={{ opacity: proj.open, left: sx + w * cam.scale / 2 }} />}
             {shown && settled && roomMode === 'notes' && roomCell.sample && (
               <div className={`mp-tabs mp-sample-action ${tabsOf(summaries[roomCell.id]).length === 2 ? 'mp-sample-note-action' : ''}`}
                 style={{ left: sx + w * cam.scale / 2, top: sy + h * cam.scale + 8 }} onPointerDown={e => e.stopPropagation()}>
                 <button type="button" onClick={() => void run('convertSample', { id: roomCell.id })}>
-                  <span className="mp-porthole" aria-hidden="true" /><span>转化成我的</span>
+                  <span className="mp-porthole" aria-hidden="true" /><span>{t('palace.convert')}</span>
                 </button>
               </div>
             )}
             {shown && roomMode === 'notes' && chatOpen && proj.open > 0.6 && (
               <PalaceChat key={roomCell.id} scope={roomCell.id} itemId={roomCell.id} dock={besideDock(rsize.beside, sx, sy, h * cam.scale)} side={rsize.beside}
-                onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} onClose={() => setChatOpen(false)} />
+                onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} heading={t('palace.chatBookHeading')} context={`《${roomCell.title}》`} prompts={bookPrompts()} onClose={() => setChatOpen(false)} />
             )}
           </>
         )
       })()}
-      <Orb view={orbView} label={reader ? '打开阅读 AI 对话' : '打开宫殿 AI 对话'} open={orbChat !== undefined} onNoRoom={setOrbNoRoom}
+      <Orb view={orbView} label={reader ? t('palace.orbReaderLabel') : t('palace.orbPalaceLabel')} open={orbChat !== undefined} onNoRoom={setOrbNoRoom}
         onToggle={at => setOrbChat(orbChat !== undefined ? undefined : at)} />
       {orbChat !== undefined && palace !== undefined && (() => {
         // 面板在光球下方（原型 positionPanel），放不下就往上挪
         const ch = Math.min(ORB_CHAT.h, size.h - 120), cw = Math.min(ORB_CHAT.w, size.w - 36)
         const dock = { left: clamp(orbChat.x - 100, 18, size.w - cw - 18), top: clamp(orbChat.y + orbChat.h + 18, 20, size.h - ch - 20), width: cw, height: ch }
         return reader && roomCell !== undefined
-          ? <PalaceChat key={`orb-${roomCell.id}`} scope={roomCell.id} itemId={roomCell.id} dock={dock} heading="与书对话" context={`《${roomCell.title}》`} prompts={BOOK_PROMPTS} seed={seed}
+          ? <PalaceChat key={`orb-${roomCell.id}`} scope={roomCell.id} itemId={roomCell.id} dock={dock} heading={t('palace.chatBookHeading')} context={`《${roomCell.title}》`} prompts={bookPrompts()} seed={seed}
               onSession={id => setRoomSession(id === undefined ? undefined : { cellId: roomCell.id, sessionId: id })} onClose={() => setOrbChat(undefined)} />
-          : <PalaceChat key="orb-palace" scope="palace" dock={dock} heading="与宫殿对话" context="把读过的书，与此刻的想法放在一起。" prompts={PALACE_PROMPTS} seed={seed} send={ask} onClose={() => setOrbChat(undefined)} />
+          : <PalaceChat key="orb-palace" scope="palace" dock={dock} heading={t('palace.chatPalaceHeading')} context={t('palace.palaceIntro')} prompts={palacePrompts()} seed={seed} send={ask} onClose={() => setOrbChat(undefined)} />
       })()}
       {reading !== undefined && palace?.cells.some(c => c.id === reading) && (() => {
         const c = palace.cells.find(x => x.id === reading) as Cell
@@ -854,9 +857,9 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       })()}
       {adding && <AddDialog parentId={group?.id} parentTitle={group?.title} onClose={() => setAdding(false)}
         onAsk={text => { setAsk(v => ({ text, n: (v?.n ?? 0) + 1 })); openAddChat() }}
-        onImport={onImport ? source => onImport(IMPORT_DRAFT[source]) : chatSlots && sessionsService() ? source => {
+        onImport={onImport ? source => onImport(importDraft(source)) : chatSlots && sessionsService() ? source => {
           setAsk(undefined)
-          setSeed(v => ({ text: IMPORT_DRAFT[source], n: (v?.n ?? 0) + 1 }))
+          setSeed(v => ({ text: importDraft(source), n: (v?.n ?? 0) + 1 }))
           openAddChat()
         } : undefined} />}
       {naming !== undefined && <GroupNameDialog group={naming} onClose={() => setNaming(undefined)} />}
@@ -867,7 +870,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
 /** 阅览室这一格里的阅读器（EPUB）。 */
 function RoomReader({ cell, sampleTitlePages, onNotes, onChat }: { cell: Cell; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
   const { item, error } = useItem(cell.id)
-  if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? `读取失败：${error}` : '正在打开…'}</p>
+  if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? t('palace.readFailed', { error }) : t('palace.loadingRoom')}</p>
   return <EpubReader item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
 }
 
@@ -881,9 +884,9 @@ function GroupBar({ group, empty, onBack, onError }: { group: Cell; empty: boole
   }
   return (
     <div className="mp-groupbar" onPointerDown={e => e.stopPropagation()}>
-      <button type="button" className="mp-text-btn" onClick={onBack}>← 返回宫殿</button>
+      <button type="button" className="mp-text-btn" onClick={onBack}>{t('palace.backBtn')}</button>
       <input value={title} onChange={e => setTitle(e.target.value)} onBlur={save} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
-      {empty && <button type="button" className="mp-text-btn mp-danger" onClick={() => palaceOp('deleteCell', { id: group.id }).then(onBack, (e: Error) => onError(e.message))}>删除空分组</button>}
+      {empty && <button type="button" className="mp-text-btn mp-danger" onClick={() => palaceOp('deleteCell', { id: group.id }).then(onBack, (e: Error) => onError(e.message))}>{t('palace.deleteEmpty')}</button>}
     </div>
   )
 }
@@ -914,9 +917,9 @@ function CellFace({ cell, summary, count, groupPercent, onRead }: { cell: Cell; 
   return (
     <>
       <Moon icon={iconOf(cell)} percent={percent}
-        label={cell.href !== undefined ? `${cell.title}（在浏览器打开）` : readable ? `阅读《${cell.title}》${percent !== undefined ? ` · 已读 ${percentText(percent)}` : ''}` : cell.title}
+        label={cell.href !== undefined ? t('palace.openInBrowser', { title: cell.title }) : readable ? `${t('palace.readBook', { title: cell.title })}${percent !== undefined ? t('palace.readPercent', { pct: percentText(percent) }) : ''}` : cell.title}
         onOpen={readable ? onRead : undefined} />
-      {cell.kind === 'group' && <span className="mp-group-count">{count} 项</span>}
+      {cell.kind === 'group' && <span className="mp-group-count">{t('palace.itemCount', { n: count })}</span>}
       <span className="mp-cell-title">
         {cell.subtitle !== undefined && <span className="mp-cell-sub" title={cell.subtitle}>{cell.subtitle}</span>}
         <span className="mp-cell-main" title={cell.title}>{cell.title}</span>

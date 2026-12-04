@@ -12,11 +12,11 @@ const SOURCE_LEADING = 38
 
 export type FontId = 'song' | 'kai' | 'fang' | 'hei'
 /** 宋体用插件自带的思源宋体（#10）；其他先用系统自带，分享页再加汇文明朝体等。 */
-export const FONTS: Record<FontId, { label: string; family: string }> = {
-  song: { label: '宋体', family: '"Palace Source Han Serif", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif' },
-  kai: { label: '楷体', family: '"Kaiti SC", STKaiti, KaiTi, serif' },
-  fang: { label: '仿宋', family: 'STFangsong, FangSong, serif' },
-  hei: { label: '黑体', family: '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif' },
+export const FONTS: Record<FontId, { labelKey: `share.font.${FontId}`; family: string }> = {
+  song: { labelKey: 'share.font.song', family: '"Palace Source Han Serif", "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", serif' },
+  kai: { labelKey: 'share.font.kai', family: '"Kaiti SC", STKaiti, KaiTi, serif' },
+  fang: { labelKey: 'share.font.fang', family: 'STFangsong, FangSong, serif' },
+  hei: { labelKey: 'share.font.hei', family: '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif' },
 }
 
 export const PAPERS = ['#efe8d2', '#e8ece6', '#dfe7ec', '#f3e6e1', '#2f3b40']

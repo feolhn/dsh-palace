@@ -32,7 +32,7 @@ test('会话服务通过 get 访问，选页检查和文字、附图发送不触
   await sendText('session-1', '生成目录')
   assert.equal(sendWithImages('session-1', '读取图片', [new File(['test'], 'page.jpg')]), true)
   assert.deepEqual(sent, [['send', '生成目录'], ['draft', '读取图片'], ['attachments', ['image-1']], ['submit']])
-  await assert.rejects(sendText('missing', 'test'), /找不到当前对话/)
+  await assert.rejects(sendText('missing', 'test'), /找不到当前对话|Current chat not found/)
   assert.equal(sendWithImages('missing', 'test', []), false)
 })
 

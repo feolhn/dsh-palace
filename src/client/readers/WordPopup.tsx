@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { lookupWord, openDictionary, type WordLookup } from '../api.ts'
 import { formatEntry } from './lookup.ts'
+import { t } from '../i18n.ts'
 
 export interface WordAnchor { word: string; left: number; right: number; top: number; bottom: number }
 
@@ -34,22 +35,22 @@ export function WordPopup({ anchor, onClose }: { anchor: WordAnchor; onClose: ()
   const entry = result?.definition ? formatEntry(result.definition) : undefined
   const base = result?.lemma ? formatEntry(result.lemma.definition) : undefined
   return (
-    <aside ref={ref} className="rd-word" role="dialog" aria-label="单词释义" style={pos ?? { visibility: 'hidden' }}
+    <aside ref={ref} className="rd-word" role="dialog" aria-label={t('reader.wordDialog')} style={pos ?? { visibility: 'hidden' }}
       onPointerDown={e => e.stopPropagation()}>
       <div className="rd-word-head">
         <strong>{anchor.word}</strong>
-        <button type="button" aria-label="关闭" onClick={onClose}>×</button>
+        <button type="button" aria-label={t('common.close')} onClick={onClose}>×</button>
       </div>
       {error ? <p className="rd-word-note">{error}</p>
-        : result === undefined ? <p className="rd-word-note">正在查词…</p>
-          : !result.supported ? <p className="rd-word-note">查词用的是 macOS 自带的词典，这台电脑暂不支持。</p>
-            : entry === undefined ? <p className="rd-word-note">系统词典里没有这个词。人名、地名、古旧拼写常常查不到。</p>
+        : result === undefined ? <p className="rd-word-note">{t('reader.wordLoading')}</p>
+          : !result.supported ? <p className="rd-word-note">{t('reader.wordUnsupported')}</p>
+            : entry === undefined ? <p className="rd-word-note">{t('reader.wordNotFound')}</p>
               : (
                 <>
                   {entry.phonetic && <p className="rd-word-phonetic">{entry.phonetic}</p>}
                   <Senses entry={entry} />
-                  {base && result.lemma && (<><p className="rd-word-lemma">原形 {result.lemma.word}</p><Senses entry={base} /></>)}
-                  <button type="button" className="rd-word-more" onClick={() => void openDictionary(result.lemma?.word ?? anchor.word).catch(() => undefined)}>在「词典」中查看完整词条 ↗</button>
+                  {base && result.lemma && (<><p className="rd-word-lemma">{t('reader.wordLemma', { word: result.lemma.word })}</p><Senses entry={base} /></>)}
+                  <button type="button" className="rd-word-more" onClick={() => void openDictionary(result.lemma?.word ?? anchor.word).catch(() => undefined)}>{t('reader.wordMore')}</button>
                 </>
               )}
     </aside>
