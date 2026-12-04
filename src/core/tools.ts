@@ -36,17 +36,20 @@ function cellLine(store: PalaceStore, c: Cell, active: string | undefined): stri
 
 function describe(store: PalaceStore, active: string | undefined): string {
   const cells = store.getPalace().cells
-  if (cells.length === 0) return '宫殿是空的。'
-  const lines: string[] = []
+  const lines: string[] = cells.length === 0 ? ['宫殿是空的。'] : []
   for (const c of cells.filter(x => x.parentId === null || !cells.some(parent => parent.id === x.parentId))) {
     lines.push(cellLine(store, c, active))
     for (const child of cells.filter(x => x.parentId === c.id)) lines.push(`  ${cellLine(store, child, active)}`)
   }
+  // 示例不进列表，但用户正打开它时要说清楚，免得 AI 以为「没列出 = 没打开」
+  const sample = active === undefined ? undefined : store.getLayout().cells.find(c => c.id === active && c.sample)
+  if (sample) lines.push(`用户当前打开的是示例格子《${sample.title}》 id=${sample.id}（不在上面的列表里，只能读：传 item_id 查看详情）`)
   return lines.join('\n')
 }
 
+/** 详情也能读示例：用户打开示例问 AI 时要读得到；总列表仍不列示例。 */
 function itemDetail(store: PalaceStore, id: string): string {
-  const cell = store.getPalace().cells.find(c => c.id === id)
+  const cell = store.getLayout().cells.find(c => c.id === id)
   if (cell === undefined || cell.kind === 'group') throw new ShelfError('格子不存在')
   const item = store.getItem(id)
   const outline = item.chapters.length === 0
@@ -425,6 +428,8 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
       },
     },
   ]
+  // 示例对 AI 只读：用户打开示例问 AI 时要读得到，其余工具一律当它不存在
+  const sampleReadable = new Set(['palace_overview', 'palace_read'])
   return tools.map(tool => ({
     ...tool,
     async execute(args, options) {
@@ -433,7 +438,7 @@ export function createPalaceTools(store: PalaceStore, memory: Memory, sources: T
         if (Array.isArray(args.items)) ids.push(...args.items.map(entry => entry.item_id))
         const requested = ids.filter(id => id !== undefined)
         if (requested.length > 0) {
-          const cells = store.getPalace().cells
+          const cells = sampleReadable.has(tool.name) ? store.getLayout().cells : store.getPalace().cells
           if (requested.some(id => !cells.some(cell => cell.id === id))) throw new ShelfError('格子不存在')
         }
         return tool.execute(args, options)

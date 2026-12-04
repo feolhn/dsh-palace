@@ -18,7 +18,7 @@ export interface EpubPosition {
   /** 这次是不是用户往后翻了一页（而不是跳转、往前翻、刚打开）。 */
   byTurn: boolean
 }
-interface EpubContents { window: Window; document: Document }
+interface EpubContents { window: Window; document: Document; cfiFromRange(range: Range): string }
 interface NavItem { label: string; href: string; subitems?: NavItem[] }
 interface Rendition {
   display(target?: string): Promise<void>
@@ -223,6 +223,14 @@ export async function mountEpub(el: HTMLElement, opts: {
       press = e.button === 0 && opts.lookup?.() !== false ? { x: e.clientX, y: e.clientY, time: performance.now(), moved: false } : undefined
     })
     doc.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press.moved = true })
+    // Safari 在 iframe 里不触发 selectionchange，epub.js 的 selected 事件就不来：松手时自己读一次选区。
+    // Chromium 里 selected 还会再来一次，同一个选区，覆盖成一样的状态，不用去重。
+    doc.addEventListener('pointerup', () => {
+      const selection = doc.getSelection()
+      const quote = selection?.toString().trim() ?? ''
+      if (selection === null || selection.isCollapsed || quote === '') return
+      opts.onSelect({ quote, loc: contents.cfiFromRange(selection.getRangeAt(0)) })
+    })
     doc.addEventListener('click', (e) => {
       const tap = press
       press = undefined
