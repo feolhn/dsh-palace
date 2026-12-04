@@ -23,19 +23,19 @@
 
 <h3 align="center">你只管记</h3>
 <p align="center">书、课、剧、播客，或者一个突然冒出来的念头，都能放进一格。<br>不用先想怎么分类、怎么排计划，剩下的交给 AI。</p>
-<p align="center"><img src="assets/demo-3.gif" width="80%" alt="阅览室：进度与灵感"></p>
+<!-- 配图待出：assets/readme/remember.* -->
 
 <h3 align="center">它记得你</h3>
 <p align="center">带着一格具体的东西来聊，更容易说出真实的想法。<br>AI 把值得记住的部分记下来，下次开口，它接着上次的话题聊。</p>
-<p align="center"><img src="assets/demo-4.gif" width="80%" alt="卡片与对话"></p>
+<!-- 配图待出：assets/readme/memory.* -->
 
 <h3 align="center">看见念头之间的联系</h3>
 <p align="center">宫殿一键立起来，有联系的两格之间亮起电弧。<br>停在上面，看看它们为什么连在一起。</p>
-<p align="center"><img src="assets/demo-1.gif" width="80%" alt="立体视图：格子之间的电弧"></p>
+<!-- 配图待出：assets/readme/links.* -->
 
 <h3 align="center">边看边记</h3>
 <p align="center">电子书在格子里打开就能读，划一句就成摘录；课和剧看完回来打个勾。<br>错题截图贴进对话，AI 帮你记下来。</p>
-<p align="center"><img src="assets/demo-5.gif" width="80%" alt="在格子里读 EPUB、摘录成卡片"></p>
+<!-- 配图待出：assets/readme/read.* -->
 
 <h3 align="center">按自己的节奏来</h3>
 <p align="center">书有目录，视频课自动带上分集，看到哪一目了然。<br>定一个看完的日子，落后了，每天该看多少会自己重算。</p>
