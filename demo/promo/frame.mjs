@@ -19,11 +19,12 @@ const FONTS = {
   pixel: { en: "'Palace Pixel'", zh: "'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" },
 }
 
-/** 一行里每块的显示大小：等高，宽度按截图比例，整体塞进画布留边 */
-export function layoutRow(aspects, format, reserve, side = 120) {
+/** 一行里每块的显示大小：高度按 weight（默认 1）的比例，宽度按截图比例，整体塞进画布留边 */
+export function layoutRow(aspects, format, reserve, side = 120, weights = aspects.map(() => 1)) {
   const { width, height } = FORMATS[format]
-  const h = Math.min(height - reserve, (width - side - GAP * (aspects.length - 1)) / aspects.reduce((a, b) => a + b, 0))
-  return aspects.map(a => ({ width: Math.round(h * a), height: Math.round(h) }))
+  const top = Math.max(...weights)
+  const h = Math.min((height - reserve) / top, (width - side - GAP * (aspects.length - 1)) / aspects.reduce((sum, a, i) => sum + a * weights[i], 0))
+  return aspects.map((a, i) => ({ width: Math.round(h * weights[i] * a), height: Math.round(h * weights[i]) }))
 }
 
 /**
@@ -61,7 +62,7 @@ export function frameHtml({ format, shots, arcs, stair = 0, fontsCss, base }) {
   const labelled = shots.some(x => x.label !== undefined)
   // 有标签的话下面留出地方
   // 有背景电弧的图四周多留空，电弧才露得出来
-  const sizes = layoutRow(shots.map(x => x.ratio), format, (labelled ? 170 : arcs ? 190 : 110) + (shots.some(x => x.above?.length) ? ABOVE_H : 0) + stair * (shots.length - 1), arcs ? 300 : 120)
+  const sizes = layoutRow(shots.map(x => x.ratio), format, (labelled ? 170 : arcs ? 190 : 110) + (shots.some(x => x.above?.length) ? ABOVE_H : 0) + stair * (shots.length - 1), arcs ? 300 : 120, shots.map(x => x.weight ?? 1))
   // 网格：几块都是同一种就铺一整张（不留接缝），不同就各占一段
   const same = shots.every(x => x.grid === shots[0].grid)
   const halves = same

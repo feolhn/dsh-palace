@@ -11,6 +11,7 @@
  *   fill           往输入框里打一句话：{ sel, text: { zh, en } }
  *   chat           再点「AI」打开对话，从第一句看起
  *   crop           只截这几样（CSS 选择器）合起来的一块；pad 是四周留边（默认 40，或 [上, 右, 下, 左]），aspect 是撑成的宽高比（不写就不撑）
+ *   weight         这块显示得多大（相对高度，默认 1）；内容多的块给大一点
  *   viewport       这块用多大的浏览器窗口拍（默认 1200×900）；面板会随窗口变宽，窄一点字显得大
  *   capture        只截这个元素
  *   above          先截这几样小东西（光球、图标），去掉背景，错落摆在这块上方；在其他动作之前截
@@ -42,12 +43,12 @@ export const SCENES = {
     shots: [
       { theme: 'watercolor', view: 'flat', above: ['.mp-orb'], click: ['.mp-footer .mp-round:not(.mp-ai-orb)'],
         fill: { sel: '.mp-add-text', text: { zh: '最近在读《创造自然》，讲洪堡的那本', en: 'Reading The Invention of Nature, the one about Humboldt' } },
-        capture: '.mp-dialog' },
+        capture: '.mp-dialog', weight: .72 },
       { theme: 'watercolor', view: 'iso', above: [`${CELL('c_8c8eca78f8')} .mp-moon`], click: [CELL('c_8c8eca78f8')],
-        viewport: { width: 760, height: 900 }, crop: ['.mp-room-heading', '.nb-journey', ':nth-match(.nb-chapter, 3)'], pad: [18, 30, 6, 18] },
+        viewport: { width: 760, height: 900 }, crop: ['.mp-room-heading', '.nb-journey', ':nth-match(.nb-chapter, 3)'], pad: [18, 30, 6, 18], weight: 1.15 },
       { theme: 'watercolor', view: 'iso', zoom: 2,
         above: ['c_4ea93ef7a2', 'c_c67169f547', 'c_91f7cf89f9', 'c_a0186b35c7'].map(id => `${CELL(id)} .mp-moon`),
-        crop: ['c_8c8eca78f8', 'c_91f7cf89f9', 'c_ce187ab20e'].map(CELL), aspect: 4 / 3 },
+        crop: ['c_8c8eca78f8', 'c_91f7cf89f9', 'c_ce187ab20e'].map(CELL), aspect: 4 / 3, weight: 1.1 },
     ],
   },
 }
