@@ -28,12 +28,18 @@ export function layoutRow(aspects, format, reserve, side = 120) {
 
 /**
  * 网格：和宫殿里同一种格子。轴测格子的边长跟着截图里的缩放走，窗外的网格和窗里的一样大。
- * soft 是水彩那种细线圆点，hard 是像素那种实线方点。
+ * iso 是轴测菱形，flat 是平面方格；soft 是水彩那种细线圆点，hard 是像素那种实线方点。
  */
 function grid(kind, scale) {
   const B = 268 * scale / 2 // 截图按两倍拍，贴进来缩一半
   const u = B / Math.SQRT2, v = B / Math.sqrt(6)
   const hard = kind.endsWith('hard')
+  if (kind.startsWith('flat')) {
+    // 平面：正交方格，格子边长 B
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${B}" height="${B}"><path d="M0 0H${B}M0 0V${B}" fill="none" ${hard ? 'stroke="#fff" stroke-opacity=".12" stroke-width="2" shape-rendering="crispEdges"' : 'stroke="#fff" stroke-opacity=".2"'}/>`
+      + (hard ? '<rect x="-2" y="-2" width="4" height="4" fill="#fff" fill-opacity=".35"/>' : '<circle r="1.6" fill="#fff" fill-opacity=".45"/>') + '</svg>'
+    return `url('data:image/svg+xml,${encodeURIComponent(svg)}') center / ${B}px ${B}px`
+  }
   const line = hard ? 'stroke="#ffffff" stroke-opacity=".26" stroke-width="1" shape-rendering="crispEdges"' : 'stroke="#ffffff" stroke-opacity=".2" stroke-width=".9"'
   const dot = hard ? `<rect x="-1.5" y="-1.5" width="3" height="3" fill="#fff" fill-opacity=".5"/>` : `<circle r="1.6" fill="#fff" fill-opacity=".45"/>`
   const w = 2 * u, h = 2 * v
@@ -44,19 +50,35 @@ function grid(kind, scale) {
   return `url('data:image/svg+xml,${encodeURIComponent(svg)}') center / ${w}px ${h}px`
 }
 
-export function frameHtml({ format, shots, arcs, fontsCss, base }) {
+/** 上方小东西错落的样子：依次的上下偏移和缩放 */
+const SCATTER = [[0, 1], [-22, .8], [12, 1.1], [-10, .9], [18, .85]]
+const ABOVE_H = 130
+/** 上方小东西的标准高度（再乘上 SCATTER 里的缩放） */
+const ABOVE_ICON = 84
+
+export function frameHtml({ format, shots, arcs, stair = 0, fontsCss, base }) {
   const { width, height } = FORMATS[format]
   const labelled = shots.some(x => x.label !== undefined)
   // 有标签的话下面留出地方
   // 有背景电弧的图四周多留空，电弧才露得出来
-  const sizes = layoutRow(shots.map(x => x.aspect), format, labelled ? 170 : arcs ? 190 : 110, arcs ? 300 : 120)
-  const halves = shots.map((x, i) => x.grid === undefined ? ''
-    : `<div class="half" style="left:${(i * 100) / shots.length}%;width:${100 / shots.length}%;background:${grid(x.grid, x.scale)}"></div>`).join('')
+  const sizes = layoutRow(shots.map(x => x.ratio), format, (labelled ? 170 : arcs ? 190 : 110) + (shots.some(x => x.above?.length) ? ABOVE_H : 0) + stair * (shots.length - 1), arcs ? 300 : 120)
+  // 网格：几块都是同一种就铺一整张（不留接缝），不同就各占一段
+  const same = shots.every(x => x.grid === shots[0].grid)
+  const halves = same
+    ? (shots[0].grid === undefined ? '' : `<div class="half" style="left:0;width:100%;background:${grid(shots[0].grid, shots[0].scale)}"></div>`)
+    : shots.map((x, i) => x.grid === undefined ? ''
+      : `<div class="half" style="left:${(i * 100) / shots.length}%;width:${100 / shots.length}%;background:${grid(x.grid, x.scale)}"></div>`).join('')
   const blocks = shots.map((x, i) => {
     const f = FONTS[x.theme]
     const label = x.label === undefined ? '' : `<figcaption><span style="font-family:${f.en}">${x.label.en}</span><span class="zh" style="font-family:${f.zh}">${x.label.zh}</span></figcaption>`
-    // 窗口外一圈这块画面自己的光：截图把正中盖住了，光只能从窗边透出来
-    return `<figure><img src="${x.src}" width="${sizes[i].width}" height="${sizes[i].height}" style="box-shadow:0 0 0 1px #ffffff24,0 0 70px ${glowOf(x.theme)}38">${label}</figure>`
+    // 窗口是直角（和界面一致）。窗口外一圈这块画面自己的光：截图把正中盖住了，光只能从窗边透出来
+    const above = x.above?.length ? `<div class="above">${x.above.map((src, k) => {
+      const [dy, sc] = SCATTER[k % SCATTER.length]
+      return `<img src="${src}" style="height:${Math.round(ABOVE_ICON * sc)}px;transform:translateY(${dy}px)">`
+    }).join('')}</div>` : ''
+    // 阶梯：左高右低
+    const shift = stair * (i - (shots.length - 1) / 2)
+    return `<figure style="transform:translateY(${shift}px)">${above}<img src="${x.src}" width="${sizes[i].width}" height="${sizes[i].height}" style="box-shadow:0 0 0 1px #ffffff24,0 0 70px ${glowOf(x.theme)}38">${label}</figure>`
   }).join('')
   // 背景的两根电弧：一根从左边画布外弯进来、穿过左窗从底下出去，一根从右窗顶上落下、往右下角去。
   // 画在窗口后面，画法照水彩皮肤的电弧（白色细线、一点晕光）；按窗口位置算，场景里不写坐标
@@ -81,8 +103,10 @@ html,body{margin:0}
 body{position:relative;width:${width}px;height:${height}px;overflow:hidden;background:#101317;color:#eef0f2}
 .half{position:absolute;top:0;bottom:0;-webkit-mask:radial-gradient(75% 85% at 50% 45%,#000 30%,transparent 90%)}
 main{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:${GAP}px;z-index:1}
-figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:20px}
-img{display:block;border-radius:12px}
+figure{margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:20px}
+figure>img{display:block}
+.above{height:${ABOVE_H}px;max-width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:-12px}
+.above img{display:block;width:auto}
 figcaption{display:flex;align-items:baseline;gap:12px}
 figcaption span{font-size:24px;letter-spacing:.02em}
 figcaption .zh{font-size:15px;opacity:.7;letter-spacing:.1em}
