@@ -1,6 +1,6 @@
 {
   "name": "dsh-palace",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Memory Palace：一个懂你在想什么的 AI，把书、课、剧和念头放进一座宫殿，你只管记，AI 帮你整理。An AI that knows what you're thinking: put books, courses, shows and passing thoughts into a palace. You just jot things down; the AI organizes them.",
   "type": "module",
   "main": "lib/index.js",
