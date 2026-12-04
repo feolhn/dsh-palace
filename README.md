@@ -42,7 +42,7 @@
 <!-- 配图待出：assets/readme/plan.* -->
 
 <h3 align="center">换一身皮肤</h3>
-<p align="center">水彩和像素两套皮肤，一点就换。<br>像素皮肤还多了几十个运动和爱好图标。</p>
+<p align="center">水彩、像素，一点就换。<br>每一格的图标也能换，把宫殿装扮成你喜欢的样子。</p>
 <!-- 配图待出：assets/readme/skins.* -->
 
 <br>
