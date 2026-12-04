@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { mountStandalone, PalaceStage } from '../../src/client/standalone.tsx'
 import { setTheme, themeRoot, useThemeId } from '../../src/client/palace/theme.ts'
+import { Markdown } from '../../src/client/markdown/Markdown.tsx'
 import type { ChatLine, Snapshot } from '../snapshot.ts'
 import { installFakeApi, loadDemo } from './fakeApi.ts'
 
@@ -62,7 +63,10 @@ function DemoChat({ scope, lines }: { scope: string; lines: ChatLine[] | undefin
         ? <p className="mp-chat-note">这里还没有聊过。</p>
         : (
           <div className="dm-lines">
-            {(lines ?? []).map((l, i) => <p key={i} className={`dm-line dm-${l.who}`}>{l.text}</p>)}
+            {/* AI 的回答和插件里一样按 Markdown 显示，不露出 ** 这类符号 */}
+            {(lines ?? []).map((l, i) => l.who === 'ai'
+              ? <Markdown key={i} className="dm-line dm-ai" text={l.text} />
+              : <p key={i} className={`dm-line dm-${l.who}`}>{l.text}</p>)}
             {/* 试发的话照常显示；下面接一行系统提示，不冒充 AI 回答 */}
             {mine.map((t, i) => (
               <div key={`t${i}`} className="dm-tried">

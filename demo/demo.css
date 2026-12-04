@@ -49,6 +49,7 @@ body { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system
 .dm-line { margin: 0; padding: 10px 14px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; background: var(--mp-panel, #e0e9e8e6); border: 1px solid var(--mp-edge, #fffffbbf); }
 .dm-user { align-self: flex-end; max-width: 85%; background: var(--mp-fill, #ffffffb3); }
 .dm-ai { align-self: flex-start; max-width: 92%; }
+.dm-ai.nb-markdown { white-space: normal; }
 .dm-composer { position: relative; flex: none; display: flex; margin: 0 2px 2px; border: 1px solid var(--mp-edge, #fffffbbf); background: var(--mp-fill, #ffffffb3); }
 .dm-composer textarea { flex: 1; min-height: 44px; max-height: 120px; box-sizing: border-box; padding: 10px 40px 10px 12px; font: inherit; font-size: 13px; line-height: 1.6; color: inherit; background: none; border: 0; outline: none; resize: none; }
 .dm-send { position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; font: inherit; font-size: 13px; color: inherit; background: none; border: 1px solid currentColor; cursor: pointer; }
