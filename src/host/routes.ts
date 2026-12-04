@@ -271,13 +271,13 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
 
     // 只打开格子里登记过的东西，不接受任意路径
     route('POST', 'open', ({ body }) => {
-      // 底栏「ⓘ」：打开演示网页（和「什么是 Memory Palace」那一格同一个地址，#107）
+      // 底栏「ⓘ」：打开演示网页（#107）
       if (body.target === 'welcome') { openExternal(core.WELCOME_URL); return json({ ok: true }) }
       if (body.target === 'dataDir') {
         openExternal(store.dir)
         return json({ ok: true })
       }
-      // 带网址的格子（「什么是 Memory Palace」）：只打开它自己登记的网址
+      // 带网址的格子（如微信读书）：只打开它自己登记的网址
       const linked = store.getLayout().cells.find(c => c.id === body.id)?.href
       if (linked !== undefined && /^https?:\/\//.test(linked)) { openExternal(linked); return json({ ok: true }) }
       const item = itemOf(store, body.id)

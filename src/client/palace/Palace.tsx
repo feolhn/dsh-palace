@@ -341,7 +341,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     setTimeout(finish, 220)
   }
 
-  /** 带网址的格子（「什么是 Memory Palace」）：用浏览器打开，不进阅览室 */
+  /** 带网址的格子（如微信读书）：用浏览器打开，不进阅览室 */
   const openLink = (id: string) => { openSource(id).catch((e: Error) => setOpError(e.message)) }
 
   const toggleIso = () => {
@@ -545,7 +545,6 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     const { cell } = gesture
     if (!gesture.moved) {
       // 轴测视图里分组本来就是展开的
-      if (cell.kind === 'note' && cell.href !== undefined) { openLink(cell.id); return }
       if (cell.kind === 'group') { if (!spreading && openGroup !== cell.id) enterGroup(cell) } else { setOrbChat(undefined); setSelected(cell.id) } // 首页的光球对话先收起，不和「与书对话」同时出现（#66）
       return
     }
