@@ -43,7 +43,7 @@
 
 <h3 align="center">换一身皮肤</h3>
 <p align="center">水彩、像素，一点就换。<br>每一格的图标也能换，把宫殿装扮成你喜欢的样子。</p>
-<!-- 配图待出：assets/readme/skins.* -->
+<p align="center"><img src="assets/readme/skins.zh.jpg" width="100%" alt="水彩和像素两套皮肤"></p>
 
 <br>
 
