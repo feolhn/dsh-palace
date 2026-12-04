@@ -57,6 +57,14 @@ const ABOVE_H = 130
 /** 上方小东西的标准高度（再乘上 SCATTER 里的缩放） */
 const ABOVE_ICON = 84
 
+/** 阶梯版式按顶边排好后，量一下整组的上下边，挪到画布正中 */
+const CENTER_STAIR = `<script>
+  const figs = [...document.querySelectorAll('figure')].map(el => el.getBoundingClientRect())
+  // 不能叫 top：那是 window.top，全局里重名脚本就整段不跑
+  const y0 = Math.min(...figs.map(r => r.top)), y1 = Math.max(...figs.map(r => r.bottom))
+  document.querySelector('main').style.paddingTop = ((innerHeight - (y1 - y0)) / 2) + 'px'
+</script>`
+
 export function frameHtml({ format, shots, arcs, stair = 0, fontsCss, base }) {
   const { width, height } = FORMATS[format]
   const labelled = shots.some(x => x.label !== undefined)
@@ -77,8 +85,8 @@ export function frameHtml({ format, shots, arcs, stair = 0, fontsCss, base }) {
       const [dy, sc] = SCATTER[k % SCATTER.length]
       return `<img src="${src}" style="height:${Math.round(ABOVE_ICON * sc)}px;transform:translateY(${dy}px)">`
     }).join('')}</div>` : ''
-    // 阶梯：左高右低
-    const shift = stair * (i - (shots.length - 1) / 2)
+    // 阶梯：按顶边排，左高右低（块大小不同也看得出梯度），整组再由下面的脚本竖直居中
+    const shift = stair * i
     return `<figure style="transform:translateY(${shift}px)">${above}<img src="${x.src}" width="${sizes[i].width}" height="${sizes[i].height}" style="box-shadow:0 0 0 1px #ffffff24,0 0 70px ${glowOf(x.theme)}38">${label}</figure>`
   }).join('')
   // 背景的两根电弧：一根从左边画布外弯进来、穿过左窗从底下出去，一根从右窗顶上落下、往右下角去。
@@ -103,7 +111,7 @@ ${fontsCss}
 html,body{margin:0}
 body{position:relative;width:${width}px;height:${height}px;overflow:hidden;background:#101317;color:#eef0f2}
 .half{position:absolute;top:0;bottom:0;-webkit-mask:radial-gradient(75% 85% at 50% 45%,#000 30%,transparent 90%)}
-main{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:${GAP}px;z-index:1}
+main{position:absolute;inset:0;display:flex;align-items:${stair ? 'flex-start' : 'center'};justify-content:center;gap:${GAP}px;z-index:1}
 figure{margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:20px}
 figure>img{display:block}
 .above{height:${ABOVE_H}px;max-width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:-12px}
@@ -112,5 +120,5 @@ figcaption{display:flex;align-items:baseline;gap:12px}
 figcaption span{font-size:24px;letter-spacing:.02em}
 figcaption .zh{font-size:15px;opacity:.7;letter-spacing:.1em}
 .arcs{position:absolute;inset:0}
-</style></head><body>${halves}${arcSvg}<main>${blocks}</main>${arcScript}</body></html>`
+</style></head><body>${halves}${arcSvg}<main>${blocks}</main>${arcScript}${stair ? CENTER_STAIR : ''}</body></html>`
 }
