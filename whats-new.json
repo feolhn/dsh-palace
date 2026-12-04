@@ -1,4 +1,16 @@
 {
+  "1.4.2": {
+    "zh": [
+      "界面可以换成英文了：在 ⓘ 的「语言」里选 English，界面和示例格子一起换，默认跟随系统语言。",
+      "在示例格子里「问问 AI」或和 AI 聊天，AI 能读到这一格的目录和内容，不会再去联网乱找；想记下来时它会提醒你先「转化成我的」。",
+      "在 Safari 里划选书中文字，也会出现「问问 AI」和「记为摘录」了。"
+    ],
+    "en": [
+      "The interface now comes in English: pick English under ⓘ → Language, and the interface and sample cells switch together. By default it follows your system language.",
+      "When you use Ask AI or chat inside a sample cell, the AI can now read that cell’s contents instead of searching the web. If you want to keep notes there, it will remind you to tap \"Make it mine\" first.",
+      "Selecting text in a book in Safari now shows Ask AI and Save as excerpt too."
+    ]
+  },
   "1.4.1": {
     "zh": [
       "想法、错题解析和灵感里的 Markdown 会正常显示了：标题、粗体、列表、引用、链接都不再露出符号。",
