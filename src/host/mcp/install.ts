@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 const quote = (value: string) => JSON.stringify(value).replace(/\u007f/g, '\\u007f')
-const unsupported = () => new Error('检测到复杂的 MCP 配置，请按 README 手动设置 dsh-palace')
+const unsupported = () => new Error('检测到复杂的 MCP 配置，请按 README 手动设置 dsh-palace / Complex MCP config detected; please set up dsh-palace manually as described in the README')
 const key = /(?:[\w-]+|"[^"\\]*"|'[^']*')/.source
 const header = new RegExp(`^\\s*(\\[\\[?)\\s*(${key}(?:\\s*\\.\\s*${key})*)\\s*(\\]\\]?)\\s*(?:#.*)?$`)
 const assignment = (name: string) => new RegExp(`^\\s*(?:${name}|"${name}"|'${name}')\\s*[.=]`)
@@ -35,6 +35,6 @@ export function installMcp(file: string, entry: string, dataDir?: string): void 
   if (after === before) return
   if (!state) mkdirSync(dirname(file), { recursive: true })
   else atomicWrite(`${file}.bak`, before)
-  if (lstatSync(file, { throwIfNoEntry: false })?.mtimeMs !== state?.mtimeMs) throw new Error('Codex 配置刚被别处改过，请重试')
+  if (lstatSync(file, { throwIfNoEntry: false })?.mtimeMs !== state?.mtimeMs) throw new Error('Codex 配置刚被别处改过，请重试 / The Codex config was just changed elsewhere; please try again')
   atomicWrite(file, after)
 }

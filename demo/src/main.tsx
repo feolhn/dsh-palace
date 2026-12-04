@@ -9,6 +9,8 @@ import { setTheme, themeRoot, useThemeId } from '../../src/client/palace/theme.t
 import { Markdown } from '../../src/client/markdown/Markdown.tsx'
 import type { ChatLine, Snapshot } from '../snapshot.ts'
 import { installFakeApi, loadDemo } from './fakeApi.ts'
+import { dt } from './i18n.ts'
+import { useLanguage } from '../../src/client/i18n.ts'
 
 installFakeApi()
 
@@ -60,7 +62,7 @@ function DemoChat({ scope, lines }: { scope: string; lines: ChatLine[] | undefin
   return (
     <div className="dm-chat-log">
       {empty
-        ? <p className="mp-chat-note">这里还没有聊过。</p>
+        ? <p className="mp-chat-note">{dt('demo.chatEmpty')}</p>
         : (
           <div className="dm-lines">
             {/* AI 的回答和插件里一样按 Markdown 显示，不露出 ** 这类符号 */}
@@ -71,18 +73,18 @@ function DemoChat({ scope, lines }: { scope: string; lines: ChatLine[] | undefin
             {mine.map((t, i) => (
               <div key={`t${i}`} className="dm-tried">
                 <p className="dm-line dm-user">{t}</p>
-                <p className="dm-system">这是演示，AI 不会回复。装上插件就能真的聊。
-                  <button type="button" className="mp-copy" onClick={() => dispatchEvent(new Event(ASK_INSTALL))}>安装</button></p>
+                <p className="dm-system">{dt('demo.chatNote')}
+                  <button type="button" className="mp-copy" onClick={() => dispatchEvent(new Event(ASK_INSTALL))}>{dt('demo.install')}</button></p>
               </div>
             ))}
             <div ref={end} />
           </div>
         )}
       <form className="dm-composer" onSubmit={(e) => { e.preventDefault(); send() }}>
-        <textarea value={draft} rows={1} placeholder="想到什么，说一句…" aria-label="说一句"
+        <textarea value={draft} rows={1} placeholder={dt('demo.composerPlaceholder')} aria-label={dt('demo.composerLabel')}
           onChange={e => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }} />
-        <button type="submit" className="dm-send" aria-label="发送" disabled={draft.trim() === ''}>↑</button>
+        <button type="submit" className="dm-send" aria-label={dt('demo.send')} disabled={draft.trim() === ''}>↑</button>
       </form>
     </div>
   )
@@ -91,7 +93,7 @@ function DemoChat({ scope, lines }: { scope: string; lines: ChatLine[] | undefin
 /** 「ⓘ」：打开「关于 Palace」分组。用插件自己的交互：轴测视图里分组是摊开的，先切回平面，再在分组格子上点一下 */
 const ABOUT = 'c_ffffff0000' // 「关于 Palace」分组的 id（demo/data/palace.json）：访客能改分组名，不能按标题找
 async function openAbout(): Promise<void> {
-    const flat = document.querySelector<HTMLButtonElement>('.mp-view-toggle[title^="切换到平面"]')
+    const flat = document.querySelector<HTMLButtonElement>('.mp-view-toggle[aria-pressed="true"]')
   if (flat !== null) { flat.click(); await new Promise(r => setTimeout(r, 900)) }
   const el = document.querySelector(`.mp-cell[data-cell-id="${ABOUT}"]`)
   if (el === null) return
@@ -102,6 +104,7 @@ async function openAbout(): Promise<void> {
 }
 
 function Demo() {
+  useLanguage()
   const themeId = useThemeId()
   const skin = themeRoot(themeId)
   const [howto, setHowto] = useState<{ lead?: string }>()
@@ -121,7 +124,7 @@ function Demo() {
     <div className={`dm-root ${skin.className}`} style={skin.style}>
       <PalaceStage className="dm-stage" sampleTitlePages start={startView} footer={<Bgm theme={themeId} />} />
       {hint && <Pointer pixel={themeId === 'pixel'} />}
-      <button type="button" className="dm-install" aria-expanded={howto !== undefined} onClick={() => setHowto(h => h === undefined ? {} : undefined)}>安装</button>
+      <button type="button" className="dm-install" aria-expanded={howto !== undefined} onClick={() => setHowto(h => h === undefined ? {} : undefined)}>{dt('demo.install')}</button>
       {howto !== undefined && <HowTo lead={howto.lead} onClose={() => setHowto(undefined)} />}
     </div>
   )
@@ -163,7 +166,7 @@ function Pointer({ pixel }: { pixel: boolean }) {
           </svg>
         )}
       {/* 像素皮肤用像素字（截了这 6 个字的 Fusion Pixel），灰白字黑边 */}
-      <span className="dm-say">{pixel ? <b>点击试试吧！</b> : '点击试试吧！'}</span>
+      <span className="dm-say">{pixel ? <b>{dt('demo.pointer')}</b> : dt('demo.pointer')}</span>
     </div>
   )
 }
@@ -213,7 +216,7 @@ function Bgm({ theme }: { theme: string }) {
     audio.play().catch((e: Error) => { if (e.name !== 'AbortError') setOn(false) })
   }, [on, theme])
   return (
-    <button type="button" className="mp-view-toggle mp-icon-only dm-bgm" aria-pressed={on} aria-label={on ? '暂停音乐' : '播放音乐'} title={on ? '暂停音乐' : '播放音乐'}
+    <button type="button" className="mp-view-toggle mp-icon-only dm-bgm" aria-pressed={on} aria-label={on ? dt('demo.musicPause') : dt('demo.musicPlay')} title={on ? dt('demo.musicPause') : dt('demo.musicPlay')}
       onClick={() => setOn(o => !o)}>
       {/* 喇叭；放着的时候带声波，停着的时候是一个叉 */}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" />{on ? <path d="M16 9.5a3.5 3.5 0 0 1 0 5 M18.5 7a7 7 0 0 1 0 10" /> : <path d="m16.5 9.5 5 5 m0-5-5 5" />}</svg>
@@ -222,52 +225,53 @@ function Bgm({ theme }: { theme: string }) {
 }
 
 /** 安装：三个宿主并列（让人知道以后都能用），现在只有 DeepSeek Harness 能点开看步骤，和 README「安装」一节保持一致 */
-const HOSTS = [
+const hosts = () => [
   { id: 'dsh', name: 'DeepSeek Harness', ready: true },
-  { id: 'chatgpt', name: 'ChatGPT 桌面端（测试版）', ready: true },
+  { id: 'chatgpt', name: dt('demo.hostChatgpt'), ready: true },
   { id: 'claude', name: 'Claude', ready: false },
 ]
 
 /** 小白不用开终端：把这段话交给 Codex，由它运行安装命令 */
-const MCP_ASK = '帮我安装 Memory Palace：运行 npm install -g dsh-palace && dsh-palace-mcp --install 。如果电脑上没有 Node.js 22 或更新的版本，先帮我装好。'
+const mcpAsk = () => dt('demo.mcpAsk')
 
 function HowTo({ lead, onClose }: { lead?: string; onClose: () => void }) {
   const [open, setOpen] = useState<string>()
   const [copied, setCopied] = useState<string>()
+  const MCP_ASK = mcpAsk()
   const copy = (text: string) => { void navigator.clipboard?.writeText(text).then(() => setCopied(text)) }
   return (
-    <section className="dm-howto" aria-label="安装">
+    <section className="dm-howto" aria-label={dt('demo.install')}>
       {lead !== undefined && <p className="dm-lead">{lead}</p>}
-      <h2>装到哪里</h2>
-      {HOSTS.map(h => (
+      <h2>{dt('demo.where')}</h2>
+      {hosts().map(h => (
         <div key={h.id} className="dm-host">
           <button type="button" className="dm-host-name" disabled={!h.ready} aria-expanded={h.ready ? open === h.id : undefined}
             onClick={() => setOpen(o => o === h.id ? undefined : h.id)}>
-            {h.name}<span className="dm-host-tag">{h.ready ? (open === h.id ? '收起' : '查看步骤') : '即将支持'}</span>
+            {h.name}<span className="dm-host-tag">{h.ready ? (open === h.id ? dt('demo.hostCollapse') : dt('demo.hostSteps')) : dt('demo.hostSoon')}</span>
           </button>
           {h.id === 'dsh' && open === 'dsh' && (
             <ol>
-              <li>还没有 Harness 的话，先到<a href="https://www.deepseek.com/harness/" target="_blank" rel="noreferrer">官网</a>下载桌面版并安装。</li>
-              <li>打开 Harness，进入插件安装界面。</li>
-              <li>输入 <code className="mp-code">dsh-palace</code><button type="button" className="mp-copy" onClick={() => copy('dsh-palace')}>{copied === 'dsh-palace' ? '已复制' : '复制'}</button>，点安装。</li>
-              <li>完全退出 Harness，再重新打开。</li>
-              <li>左侧导航出现「Memory Palace」，就装好了。</li>
+              <li>{dt('demo.dsh1a')}<a href="https://www.deepseek.com/harness/" target="_blank" rel="noreferrer">{dt('demo.dsh1b')}</a>{dt('demo.dsh1c')}</li>
+              <li>{dt('demo.dsh2')}</li>
+              <li>{dt('demo.dsh3a')}<code className="mp-code">dsh-palace</code><button type="button" className="mp-copy" onClick={() => copy('dsh-palace')}>{copied === 'dsh-palace' ? dt('demo.copied') : dt('demo.copy')}</button>{dt('demo.dsh3b')}</li>
+              <li>{dt('demo.dsh4')}</li>
+              <li>{dt('demo.dsh5')}</li>
             </ol>
           )}
           {h.id === 'chatgpt' && open === 'chatgpt' && (
             <ol>
-              <li>打开 ChatGPT 桌面端，进入 Codex，把这段话复制给它<button type="button" className="mp-copy" onClick={() => copy(MCP_ASK)}>{copied === MCP_ASK ? '已复制' : '复制'}</button>：
-                <code className="mp-code dm-cmd">{MCP_ASK}</code>Codex 要运行命令时会先问你，点允许就行。</li>
-              <li>它说装好以后，完全退出 ChatGPT，再重新打开。</li>
-              <li>进入 Codex，说「打开我的宫殿」，点链接就能在浏览器里看到宫殿；聊天在 Codex 里。</li>
+              <li>{dt('demo.gpt1a')}<button type="button" className="mp-copy" onClick={() => copy(MCP_ASK)}>{copied === MCP_ASK ? dt('demo.copied') : dt('demo.copy')}</button>：
+                <code className="mp-code dm-cmd">{MCP_ASK}</code>{dt('demo.gpt1b')}</li>
+              <li>{dt('demo.gpt2')}</li>
+              <li>{dt('demo.gpt3')}</li>
             </ol>
           )}
         </div>
       ))}
       {/* 请喜欢的人去 GitHub 点星：不说「开源」，说「免费、代码公开」，小白也看得懂 */}
-      <p className="dm-star">Memory Palace 免费，代码全部公开在 GitHub。喜欢的话，去点一颗 ⭐，这是对我们最大的鼓励。
-        <a href="https://github.com/feolhn/dsh-palace" target="_blank" rel="noreferrer">去 GitHub 点星 ↗</a></p>
-      <button type="button" className="dm-copy dm-close" onClick={onClose}>关闭</button>
+      <p className="dm-star">{dt('demo.star')}
+        <a href="https://github.com/feolhn/dsh-palace" target="_blank" rel="noreferrer">{dt('demo.starLink')}</a></p>
+      <button type="button" className="dm-copy dm-close" onClick={onClose}>{dt('demo.close')}</button>
     </section>
   )
 }

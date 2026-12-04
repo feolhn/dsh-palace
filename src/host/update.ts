@@ -6,7 +6,9 @@ import { today } from '../shared/palace.ts'
 const built = new URL('../package.json', import.meta.url)
 const root = new URL('./', existsSync(built) ? built : new URL('../../package.json', import.meta.url))
 const { version: currentVersion } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')) as { version: string }
-const notes = JSON.parse(readFileSync(new URL('whats-new.json', root), 'utf8')) as Record<string, string[]>
+const notes = JSON.parse(readFileSync(new URL('whats-new.json', root), 'utf8')) as Record<string, WhatsNew>
+/** 每版中英各一份；前端按界面语言取。 */
+export interface WhatsNew { zh: string[]; en: string[] }
 const registry = 'https://registry.npmjs.org/dsh-palace/latest'
 
 function parts(version: unknown): bigint[] | undefined {
@@ -29,7 +31,7 @@ function cachedVersion(file: string): unknown {
 export function updateStatus(store: PalaceStore, date = today()) {
   const latest = cachedVersion(join(store.dir, '.update-check', `${date}.json`))
   const newer = updateAvailable(latest)
-  return { currentVersion, whatsNew: notes[currentVersion] ?? [], updateAvailable: newer, latestVersion: newer ? latest : null }
+  return { currentVersion, whatsNew: notes[currentVersion] ?? { zh: [], en: [] }, updateAvailable: newer, latestVersion: newer ? latest : null }
 }
 
 export async function checkForUpdate(store: PalaceStore, fetcher = fetch) {

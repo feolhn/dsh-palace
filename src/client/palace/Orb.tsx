@@ -4,6 +4,7 @@
  * 动画直接改 DOM（每帧一次 transform），不走 React 渲染。
  */
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../i18n.ts'
 import {
   candidates, collideCursor, emptyCell, readerArea, relaxSpeed, scaleFor, SIZE, spawn, step,
   type Ball, type Bounds, type Cell, type OrbView, type Rect,
@@ -186,7 +187,7 @@ export function Orb({ view, label, open, onToggle, onNoRoom }: {
     <>
       {target && <div className="mp-orb-target" style={{ left: target.x, top: target.y, width: target.w, height: target.h }} />}
       <button ref={button} type="button" className="mp-orb" hidden={!visible} aria-label={label} aria-expanded={open}
-        title={view?.readerRect ? '和这本书对话' : '和宫殿对话（长按可以拖到别的空格）'}
+        title={view?.readerRect ? t('palace.chatWithBook') : t('palace.chatWithPalaceDrag')}
         onContextMenu={e => e.preventDefault()} onDragStart={e => e.preventDefault()}
         onPointerDown={(e) => {
           e.stopPropagation()

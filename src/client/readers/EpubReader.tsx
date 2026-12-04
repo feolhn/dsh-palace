@@ -11,6 +11,7 @@ import { ShareEditor } from '../share/ShareEditor.tsx'
 import { markColor } from '../palace/theme.ts'
 import { mountEpub, sameFile, type EpubHandle } from './epub.ts'
 import { WordPopup, type WordAnchor } from './WordPopup.tsx'
+import { t } from '../i18n.ts'
 
 const FONT_KEY = 'dsh-palace:epub-font-size'
 const LOOKUP_KEY = 'dsh-palace:word-lookup'
@@ -72,7 +73,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
       const response = await fetch(apiUrl('file', { id: item.id }))
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string }
-        throw new Error(body.error ?? `EPUB 读取失败（HTTP ${response.status}）`)
+        throw new Error(body.error ?? t('reader.epubReadFailed', { status: response.status }))
       }
       const data = await response.arrayBuffer()
       if (destroyed) return
@@ -151,7 +152,7 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
       handle.current?.unhighlight(picked)
       setPicked(undefined)
     } catch (e) {
-      setStatus(`没删掉：${(e as Error).message}`)
+      setStatus(t('reader.deleteFailed', { msg: (e as Error).message }))
     }
   }
 
@@ -169,26 +170,26 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
       handle.current?.highlight(selection.loc)
       handle.current?.clearSelection()
       setSelection(undefined)
-      setStatus('已记为摘录')
+      setStatus(t('reader.excerptSaved'))
       setTimeout(() => setStatus(''), 2000)
     } catch (e) {
-      setStatus(`没记上：${(e as Error).message}`)
+      setStatus(t('reader.saveFailed', { msg: (e as Error).message }))
     }
   }
 
   const pct = (p: number) => (p <= 0 ? '0%' : `${(Math.round(p * 1000) / 10).toFixed(p * 100 >= 10 ? 0 : 1)}%`)
   const tocSelect = sections.length > 0 && (
-    <select className="rd-toc" title={current ? sections.find(x => x.s.id === current.id)?.label : '目录'} value={current?.id ?? ''} onChange={(e) => {
+    <select className="rd-toc" title={current ? sections.find(x => x.s.id === current.id)?.label : t('reader.toc')} value={current?.id ?? ''} onChange={(e) => {
       const loc = sections.find(x => x.s.id === e.target.value)?.s.loc
       if (loc) handle.current?.goTo(loc)
     }}>
-      {current === undefined && <option value="">目录</option>}
+      {current === undefined && <option value="">{t('reader.toc')}</option>}
       {sections.map(x => <option key={x.s.id} value={x.s.id}>{x.label}</option>)}
     </select>
   )
   const lookupToggle = (
-    <label className="rd-lookup-toggle" title="轻点英文单词，用系统词典查释义">
-      <input type="checkbox" checked={lookupOn} onChange={(e) => { setLookupOn(e.target.checked); localStorage.setItem(LOOKUP_KEY, e.target.checked ? '1' : '0'); setWord(undefined) }} />点词翻译
+    <label className="rd-lookup-toggle" title={t('reader.lookupHint')}>
+      <input type="checkbox" checked={lookupOn} onChange={(e) => { setLookupOn(e.target.checked); localStorage.setItem(LOOKUP_KEY, e.target.checked ? '1' : '0'); setWord(undefined) }} />{t('reader.lookupToggle')}
     </label>
   )
   const bars = (
@@ -196,17 +197,17 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
       {selection && (
         <div className="rd-select">
           <span className="rd-quote">{selection.quote}</span>
-          <button type="button" className="rd-btn" onClick={() => void saveExcerpt()}>记为摘录</button>
-          {embedded?.onChat && <button type="button" className="rd-text" onClick={() => { const q = selection.quote; handle.current?.clearSelection(); setSelection(undefined); embedded.onChat?.(q) }}>问问 AI</button>}
-          <button type="button" className="rd-text" onClick={() => { handle.current?.clearSelection(); setSelection(undefined) }}>取消</button>
+          <button type="button" className="rd-btn" onClick={() => void saveExcerpt()}>{t('reader.saveExcerpt')}</button>
+          {embedded?.onChat && <button type="button" className="rd-text" onClick={() => { const q = selection.quote; handle.current?.clearSelection(); setSelection(undefined); embedded.onChat?.(q) }}>{t('reader.askAi')}</button>}
+          <button type="button" className="rd-text" onClick={() => { handle.current?.clearSelection(); setSelection(undefined) }}>{t('reader.cancel')}</button>
         </div>
       )}
       {pickedCard && (
         <div className="rd-select">
           <span className="rd-quote">{pickedCard.quote}</span>
-          <button type="button" className="rd-btn" onClick={() => setSharing(pickedCard)}>分享</button>
-          <button type="button" className="rd-text rd-danger" onClick={() => void cancelExcerpt()}>取消摘录</button>
-          <button type="button" className="rd-text" aria-label="关闭" onClick={() => setPicked(undefined)}>×</button>
+          <button type="button" className="rd-btn" onClick={() => setSharing(pickedCard)}>{t('reader.share')}</button>
+          <button type="button" className="rd-text rd-danger" onClick={() => void cancelExcerpt()}>{t('reader.cancelExcerpt')}</button>
+          <button type="button" className="rd-text" aria-label={t('common.close')} onClick={() => setPicked(undefined)}>×</button>
         </div>
       )}
       {word && <WordPopup anchor={word} onClose={() => setWord(undefined)} />}
@@ -217,37 +218,37 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
   if (embedded) {
     return (
       <div className="rd-root rd-embedded" onPointerDown={e => e.stopPropagation()}>
-        <button type="button" className="rd-menu" aria-label="阅读选项" aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
+        <button type="button" className="rd-menu" aria-label={t('reader.options')} aria-expanded={menu} onClick={() => setMenu(!menu)}>⋯</button>
         {menu && (
           <div className="rd-options">
-            <button type="button" className="rd-text" onClick={embedded.onNotes}>读书笔记 ↗</button>
-            {embedded.onChat && <button type="button" className="rd-text" onClick={() => { setMenu(false); embedded.onChat?.() }}>和书对话</button>}
+            <button type="button" className="rd-text" onClick={embedded.onNotes}>{t('reader.notes')}</button>
+            {embedded.onChat && <button type="button" className="rd-text" onClick={() => { setMenu(false); embedded.onChat?.() }}>{t('reader.chatWithBook')}</button>}
             {tocSelect}
             {lookupToggle}
-            <button type="button" className="rd-text" title="字小一点" onClick={() => changeFont(-1)}>A−</button>
-            <button type="button" className="rd-text" title="字大一点" onClick={() => changeFont(1)}>A+</button>
+            <button type="button" className="rd-text" title={t('reader.fontSmaller')} onClick={() => changeFont(-1)}>A−</button>
+            <button type="button" className="rd-text" title={t('reader.fontLarger')} onClick={() => changeFont(1)}>A+</button>
             {status && <span className="rd-muted">{status}</span>}
           </div>
         )}
         <div className="rd-paper">
           <div className="rd-stage" ref={setStage}>
-            {error ? <p className="rd-error">{error}</p> : !ready && <p className="rd-muted rd-loading">正在打开…</p>}
+            {error ? <p className="rd-error">{error}</p> : !ready && <p className="rd-muted rd-loading">{t('reader.opening')}</p>}
           </div>
         </div>
-        <button type="button" className="rd-edge rd-edge-prev" aria-label="上一页" onClick={() => { setWord(undefined); handle.current?.prev() }}>‹</button>
-        <button type="button" className="rd-edge rd-edge-next" aria-label="下一页" onClick={() => { setWord(undefined); handle.current?.next() }}>›</button>
+        <button type="button" className="rd-edge rd-edge-prev" aria-label={t('reader.prevPage')} onClick={() => { setWord(undefined); handle.current?.prev() }}>‹</button>
+        <button type="button" className="rd-edge rd-edge-next" aria-label={t('reader.nextPage')} onClick={() => { setWord(undefined); handle.current?.next() }}>›</button>
         {/* 页面底部这一条：鼠标移过去才出现页码和进度条（原型 #reader-navigation） */}
         <div className="rd-nav-zone" onPointerEnter={showNav} onPointerLeave={hideNavSoon}>
           {nav && ready && (
-            <nav className="rd-nav" aria-label="页面导航">
-              <button type="button" aria-label="上一页" onClick={() => handle.current?.prev()}>‹</button>
-              <span className="rd-nav-pos">{seekValue !== undefined ? `前往 ${pct(seekValue)}` : pct(percent)}</span>
-              <input type="range" min={0} max={1000} step={1} aria-label="全书阅读位置"
+            <nav className="rd-nav" aria-label={t('reader.pageNav')}>
+              <button type="button" aria-label={t('reader.prevPage')} onClick={() => handle.current?.prev()}>‹</button>
+              <span className="rd-nav-pos">{seekValue !== undefined ? t('reader.seekTo', { pct: pct(seekValue) }) : pct(percent)}</span>
+              <input type="range" min={0} max={1000} step={1} aria-label={t('reader.bookPosition')}
                 value={Math.round((seekValue ?? percent) * 1000)} style={{ '--rd-progress': pct(seekValue ?? percent) } as React.CSSProperties}
                 onChange={e => setSeekValue(Number(e.target.value) / 1000)}
-                onPointerUp={() => { if (seekValue !== undefined && handle.current?.seek(seekValue) === false) setStatus('全书还在计算位置，稍等再拖'); setSeekValue(undefined) }}
+                onPointerUp={() => { if (seekValue !== undefined && handle.current?.seek(seekValue) === false) setStatus(t('reader.positionPending')); setSeekValue(undefined) }}
                 onKeyUp={() => { if (seekValue !== undefined) handle.current?.seek(seekValue); setSeekValue(undefined) }} />
-              <button type="button" aria-label="下一页" onClick={() => handle.current?.next()}>›</button>
+              <button type="button" aria-label={t('reader.nextPage')} onClick={() => handle.current?.next()}>›</button>
             </nav>
           )}
         </div>
@@ -260,22 +261,22 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
     <PanelOverlay>
     <div className="rd-root">
       <header className="rd-head">
-        <button type="button" className="rd-text" onClick={onClose}>← 返回</button>
+        <button type="button" className="rd-text" onClick={onClose}>{t('reader.back')}</button>
         <span className="rd-title" title={title}>{title}</span>
         {tocSelect}
         <span className="rd-spacer" />
         {status && <span className="rd-muted rd-status">{status}</span>}
         {lookupToggle}
-        <button type="button" className="rd-text" title="字小一点" onClick={() => changeFont(-1)}>A−</button>
-        <button type="button" className="rd-text" title="字大一点" onClick={() => changeFont(1)}>A+</button>
+        <button type="button" className="rd-text" title={t('reader.fontSmaller')} onClick={() => changeFont(-1)}>A−</button>
+        <button type="button" className="rd-text" title={t('reader.fontLarger')} onClick={() => changeFont(1)}>A+</button>
         <span className="rd-muted">{Math.round(percent * 100)}%</span>
       </header>
       <div className="rd-body">
-        <button type="button" className="rd-turn" aria-label="上一页" onClick={() => { setWord(undefined); handle.current?.prev() }}>‹</button>
+        <button type="button" className="rd-turn" aria-label={t('reader.prevPage')} onClick={() => { setWord(undefined); handle.current?.prev() }}>‹</button>
         <div className="rd-stage" ref={setStage}>
-          {error ? <p className="rd-error">{error}</p> : !ready && <p className="rd-muted rd-loading">正在打开…</p>}
+          {error ? <p className="rd-error">{error}</p> : !ready && <p className="rd-muted rd-loading">{t('reader.opening')}</p>}
         </div>
-        <button type="button" className="rd-turn" aria-label="下一页" onClick={() => { setWord(undefined); handle.current?.next() }}>›</button>
+        <button type="button" className="rd-turn" aria-label={t('reader.nextPage')} onClick={() => { setWord(undefined); handle.current?.next() }}>›</button>
       </div>
       {bars}
     </div>

@@ -6,6 +6,7 @@
  * 以后：让 AI 用代码画水彩 SVG，一句话生成新图标。
  */
 import type { Cell } from '../../shared/palace.ts'
+import { t, type Key } from '../i18n.ts'
 import { knownIcon } from './theme.ts'
 
 export const ICONS = [
@@ -27,22 +28,29 @@ export function iconOf(cell: Pick<Cell, 'id' | 'kind' | 'icon'>): string {
   return POOL[hash(cell.id) % POOL.length]
 }
 
-/** 选择器里每个图标下面的中文名。 */
-export const ICON_NAMES: Record<string, string> = {
-  moon: '月亮', sun: '太阳', rainbow: '彩虹', orange: '橙子', 'open-book': '书', shell: '贝壳', 'black-swan': '黑天鹅', 'snow-mountain': '雪山',
-  earth: '地球', pufferfish: '河豚', 'lotus-leaf': '荷叶', 'gold-coin': '金币', teardrop: '水滴', mercury: '水星', venus: '金星', mars: '火星',
-  'tennis-racket': '网球拍', 'tennis-ball': '网球', 'rock-climber': '攀岩', carabiner: '攀岩扣', 'climbing-shoe': '攀岩鞋', 'chalk-bag': '镁粉袋',
-  badminton: '羽毛球', 'running-shoe': '跑步', cycling: '骑行', 'swim-goggles': '游泳', surfing: '冲浪', skiing: '滑雪',
-  'hiking-pack': '徒步', camping: '露营', kayaking: '皮划艇', 'yoga-mat': '瑜伽', camera: '摄影', painting: '绘画',
-  headphones: '音乐', pottery: '陶艺', cooking: '烹饪', coffee: '咖啡', gardening: '园艺', stargazing: '观星',
-  'hold-jug': '大抓点', 'hold-sloper': '圆斜面', 'hold-crimp': '薄边', 'hold-pinch': '夹点', 'hold-pocket-one': '单指洞', 'hold-pocket-two': '双孔点',
-  'hold-horn': '牛角点', 'hold-rail': '长条边', 'hold-foot-chip': '小脚点', 'hold-volume-triangle': '三角体', 'hold-volume-diamond': '菱形体', 'hold-cluster': '岩点组合',
-  door: '门', fire: '火', snowboard: '单板', 'alpine-skis': '双板滑雪', gta6: 'GTA6', motorcycle: '摩托车',
+/** 选择器里每个图标下面的名字（词典 key，渲染时再 t()）。 */
+export const ICON_NAMES: Record<string, Key> = {
+  moon: 'palace.icon.moon', sun: 'palace.icon.sun', rainbow: 'palace.icon.rainbow', orange: 'palace.icon.orange',
+  'open-book': 'palace.icon.open-book', shell: 'palace.icon.shell', 'black-swan': 'palace.icon.black-swan', 'snow-mountain': 'palace.icon.snow-mountain',
+  earth: 'palace.icon.earth', pufferfish: 'palace.icon.pufferfish', 'lotus-leaf': 'palace.icon.lotus-leaf', 'gold-coin': 'palace.icon.gold-coin',
+  teardrop: 'palace.icon.teardrop', mercury: 'palace.icon.mercury', venus: 'palace.icon.venus', mars: 'palace.icon.mars',
+  'tennis-racket': 'palace.icon.tennis-racket', 'tennis-ball': 'palace.icon.tennis-ball', 'rock-climber': 'palace.icon.rock-climber', carabiner: 'palace.icon.carabiner',
+  'climbing-shoe': 'palace.icon.climbing-shoe', 'chalk-bag': 'palace.icon.chalk-bag', badminton: 'palace.icon.badminton', 'running-shoe': 'palace.icon.running-shoe',
+  cycling: 'palace.icon.cycling', 'swim-goggles': 'palace.icon.swim-goggles', surfing: 'palace.icon.surfing', skiing: 'palace.icon.skiing',
+  'hiking-pack': 'palace.icon.hiking-pack', camping: 'palace.icon.camping', kayaking: 'palace.icon.kayaking', 'yoga-mat': 'palace.icon.yoga-mat',
+  camera: 'palace.icon.camera', painting: 'palace.icon.painting', headphones: 'palace.icon.headphones', pottery: 'palace.icon.pottery',
+  cooking: 'palace.icon.cooking', coffee: 'palace.icon.coffee', gardening: 'palace.icon.gardening', stargazing: 'palace.icon.stargazing',
+  'hold-jug': 'palace.icon.hold-jug', 'hold-sloper': 'palace.icon.hold-sloper', 'hold-crimp': 'palace.icon.hold-crimp', 'hold-pinch': 'palace.icon.hold-pinch',
+  'hold-pocket-one': 'palace.icon.hold-pocket-one', 'hold-pocket-two': 'palace.icon.hold-pocket-two', 'hold-horn': 'palace.icon.hold-horn', 'hold-rail': 'palace.icon.hold-rail',
+  'hold-foot-chip': 'palace.icon.hold-foot-chip', 'hold-volume-triangle': 'palace.icon.hold-volume-triangle', 'hold-volume-diamond': 'palace.icon.hold-volume-diamond', 'hold-cluster': 'palace.icon.hold-cluster',
+  door: 'palace.icon.door', fire: 'palace.icon.fire', snowboard: 'palace.icon.snowboard', 'alpine-skis': 'palace.icon.alpine-skis',
+  gta6: 'palace.icon.gta6', motorcycle: 'palace.icon.motorcycle',
 }
 
 /** 选择器分组：岩点单独一组，门和火这类通用物体归「常用」，其余运动和爱好归「活动」。只有一组时不显示标题。 */
 export function iconGroups(keys: string[]): { name: string; keys: string[] }[] {
   const base: readonly string[] = ICONS
-  const groupOf = (k: string) => k.startsWith('hold-') ? '攀岩岩点' : base.includes(k) || k === 'door' || k === 'fire' ? '常用' : '活动'
-  return ['常用', '活动', '攀岩岩点'].map(name => ({ name, keys: keys.filter(k => groupOf(k) === name) })).filter(g => g.keys.length > 0)
+  const groupOf = (k: string): Key => k.startsWith('hold-') ? 'palace.groupHolds' : base.includes(k) || k === 'door' || k === 'fire' ? 'palace.groupCommon' : 'palace.groupActivity'
+  const order: Key[] = ['palace.groupCommon', 'palace.groupActivity', 'palace.groupHolds']
+  return order.map(name => ({ name: t(name), keys: keys.filter(k => groupOf(k) === name) })).filter(g => g.keys.length > 0)
 }

@@ -9,6 +9,7 @@ import {
 } from '../../shared/palace.ts'
 import { apiUrl, openSource } from '../api.ts'
 import { canChat, sendText } from '../chat.ts'
+import { t } from '../i18n.ts'
 import { useItem } from '../palace/data.ts'
 import { ConfirmButton, Overlay, useOp } from './common.tsx'
 import { PagePicker } from './PagePicker.tsx'
@@ -37,13 +38,13 @@ export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, h
   const [picking, setPicking] = useState(false)
   const [opError, setOpError] = useState<string>()
 
-  if (item === undefined) return <div className="nb-muted nb-pad">{error ? `读取失败：${error}` : '加载中…'}</div>
+  if (item === undefined) return <div className="nb-muted nb-pad">{error ? t('notebook.loadFailed', { error }) : t('notebook.loading')}</div>
   if (picking) return <PagePicker item={item} title={title} sessionId={sessionId} onDone={() => setPicking(false)} />
 
   // 笔记格子没有原文，也就没有进度
   const tabs: [NotebookTab, string][] = item.source === null && item.chapters.length === 0
-    ? [['cards', '卡片'], ['inspirations', '灵感']]
-    : [['progress', '进度'], ['cards', '卡片'], ['inspirations', '灵感']]
+    ? [['cards', t('notebook.tabCards')], ['inspirations', t('notebook.tabInspirations')]]
+    : [['progress', t('notebook.tabProgress')], ['cards', t('notebook.tabCards')], ['inspirations', t('notebook.tabInspirations')]]
   const current = tabs.some(([t]) => t === tab) ? tab : tabs[0][0]
   const count = (t: NotebookTab) => (t === 'cards' ? item.cards.length : t === 'inspirations' ? item.inspirations.length : undefined)
 
@@ -77,15 +78,15 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
   const finished = item.finishedAt !== undefined
   const percent = summaryOf(item).percent
   const video = item.source?.type === 'video'
-  const unit = video ? '集' : '节'
+  const unit = video ? t('notebook.unitEpisode') : t('notebook.unitSection')
   const picker = useRef<HTMLInputElement>(null)
   const saveDate = (value: string) => { if (value !== (item.targetDate ?? '')) void run('updateItem', { id: item.id, targetDate: value || null }) }
 
   let paceText = ''
   if (!finished && pace !== undefined && p.total > 0) {
-    if (pace.remaining === 0) paceText = '已经学完了'
-    else if (pace.daysLeft <= 0) paceText = `已过目标日期，还剩 ${pace.remaining} ${unit}`
-    else paceText = `还剩 ${pace.daysLeft} 天 · 每天约 ${pace.perDay} ${unit}`
+    if (pace.remaining === 0) paceText = t('notebook.paceDone')
+    else if (pace.daysLeft <= 0) paceText = t('notebook.paceOverdue', { n: pace.remaining, unit })
+    else paceText = t('notebook.paceLeft', { days: pace.daysLeft, perDay: pace.perDay ?? '', unit })
   }
   const current = p.current && (p.current.chapter.title === p.current.section.title ? p.current.section.title : `${p.current.chapter.title} › ${p.current.section.title}`)
 
@@ -95,34 +96,34 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
       <div className="nb-journey">
         <div className="nb-journey-main">
           <span className="nb-eyebrow">THE JOURNEY</span>
-          <p className="nb-pct">{finished ? '已读完' : percent !== undefined ? percentText(percent) : '尚未记录进度'}</p>
+          <p className="nb-pct">{finished ? t('notebook.finished') : percent !== undefined ? percentText(percent) : t('notebook.noProgress')}</p>
           {/* 单行显示，放不下的部分省略；鼠标停留可看全文 */}
           {(() => {
-            const line = current !== undefined && !finished ? `${p.done === 0 ? '从这里开始' : '接下来'} · ${current}` : '每一页，都是走过的一小段路。'
+            const line = current !== undefined && !finished ? `${p.done === 0 ? t('notebook.startHere') : t('notebook.upNext')} · ${current}` : t('notebook.tagline')
             return <small title={line}>{line}</small>
           })()}
         </div>
         {/* 点日期弹出系统日历（和原来一样），显示按设计稿写成 YYYY.MM.DD */}
-        <div className="nb-target">目标完成日期
+        <div className="nb-target">{t('notebook.targetDate')}
           <button type="button" className={item.targetDate ? '' : 'nb-target-empty'}
             onClick={() => { const el = picker.current; if (!el) return; try { el.showPicker() } catch { el.focus(); el.click() } }}>
             {item.targetDate ? dotted(item.targetDate) : 'YYYY.MM.DD'}
           </button>
-          <input ref={picker} type="date" className="nb-target-picker" tabIndex={-1} aria-label="目标完成日期" value={item.targetDate ?? ''} onChange={e => saveDate(e.target.value)} />
+          <input ref={picker} type="date" className="nb-target-picker" tabIndex={-1} aria-label={t('notebook.targetDate')} value={item.targetDate ?? ''} onChange={e => saveDate(e.target.value)} />
           {paceText !== '' && <small className={pace?.overdue ? 'nb-danger' : undefined}>{paceText}</small>}
         </div>
       </div>
 
       {item.source?.type === 'epub' && (
         <div className="nb-row">
-          <button type="button" className="nb-btn" onClick={() => (onRead ? onRead() : setReading(true))}>{item.position ? '继续读' : '开始读'}</button>
+          <button type="button" className="nb-btn" onClick={() => (onRead ? onRead() : setReading(true))}>{item.position ? t('notebook.continueRead') : t('notebook.startRead')}</button>
         </div>
       )}
       {reading && <EpubReader item={item} title={title} subtitle={subtitle} onClose={() => setReading(false)} />}
       {item.source !== null && item.source.type !== 'epub' && (
         <div className="nb-row">
           <button type="button" className="nb-btn" onClick={() => void openSource(item.id, video ? p.current?.section.id : undefined).catch((e: Error) => onError(e.message))}>
-            {video ? (p.current ? '继续看' : '打开视频') : item.source.type === 'pdf' ? '打开 PDF' : '打开原文'}
+            {video ? (p.current ? t('notebook.continueWatch') : t('notebook.openVideo')) : item.source.type === 'pdf' ? t('notebook.openPdf') : t('notebook.openSource')}
           </button>
         </div>
       )}
@@ -130,13 +131,13 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
       {item.chapters.length === 0
         ? (
           <div className="nb-empty">
-            <p>还没有目录。</p>
-            {item.source?.type === 'epub' && <p className="nb-small nb-muted">第一次打开阅读时，会自动读出书里的目录。</p>}
-            {video && <p className="nb-small nb-muted">可以让 AI 上网查分集，写成目录。</p>}
+            <p>{t('notebook.noOutline')}</p>
+            {item.source?.type === 'epub' && <p className="nb-small nb-muted">{t('notebook.epubOutlineHint')}</p>}
+            {video && <p className="nb-small nb-muted">{t('notebook.videoOutlineHint')}</p>}
             {item.source?.type === 'pdf' && (
               <>
-                <p className="nb-small nb-muted">这本 PDF 没有书签。勾选目录所在的页面，AI 会读出章节结构。</p>
-                <button type="button" className="nb-btn nb-primary" onClick={onPick}>勾选目录页</button>
+                <p className="nb-small nb-muted">{t('notebook.pdfOutlineHint')}</p>
+                <button type="button" className="nb-btn nb-primary" onClick={onPick}>{t('notebook.pickPages')}</button>
               </>
             )}
           </div>
@@ -144,11 +145,11 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
         : <Outline item={item} currentId={p.current?.section.id} onError={onError} />}
 
       <div className="nb-progress-foot">
-        {p.total > 0 && <span>{p.done} / {p.total} 章节已读</span>}
+        {p.total > 0 && <span>{t('notebook.sectionsRead', { done: p.done, total: p.total })}</span>}
         <span className="nb-spacer" />
-        {item.source?.type === 'pdf' && item.chapters.length > 0 && <button type="button" className="nb-link" onClick={onPick}>重新生成目录</button>}
-        {p.done > 0 && <ConfirmButton label="重置进度" confirmLabel="确认清空全部打勾？" onConfirm={() => void run('resetProgress', { id: item.id })} />}
-        <button type="button" className="nb-link" onClick={() => void run('updateItem', { id: item.id, finishedAt: finished ? null : today() })}>{finished ? '重新标为在读 ↺' : '标记读完 ○'}</button>
+        {item.source?.type === 'pdf' && item.chapters.length > 0 && <button type="button" className="nb-link" onClick={onPick}>{t('notebook.regenOutline')}</button>}
+        {p.done > 0 && <ConfirmButton label={t('notebook.resetProgress')} confirmLabel={t('notebook.resetConfirm')} onConfirm={() => void run('resetProgress', { id: item.id })} />}
+        <button type="button" className="nb-link" onClick={() => void run('updateItem', { id: item.id, finishedAt: finished ? null : today() })}>{finished ? t('notebook.markReading') : t('notebook.markFinished')}</button>
       </div>
     </div>
   )
@@ -189,8 +190,8 @@ function SectionRow({ item, section: s, current, indent = false, onError }: { it
       <span className="nb-sec-title" onClick={toggle}>{s.title}</span>
       {/* 「学到这里」：鼠标移到哪一节，就在那一节旁边出现一个白色向下三角（#40） */}
       <span className="nb-sec-actions">
-        <button type="button" className="nb-upto" title="学到这里：这一节及之前都标记为已读" aria-label={`学到这里：${s.title}`} onClick={() => void run('markUpTo', { id: item.id, sectionId: s.id })}><i /></button>
-        {video && <button type="button" className="nb-link nb-play" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>播放</button>}
+        <button type="button" className="nb-upto" title={t('notebook.upToHint')} aria-label={t('notebook.upToLabel', { title: s.title })} onClick={() => void run('markUpTo', { id: item.id, sectionId: s.id })}><i /></button>
+        {video && <button type="button" className="nb-link nb-play" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>{t('notebook.play')}</button>}
       </span>
       <span className="nb-spacer" />
       {item.source?.type === 'pdf' && s.loc && <small className="nb-muted">p{s.loc}</small>}
@@ -201,7 +202,7 @@ function SectionRow({ item, section: s, current, indent = false, onError }: { it
 // ---------- 卡片 ----------
 
 type Filter = 'all' | CardType | 'random'
-const TYPE_LABEL: Record<CardType, string> = { excerpt: '摘录', thought: '想法', mistake: '错题' }
+const typeLabel = (type: CardType): string => t(`notebook.type_${type}`)
 
 function shuffle<T>(items: T[]): T[] {
   const a = [...items]
@@ -233,23 +234,23 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
   return (
     <div className="nb-section">
       <div className="nb-compose">
-        <textarea value={draft} placeholder="写下一个想法…（⌘ + 回车保存）" rows={2} onChange={e => setDraft(e.target.value)}
+        <textarea value={draft} placeholder={t('notebook.thoughtPlaceholder')} rows={2} onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addThought() }} />
-        {draft.trim() !== '' && <button type="button" className="nb-btn nb-primary" onClick={addThought}>保存</button>}
+        {draft.trim() !== '' && <button type="button" className="nb-btn nb-primary" onClick={addThought}>{t('notebook.save')}</button>}
       </div>
 
       {(types.length > 1 || todo.length > 1) && (
         <div className="nb-chips">
-          <button type="button" className={filter === 'all' ? 'nb-on' : ''} onClick={() => setFilter('all')}>全部</button>
-          {types.length > 1 && types.map(t => <button key={t} type="button" className={filter === t ? 'nb-on' : ''} onClick={() => setFilter(t)}>{TYPE_LABEL[t]}</button>)}
-          {todo.length > 1 && <button type="button" className={filter === 'random' ? 'nb-on' : ''} onClick={() => { setSeed(seed + 1); setFilter('random') }}>随机抽 {Math.min(5, todo.length)} 道错题</button>}
+          <button type="button" className={filter === 'all' ? 'nb-on' : ''} onClick={() => setFilter('all')}>{t('notebook.filterAll')}</button>
+          {types.length > 1 && types.map(t => <button key={t} type="button" className={filter === t ? 'nb-on' : ''} onClick={() => setFilter(t)}>{typeLabel(t)}</button>)}
+          {todo.length > 1 && <button type="button" className={filter === 'random' ? 'nb-on' : ''} onClick={() => { setSeed(seed + 1); setFilter('random') }}>{t('notebook.randomMistakes', { n: Math.min(5, todo.length) })}</button>}
         </div>
       )}
 
       {item.cards.length === 0 && (
         <p className="nb-hint">
-          随手记下的想法、读到的好句子、做错的题，都是卡片。<br />
-          在左边对话里粘贴错题截图说「记错题」，或者把一段原文发给 AI 说「摘录下来」，AI 会记到这里当前在读的那一节。
+          {t('notebook.cardsHint1')}<br />
+          {t('notebook.cardsHint2')}
         </p>
       )}
       <div className="nb-cards">
@@ -276,18 +277,18 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
   return (
     <article className={`nb-card nb-${k.type} ${k.status === 'mastered' ? 'nb-mastered' : ''}`}>
       <header className="nb-row nb-small nb-muted">
-        <span>{TYPE_LABEL[k.type]}{k.type === 'mistake' && k.status === 'mastered' ? ' · 已掌握' : ''}</span>
+        <span>{typeLabel(k.type)}{k.type === 'mistake' && k.status === 'mastered' ? t('notebook.masteredSuffix') : ''}</span>
         {sections.length > 0
           ? (
-            <select value={where?.section.id ?? ''} title="改到别的章节" onChange={e => void run('updateCard', { id: item.id, cardId: k.id, sectionId: e.target.value === '' ? null : e.target.value })}>
-              <option value="">未归类</option>
+            <select value={where?.section.id ?? ''} title={t('notebook.moveSection')} onChange={e => void run('updateCard', { id: item.id, cardId: k.id, sectionId: e.target.value === '' ? null : e.target.value })}>
+              <option value="">{t('notebook.uncategorized')}</option>
               {sections.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>
           )
           : <span className="nb-spacer" />}
         <span>{k.createdAt.slice(5, 10).replace('-', '.')}</span>
       </header>
-      {image && <img className="nb-card-img" src={image} alt="原图" onClick={() => setZoom(true)} />}
+      {image && <img className="nb-card-img" src={image} alt={t('notebook.originalImage')} onClick={() => setZoom(true)} />}
       {k.quote && <blockquote>{k.quote}</blockquote>}
       {editing !== undefined
         ? (
@@ -295,8 +296,8 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
             <textarea autoFocus value={editing} rows={3} onChange={e => setEditing(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveNote(); if (e.key === 'Escape') setEditing(undefined) }} />
             <div className="nb-row">
-              <button type="button" className="nb-btn nb-primary" onClick={saveNote}>保存</button>
-              <button type="button" className="nb-link" onClick={() => setEditing(undefined)}>取消</button>
+              <button type="button" className="nb-btn nb-primary" onClick={saveNote}>{t('notebook.save')}</button>
+              <button type="button" className="nb-link" onClick={() => setEditing(undefined)}>{t('notebook.cancel')}</button>
             </div>
           </div>
         )
@@ -305,18 +306,18 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
       <footer className="nb-row">
         {k.type === 'mistake' && (
           <button type="button" className="nb-link" onClick={() => void run('updateCard', { id: item.id, cardId: k.id, status: k.status === 'mastered' ? 'todo' : 'mastered' })}>
-            {k.status === 'mastered' ? '放回待重做' : '已掌握'}
+            {k.status === 'mastered' ? t('notebook.backToTodo') : t('notebook.mastered')}
           </button>
         )}
         {/* 看答案和其他操作放在一排，点一下展开、再点收起 */}
-        {k.answer && <button type="button" className="nb-link" aria-expanded={showAnswer} onClick={() => setShowAnswer(!showAnswer)}>{showAnswer ? '收起答案' : '看答案'}</button>}
-        {editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? '改想法' : '写想法'}</button>}
-        {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-link" onClick={() => setSharing(true)}>分享</button>}
+        {k.answer && <button type="button" className="nb-link" aria-expanded={showAnswer} onClick={() => setShowAnswer(!showAnswer)}>{showAnswer ? t('notebook.hideAnswer') : t('notebook.showAnswer')}</button>}
+        {editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? t('notebook.editThought') : t('notebook.writeThought')}</button>}
+        {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-link" onClick={() => setSharing(true)}>{t('notebook.share')}</button>}
         <span className="nb-spacer" />
-        <ConfirmButton label="删除" confirmLabel="确认删除" onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />
+        <ConfirmButton label={t('notebook.delete')} confirmLabel={t('notebook.deleteConfirm')} onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />
       </footer>
       {sharing && <ShareEditor itemId={item.id} card={k} title={title} subtitle={subtitle} onClose={() => setSharing(false)} />}
-      {zoom && image && <Overlay onClose={() => setZoom(false)}><img src={image} alt="原图" /></Overlay>}
+      {zoom && image && <Overlay onClose={() => setZoom(false)}><img src={image} alt={t('notebook.originalImage')} /></Overlay>}
     </article>
   )
 }
@@ -328,7 +329,7 @@ function InspirationsTab({ item, title, sessionId, onError }: { item: Item; titl
   const [sent, setSent] = useState(false)
   const save = () => {
     if (!chatOk) return
-    sendText(sessionId, `请把我们这次对话总结成一条灵感，存到《${title}》（item_id: ${item.id}）。`)
+    sendText(sessionId, t('notebook.saveInspirationPrompt', { title, id: item.id }))
       .then(() => setSent(true), (e: Error) => onError(e.message))
   }
   return (
@@ -336,13 +337,13 @@ function InspirationsTab({ item, title, sessionId, onError }: { item: Item; titl
       {chatOk
         ? (
           <div className="nb-row">
-            <button type="button" className="nb-btn" onClick={save}>把这次对话存成灵感</button>
-            {sent && <span className="nb-small nb-muted">已经请 AI 总结，稍等片刻</span>}
+            <button type="button" className="nb-btn" onClick={save}>{t('notebook.saveInspiration')}</button>
+            {sent && <span className="nb-small nb-muted">{t('notebook.summarizing')}</span>}
           </div>
         )
-        : <p className="nb-hint">和 AI 聊完后一键存成灵感：在全屏宫殿点右下角「AI」打开这本书的对话，或在对话旁边打开这个笔记本（对话标题栏右侧的按钮）。</p>}
+        : <p className="nb-hint">{t('notebook.inspNoChat')}</p>}
       {item.inspirations.length === 0 && chatOk && (
-        <p className="nb-hint">和 AI 聊完这本书，点上面的按钮，或者直接说「存成灵感」。AI 会把你的想法总结成一篇短文放在这里。</p>
+        <p className="nb-hint">{t('notebook.inspEmpty')}</p>
       )}
       {[...item.inspirations].reverse().map(i => <InspirationView key={i.id} item={item} insp={i} onError={onError} />)}
     </div>
@@ -361,7 +362,7 @@ function InspirationView({ item, insp, onError }: { item: Item; insp: Inspiratio
       <Markdown className="nb-insp-body" text={insp.body} />
       <footer className="nb-row">
         <span className="nb-spacer" />
-        <ConfirmButton label="删除" confirmLabel="确认删除" onConfirm={() => void run('deleteInspiration', { id: item.id, inspirationId: insp.id })} />
+        <ConfirmButton label={t('notebook.delete')} confirmLabel={t('notebook.deleteConfirm')} onConfirm={() => void run('deleteInspiration', { id: item.id, inspirationId: insp.id })} />
       </footer>
     </article>
   )

@@ -2,6 +2,8 @@
  * 前端调用 Host 接口的小工具。路径相对应用根（桌面版是 dsh-app://，网页版是 http://localhost）。
  * 宫殿数据的读取和刷新在 palace/data.ts。
  */
+
+import { t } from './i18n.ts'
 let staticAssetBase: string | undefined
 export function setStaticAssetBase(base: string): void { staticAssetBase = base }
 export function usesStaticAssets(): boolean { return staticAssetBase !== undefined }
@@ -16,8 +18,8 @@ export function apiUrl(path: string, query?: Record<string, string>): string {
 }
 
 export async function readJson<T>(response: Response): Promise<T> {
-  const body = await response.json().catch(() => ({ ok: false, error: `请求失败（HTTP ${response.status}）` })) as { ok: boolean; error?: string } & T
-  if (!response.ok || body.ok === false) throw new Error(body.error ?? `请求失败（HTTP ${response.status}）`)
+  const body = await response.json().catch(() => ({ ok: false, error: t('app.requestFailed', { status: response.status }) })) as { ok: boolean; error?: string } & T
+  if (!response.ok || body.ok === false) throw new Error(body.error ?? t('app.requestFailed', { status: response.status }))
   return body
 }
 

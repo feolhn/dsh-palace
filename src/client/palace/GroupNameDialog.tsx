@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import type { Cell } from '../../shared/palace.ts'
 import { palaceOp } from './data.ts'
+import { t } from '../i18n.ts'
 
 export function GroupNameDialog({ group, onClose }: { group: Cell; onClose: () => void }) {
   const [zh, setZh] = useState('')
@@ -19,7 +20,7 @@ export function GroupNameDialog({ group, onClose }: { group: Cell; onClose: () =
       await palaceOp('updateCell', { id: group.id, title: title.trim(), subtitle: zh.trim() === '' ? null : zh.trim() })
       onClose()
     } catch {
-      setError('保存失败，请重试')
+      setError(t('palace.groupSaveFailed'))
       setBusy(false)
     }
   }
@@ -29,15 +30,15 @@ export function GroupNameDialog({ group, onClose }: { group: Cell; onClose: () =
       <form className="mp-dialog mp-glass" onSubmit={e => { e.preventDefault(); void save() }}
         onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
         <div className="mp-glass-head">
-          <h2>为新分组命名</h2>
-          <button type="button" aria-label="取消" onClick={onClose}>×</button>
+          <h2>{t('palace.groupNameTitle')}</h2>
+          <button type="button" aria-label={t('palace.cancel')} onClick={onClose}>×</button>
         </div>
-        <label htmlFor="mp-group-title">标题</label>
-        <input id="mp-group-title" required maxLength={160} autoComplete="off" placeholder="输入标题" autoFocus value={title} onChange={e => setTitle(e.target.value)} />
-        <label htmlFor="mp-group-sub">副标题 <small>可选</small></label>
-        <input id="mp-group-sub" maxLength={80} autoComplete="off" placeholder="显示在标题上方的小字" value={zh} onChange={e => setZh(e.target.value)} />
+        <label htmlFor="mp-group-title">{t('palace.groupTitle')}</label>
+        <input id="mp-group-title" required maxLength={160} autoComplete="off" placeholder={t('palace.groupTitlePh')} autoFocus value={title} onChange={e => setTitle(e.target.value)} />
+        <label htmlFor="mp-group-sub">{t('palace.groupSub')} <small>{t('palace.groupOptional')}</small></label>
+        <input id="mp-group-sub" maxLength={80} autoComplete="off" placeholder={t('palace.groupSubPh')} value={zh} onChange={e => setZh(e.target.value)} />
         {error && <p className="mp-error" role="alert">{error}</p>}
-        <div className="mp-glass-actions"><button type="submit" disabled={title.trim() === '' || busy}>保存 ↗</button></div>
+        <div className="mp-glass-actions"><button type="submit" disabled={title.trim() === '' || busy}>{t('palace.groupSave')}</button></div>
       </form>
     </div>
   )

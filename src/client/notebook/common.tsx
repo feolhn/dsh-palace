@@ -1,5 +1,6 @@
 /** 笔记本里的通用小组件和 hook。 */
 import { useEffect, useState, type ReactNode } from 'react'
+import { t } from '../i18n.ts'
 import { palaceOp } from '../palace/data.ts'
 
 /** 执行异步操作，记录忙碌状态和错误信息。 */
@@ -29,7 +30,7 @@ export function useOp(onError: (message: string) => void) {
 }
 
 /** 需要点两次的危险按钮（Electron 里不用 window.confirm）。 */
-export function ConfirmButton({ label, confirmLabel = '再点一次确认', onConfirm }: { label: string; confirmLabel?: string; onConfirm: () => void }) {
+export function ConfirmButton({ label, confirmLabel = t('notebook.confirmAgain'), onConfirm }: { label: string; confirmLabel?: string; onConfirm: () => void }) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!armed) return

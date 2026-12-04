@@ -3,7 +3,8 @@ import { apiUrl, post, readJson } from '../api.ts'
 
 export interface UpdateStatus {
   currentVersion: string
-  whatsNew: string[]
+  /** 当前版本的更新说明，中英各一份 */
+  whatsNew: { zh: string[]; en: string[] }
   updateAvailable: boolean
   latestVersion: string | null
 }

@@ -13,6 +13,7 @@ import fontsCss from '../../vendor/fonts/fonts.css?raw'
 import { apiUrl } from './api.ts'
 import { Palace } from './palace/Palace.tsx'
 import { themeRoot, useThemeId } from './palace/theme.ts'
+import { t, useLanguage } from './i18n.ts'
 import { Component, type ReactNode } from 'react'
 import { bindChat } from './chat.ts'
 import { bindSessions, CHAT_SLOT, ChatSlotPanel, SIDEBAR_CHAT_SLOT, ChatSlotsProvider, type ChatSlots } from './chat/host.tsx'
@@ -54,8 +55,8 @@ class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
     if (this.state.error === undefined) return this.props.children
     return (
       <div style={{ padding: 32, fontSize: 13, lineHeight: 1.8 }}>
-        <p>界面出错了：{this.state.error.message}</p>
-        <button type="button" onClick={() => this.setState({ error: undefined })}>重新加载</button>
+        <p>{t('app.crashed', { message: this.state.error.message })}</p>
+        <button type="button" onClick={() => this.setState({ error: undefined })}>{t('app.reload')}</button>
       </div>
     )
   }
@@ -66,16 +67,18 @@ class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
  * 交给宫殿里的 AI 对话用。data-mp-host：阅读器等浮层盖在这个容器上，不盖住 Harness 的界面。
  */
 /** 皮肤的类名和 CSS 变量放在浮层容器上：宫殿、阅读器、分享卡片编辑器（portal 到这里）都跟着换。 */
-function ThemeHost({ children }: { children: ReactNode }) {
+function ThemeHost({ lang, children }: { lang: string; children: ReactNode }) {
   const skin = themeRoot(useThemeId())
-  return <div data-mp-host className={skin.className} style={{ position: 'relative', height: '100%', overflow: 'hidden', ...skin.style }}>{children}</div>
+  return <div data-mp-host lang={lang} className={skin.className} style={{ position: 'relative', height: '100%', overflow: 'hidden', ...skin.style }}>{children}</div>
 }
 
 function palacePanel(chatSlot: string) {
   return function PalacePanel(props: Partial<ChatSlots>) {
     const slots = props.SessionProvider && props.renderSlot ? { SessionProvider: props.SessionProvider, renderSlot: props.renderSlot, chatSlot } : undefined
+    // 换语言时从这里整棵重新渲染（t() 在渲染时取当前语言）
+    const lang = useLanguage()
     return (
-      <ThemeHost>
+      <ThemeHost lang={lang}>
         <ChatSlotsProvider value={slots}><Guard><Palace /></Guard></ChatSlotsProvider>
       </ThemeHost>
     )
@@ -127,7 +130,7 @@ export function apply(ctx: ClientContext): void {
     id: TAB_ID,
     kind: TAB_KIND,
     title: () => 'Memory Palace',
-    guide: [{ id: 'dsh-palace', order: 40, title: () => 'Memory Palace', description: () => '记忆宫殿：书、笔记和灵感' }],
+    guide: [{ id: 'dsh-palace', order: 40, title: () => 'Memory Palace', description: () => t('app.guideDescription') }],
   }), 'dsh-palace: tab type')
 
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({

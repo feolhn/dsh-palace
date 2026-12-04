@@ -3,6 +3,8 @@
  * 用到的是 Harness 前端的会话接口；发图片用的是非公开方法，失败时退回纯文字。
  */
 
+import { t } from './i18n.ts'
+
 /** 插件 apply 时保存的前端上下文（只取需要的部分）。 */
 interface ClientCtx {
   get(name: string): unknown
@@ -43,7 +45,7 @@ export function canChat(sessionId: string | undefined): sessionId is string {
 
 export async function sendText(sessionId: string, text: string): Promise<void> {
   const conversation = conversationOf(scope(sessionId))
-  if (conversation === undefined) throw new Error('找不到当前对话')
+  if (conversation === undefined) throw new Error(t('app.chatNotFound'))
   await conversation.send(text)
 }
 

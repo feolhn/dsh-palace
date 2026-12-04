@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { chatWorkspace, setActive } from '../api.ts'
 import { canChat, sendText, setDraft } from '../chat.ts'
+import { t } from '../i18n.ts'
 import { ChatIntroProvider, chatSlotFor, focusComposer, sessionsService, useChatSlots, workspacesService, type SessionReference } from './host.tsx'
 
 const STORE_KEY = 'dsh-palace:chat-sessions'
@@ -130,7 +131,7 @@ export function PalaceChat({ scope, itemId, heading, context, prompts, dock, sid
     if (send === undefined || sessionId === undefined || sent.current === send.n) return
     let frame = 0, tries = 0
     const go = () => {
-      if (!canChat(sessionId)) { if (++tries < 120) frame = requestAnimationFrame(go); else setError('未连接 AI'); return }
+      if (!canChat(sessionId)) { if (++tries < 120) frame = requestAnimationFrame(go); else setError(t('app.chatNotConnected')); return }
       sent.current = send.n
       sendText(sessionId, send.text).catch((e: Error) => setError(e.message))
     }
@@ -148,17 +149,17 @@ export function PalaceChat({ scope, itemId, heading, context, prompts, dock, sid
           <span className="mp-eyebrow">A CONVERSATION</span>
           <h2>{heading}</h2>
         </div>
-        <button type="button" className="mp-text-btn" title="开始一个新对话（旧对话仍在左侧会话列表里）"
-          onClick={() => { fresh.current = true; setGeneration(g => g + 1) }}>新对话</button>
-        <button type="button" className="mp-chat-close" aria-label="收起对话" onClick={onClose}>−</button>
+        <button type="button" className="mp-text-btn" title={t('app.newChatTitle')}
+          onClick={() => { fresh.current = true; setGeneration(g => g + 1) }}>{t('app.newChat')}</button>
+        <button type="button" className="mp-chat-close" aria-label={t('app.collapseChat')} onClick={onClose}>−</button>
       </header>
       <div className="mp-chat-body">
         {unsupported
-          ? chatSlotFor({ scope, itemId, context, prompts, draft: seed?.text ?? send?.text }) ?? <p className="mp-chat-note">当前版本的 Harness 不支持在这里聊天。可以在对话标题栏点书本按钮，从右侧栏使用宫殿。</p>
+          ? chatSlotFor({ scope, itemId, context, prompts, draft: seed?.text ?? send?.text }) ?? <p className="mp-chat-note">{t('app.chatUnsupported')}</p>
           : error
-            ? <p className="mp-chat-note">对话没打开：{error}</p>
+            ? <p className="mp-chat-note">{t('app.chatFailed', { error })}</p>
             : reference === undefined
-              ? <p className="mp-chat-note">正在打开对话…</p>
+              ? <p className="mp-chat-note">{t('app.chatOpening')}</p>
               : <ChatIntroProvider value={{ context, prompts }}>
                 <slots.SessionProvider session={reference}>{slots.renderSlot(slots.chatSlot, {})}</slots.SessionProvider>
               </ChatIntroProvider>}

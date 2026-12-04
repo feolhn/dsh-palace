@@ -153,6 +153,15 @@
 
 </details>
 
+<details>
+<summary>能换成英文界面吗？</summary>
+
+<br>
+
+能。在 ⓘ 的「语言」里选 English，界面和示例格子会一起换成英文。默认跟随系统语言。
+
+</details>
+
 ## 反馈
 
 小红书搜「瓦阿」或「memory palace」进群。也欢迎提 [Issue](https://github.com/feolhn/dsh-palace/issues)，想法和讨论请到 [Discussions](https://github.com/feolhn/dsh-palace/discussions)。

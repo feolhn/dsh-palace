@@ -1,37 +1,88 @@
 {
-  "1.4.1": [
-    "想法、错题解析和灵感里的 Markdown 会正常显示了：标题、粗体、列表、引用、链接都不再露出符号。",
-    "ⓘ 改成了设置页：左边分示例、版本、反馈、演示；版本里能翻看往期更新，有新版时会告诉你怎么升级。",
-    "示例格子补全了目录、标出作品名，示例书有了封面，「备考」里多了两道错题；错题答案可以收起，长截图点开能往下滚。"
-  ],
-  "1.4.0": [
-    "第一次打开宫殿会看到几个示例格子，可以点开试读、勾章节、写卡片；喜欢哪一格，点「转化成我的」留下来。",
-    "右下角 ⓘ 里可以换示例语言、放回示例，也能看到每一版更新了什么；有新版本时 ⓘ 上会有个小圆点。"
-  ],
-  "1.3.2": [
-    "再次导入微信读书时，可以同步已有书籍的新划线、想法和阅读进度。",
-    "点微信读书格子的图标可以回到原文。"
-  ],
-  "1.3.1": [
-    "可以从 Obsidian 导入笔记，AI 先帮你商量怎么分格子。",
-    "可以从微信读书导入书、划线和想法。",
-    "ChatGPT 版补齐了整理目录、存灵感和记忆。"
-  ],
-  "1.3.0": [
-    "ChatGPT 桌面端（Codex）也能用了（测试版），和 Harness 是同一座宫殿。",
-    "每天自动备份一次数据，保留最近 3 份。"
-  ],
-  "1.2.0": [
-    "点「＋」写下一本书、一部剧或一个念头，AI 替你放好。",
-    "视频不限 B 站：YouTube、Netflix、爱奇艺都能放，AI 帮你查分集。",
-    "阅读时选中一段，点「问问 AI」就能接着问。"
-  ],
-  "1.1.0": [
-    "新增像素皮肤，右下角一键切换（1.1.1 又加了 42 个图标）。"
-  ],
-  "1.0.0": [
-    "Memory Palace 正式版：一张格子画布，放书、课、剧和笔记。",
-    "按 I 让宫殿立起来，相关的书之间会连上电弧。",
-    "边读边和 AI 聊，它会慢慢记住你读过什么、想过什么。"
-  ]
+  "1.4.1": {
+    "zh": [
+      "想法、错题解析和灵感里的 Markdown 会正常显示了：标题、粗体、列表、引用、链接都不再露出符号。",
+      "ⓘ 改成了设置页：左边分示例、版本、反馈、演示；版本里能翻看往期更新，有新版时会告诉你怎么升级。",
+      "示例格子补全了目录、标出作品名，示例书有了封面，「备考」里多了两道错题；错题答案可以收起，长截图点开能往下滚。"
+    ],
+    "en": [
+      "Markdown in thoughts, mistake explanations and inspirations now displays properly. Headings, bold text, lists, quotes and links no longer show raw symbols.",
+      "ⓘ is now a settings page with Samples, Version, Feedback and Demo. Under Version you can browse past updates, and when a new version is out, it tells you how to upgrade.",
+      "Sample cells now include contents and highlighted work titles, the sample book has a cover, and Exam Prep has two more mistakes. Mistake answers can be collapsed, and long screenshots scroll when opened."
+    ]
+  },
+  "1.4.0": {
+    "zh": [
+      "第一次打开宫殿会看到几个示例格子，可以点开试读、勾章节、写卡片；喜欢哪一格，点「转化成我的」留下来。",
+      "右下角 ⓘ 里可以换示例语言、放回示例，也能看到每一版更新了什么；有新版本时 ⓘ 上会有个小圆点。"
+    ],
+    "en": [
+      "The first time you open the palace, you'll see a few sample cells. Open one to read a preview, tick off chapters or write cards. When you like a cell, tap \"Make it mine\" to keep it.",
+      "In the ⓘ menu at the bottom right, you can switch the sample language, bring back samples, and see what changed in each version. A small dot on ⓘ means a new version is available."
+    ]
+  },
+  "1.3.2": {
+    "zh": [
+      "再次导入微信读书时，可以同步已有书籍的新划线、想法和阅读进度。",
+      "点微信读书格子的图标可以回到原文。"
+    ],
+    "en": [
+      "When you import from WeRead again, you can sync new highlights, thoughts and reading progress for books you already have.",
+      "Tap the icon on a WeRead cell to go back to the original text."
+    ]
+  },
+  "1.3.1": {
+    "zh": [
+      "可以从 Obsidian 导入笔记，AI 先帮你商量怎么分格子。",
+      "可以从微信读书导入书、划线和想法。",
+      "ChatGPT 版补齐了整理目录、存灵感和记忆。"
+    ],
+    "en": [
+      "You can import notes from Obsidian, and AI will help you decide how to sort them into cells first.",
+      "You can import books, highlights and thoughts from WeRead.",
+      "The ChatGPT version now supports organizing contents, saving inspirations and memory."
+    ]
+  },
+  "1.3.0": {
+    "zh": [
+      "ChatGPT 桌面端（Codex）也能用了（测试版），和 Harness 是同一座宫殿。",
+      "每天自动备份一次数据，保留最近 3 份。"
+    ],
+    "en": [
+      "The ChatGPT desktop app (Codex) now works too (beta), using the same palace as Harness.",
+      "Your data is backed up automatically once a day, and the latest 3 backups are kept."
+    ]
+  },
+  "1.2.0": {
+    "zh": [
+      "点「＋」写下一本书、一部剧或一个念头，AI 替你放好。",
+      "视频不限 B 站：YouTube、Netflix、爱奇艺都能放，AI 帮你查分集。",
+      "阅读时选中一段，点「问问 AI」就能接着问。"
+    ],
+    "en": [
+      "Tap \"+\" to add a book, a show or a passing thought, and AI will put it in the right place.",
+      "Videos aren't limited to Bilibili. YouTube, Netflix and iQiyi all play, and AI helps look up episodes.",
+      "While reading, select a passage and tap \"Ask AI\" to keep the conversation going."
+    ]
+  },
+  "1.1.0": {
+    "zh": [
+      "新增像素皮肤，右下角一键切换（1.1.1 又加了 42 个图标）。"
+    ],
+    "en": [
+      "New Pixel skin, switchable with one tap at the bottom right (version 1.1.1 added 42 more icons)."
+    ]
+  },
+  "1.0.0": {
+    "zh": [
+      "Memory Palace 正式版：一张格子画布，放书、课、剧和笔记。",
+      "按 I 让宫殿立起来，相关的书之间会连上电弧。",
+      "边读边和 AI 聊，它会慢慢记住你读过什么、想过什么。"
+    ],
+    "en": [
+      "Memory Palace 1.0: a canvas of cells for books, courses, shows and notes.",
+      "Press I to build your palace. Related books will be connected by arcs.",
+      "Chat with AI while you read, and it will gradually remember what you've read and what you've thought."
+    ]
+  }
 }
