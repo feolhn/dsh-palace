@@ -97,7 +97,7 @@ export function PalaceChat({ scope, itemId, heading, context, prompts, dock, sid
     void sessionFor(scope, fresh.current).then((id) => {
       fresh.current = false
       if (!alive) return
-      held = sessionsService()!.retain(id, { source: 'dshPalace', signal: abort.signal })
+      held = sessionsService()!.retain(id, { source: 'dshPalace', facets: { conversation: true }, signal: abort.signal })
       setReference(held)
       onSessionRef.current?.(id)
       void setActive(id, itemId ?? null).catch(() => undefined)
