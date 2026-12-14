@@ -399,7 +399,7 @@
 /* 阅览室：卡片是带实心投影的方框，分隔线用淡一点的墨色 */
 .mp-hard { --mp-edge-soft: color-mix(in srgb, var(--mp-edge) 20%, transparent); }
 .mp-hard .mp-room-panel :is(.nb-card, .nb-insp) { box-shadow: 3px 3px 0 color-mix(in srgb, var(--mp-shadow) 15%, transparent); }
-.mp-hard .mp-room-panel :is(.nb-btn:not(.nb-primary), .nb-chips button) { box-shadow: 2px 2px 0 var(--mp-shadow); }
+.mp-hard .mp-room-panel :is(.nb-btn, .nb-chips button) { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-hard .mp-room-panel .nb-compose textarea { border: 1px solid var(--mp-edge); }
 /* 「学到这里」：浅灰倒三角，不发光（白色发光在浅底上看不见） */
 .mp-hard .mp-room-panel .nb-upto i { border-top-color: #b9b5ae; filter: none; }

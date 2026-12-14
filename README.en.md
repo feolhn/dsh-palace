@@ -104,6 +104,8 @@ Click **+**, choose "Import from Obsidian" or "Import from WeRead," and send the
 
 </details>
 
+Click the book icon to preview a PDF inside the palace. Turn pages or enter a page number, then close the preview to return to where you were. On mistake cards, expand the question and answer independently or click the thumbnail to see the original image.
+
 ## Where your data lives
 
 All data is ordinary files on your computer, by default in `~/Documents/dsh-palace-data/`. Copying that folder is your backup. A backup is also made automatically before the first change each day, and the latest 3 are kept. The plugin only remembers where your PDFs and EPUBs are. It doesn't copy or modify them.

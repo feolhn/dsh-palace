@@ -175,7 +175,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 - 书里的脚本一律不执行（`allowScriptedContent: false`）。
 - 摘录卡片的 `loc` 是选区 CFI，`sectionId` 是当前所在文件对应的节。
-- PDF 仍用系统程序打开；video 不在插件里播放，只负责「打开链接」。
+- PDF 在宫殿内用 PDF.js 按页预览；video 不在插件里播放，只负责「打开链接」。
 
 ### 4.3 memory（host 端）
 

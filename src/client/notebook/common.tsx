@@ -38,7 +38,7 @@ export function ConfirmButton({ label, confirmLabel = t('notebook.confirmAgain')
     return () => clearTimeout(t)
   }, [armed])
   return (
-    <button type="button" className="nb-link nb-danger" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
+    <button type="button" className="nb-btn nb-danger" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
       {armed ? confirmLabel : label}
     </button>
   )
@@ -51,5 +51,5 @@ export function Overlay({ children, onClose }: { children: ReactNode; onClose: (
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [onClose])
-  return <div className="nb-overlay" onClick={onClose}>{children}</div>
+  return <div className="nb-overlay" onPointerDown={e => e.stopPropagation()} onClick={onClose}>{children}</div>
 }

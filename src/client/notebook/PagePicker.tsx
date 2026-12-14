@@ -15,6 +15,42 @@ import { Overlay, useAction } from './common.tsx'
 const MAX_IMAGE_PAGES = 12
 const rules = () => t('notebook.pickRules')
 
+function usePdf(id: string) {
+  const [doc, setDoc] = useState<PDFDocumentProxy>()
+  const [loadError, setLoadError] = useState<string>()
+  useEffect(() => {
+    let alive = true
+    loadPdf(id).then(d => alive && setDoc(d), (e: Error) => alive && setLoadError(e.message))
+    return () => { alive = false; releasePdf(id) }
+  }, [id])
+  return { doc, loadError }
+}
+
+export function PdfPreview({ id, onClose }: { id: string; onClose: () => void }) {
+  const { doc, loadError } = usePdf(id)
+  const [page, setPage] = useState(1)
+  return <Overlay onClose={onClose}>
+    <div className="nb-preview" onClick={e => e.stopPropagation()}>
+      <div className="nb-row">
+        {doc && <>
+          <button type="button" className="nb-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('reader.prevPage')}</button>
+          <input key={page} type="number" min={1} max={doc.numPages} defaultValue={page} aria-label={t('notebook.pageNumber')}
+            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+            onBlur={e => {
+              const n = e.currentTarget.valueAsNumber
+              if (Number.isInteger(n) && n >= 1 && n <= doc.numPages) setPage(n)
+              else e.currentTarget.value = String(page)
+            }} />
+          / {doc.numPages}
+          <button type="button" className="nb-btn" disabled={page === doc.numPages} onClick={() => setPage(page + 1)}>{t('reader.nextPage')}</button>
+        </>}
+        <button type="button" className="nb-btn" onClick={onClose}>{t('common.close')}</button>
+      </div>
+      {doc ? <BigPage key={page} doc={doc} page={page} /> : loadError ?? t('notebook.loading')}
+    </div>
+  </Overlay>
+}
+
 export function PagePicker({ item, title, sessionId, onDone }: {
   item: Item
   title: string
@@ -22,19 +58,12 @@ export function PagePicker({ item, title, sessionId, onDone }: {
   /** 发送成功或取消都回到笔记本。 */
   onDone: () => void
 }) {
-  const [doc, setDoc] = useState<PDFDocumentProxy>()
-  const [loadError, setLoadError] = useState<string>()
+  const { doc, loadError } = usePdf(item.id)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [anchor, setAnchor] = useState<number>()
   const [zoom, setZoom] = useState<number>()
   const [status, setStatus] = useState<string>()
   const { busy, error, setError, run } = useAction()
-
-  useEffect(() => {
-    let alive = true
-    loadPdf(item.id).then(d => alive && setDoc(d), (e: Error) => alive && setLoadError(e.message))
-    return () => { alive = false; releasePdf(item.id) }
-  }, [item.id])
 
   const toggle = (page: number, shift: boolean) => {
     const next = new Set(selected)
@@ -77,15 +106,15 @@ export function PagePicker({ item, title, sessionId, onDone }: {
     <div>
       <div className="nb-picker-bar">
         <div className="nb-row">
-          <button type="button" className="nb-link" onClick={onDone}>{t('notebook.back')}</button>
+          <button type="button" className="nb-btn" onClick={onDone}>{t('notebook.back')}</button>
           <span className="nb-spacer" />
-          <button type="button" className="nb-btn nb-primary" disabled={busy || pages.length === 0} onClick={() => void confirm()}>
+          <button type="button" className="nb-btn" disabled={busy || pages.length === 0} onClick={() => void confirm()}>
             {busy ? (status ?? t('notebook.sending')) : t('notebook.pickConfirm', { n: pages.length })}
           </button>
         </div>
         <div className="nb-small nb-muted" style={{ marginTop: 6 }}>
           {t('notebook.pickHint', { title })}
-          {pages.length > 0 && <> {t('notebook.pickSelected', { pages: pages.join(sep) })} · <button type="button" className="nb-link" onClick={() => { setSelected(new Set()); setError(undefined) }}>{t('notebook.clear')}</button></>}
+          {pages.length > 0 && <> {t('notebook.pickSelected', { pages: pages.join(sep) })} · <button type="button" className="nb-btn" onClick={() => { setSelected(new Set()); setError(undefined) }}>{t('notebook.clear')}</button></>}
         </div>
         {!chatOk && <div className="nb-error" style={{ marginTop: 6 }}>{t('notebook.pickNoChat')}</div>}
         {error && <div className="nb-error" style={{ marginTop: 6 }}>{error}</div>}
