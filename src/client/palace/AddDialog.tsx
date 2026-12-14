@@ -6,6 +6,7 @@
  * 分组展开时，放进这个分组。
  */
 import { useEffect, useRef, useState } from 'react'
+import { Dialog } from './Dialog.tsx'
 import { pickBook, post } from '../api.ts'
 import { sessionsService, useChatSlots } from '../chat/host.tsx'
 import { palaceOp } from './data.ts'
@@ -73,12 +74,7 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
   }
 
   return (
-    <div className="mp-dialog-backdrop" onPointerDown={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose() }}>
-      <form className="mp-dialog" onSubmit={(e) => { e.preventDefault(); submit() }}>
-        <div className="mp-dialog-head">
-          <h2>{mode === 'weread' ? t('palace.addWeread') : mode === 'group' ? t('palace.addGroup') : t('palace.addTitle')}</h2>
-          <button type="button" className="mp-text-btn" onClick={onClose}>{t('palace.cancel')}</button>
-        </div>
+    <Dialog title={mode === 'weread' ? t('palace.addWeread') : mode === 'group' ? t('palace.addGroup') : t('palace.addTitle')} onClose={onClose} onSubmit={submit}>
         {mode === 'ask'
           ? (
             <>
@@ -86,10 +82,10 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
                 onChange={e => setText(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }} />
               <div className="mp-add-alt">
-                <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void pick()}>{busy ? t('palace.reading') : t('palace.pickLocal')}</button>
-                {parentId === undefined && <button type="button" className="mp-text-btn" onClick={() => { setMode('group'); setText('') }}>{t('palace.addGroup')}</button>}
-                {onImport && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => { onImport('obsidian'); onClose() }}>{t('palace.importObsidian')}</button>}
-                {onImport && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => {
+                <button type="button" className="nb-btn" disabled={busy} onClick={() => void pick()}>{busy ? t('palace.reading') : t('palace.pickLocal')}</button>
+                {parentId === undefined && <button type="button" className="nb-btn" onClick={() => { setMode('group'); setText('') }}>{t('palace.addGroup')}</button>}
+                {onImport && <button type="button" className="nb-btn" disabled={busy} onClick={() => { onImport('obsidian'); onClose() }}>{t('palace.importObsidian')}</button>}
+                {onImport && <button type="button" className="nb-btn" disabled={busy} onClick={() => {
                   setMode('weread'); setText(''); void run(() => setWereadKey(), false)
                 }}>{t('palace.addWeread')}</button>}
               </div>
@@ -109,15 +105,14 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
               <li><span>{t('palace.wereadNext')}</span></li>
             </ol>
             <p className="mp-weread-note">{t('palace.wereadLocal')}
-              {saved && <button type="button" className="mp-text-btn" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>{t('palace.wereadDelete')}</button>}
+              {saved && <button type="button" className="nb-btn" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>{t('palace.wereadDelete')}</button>}
             </p>
           </> : <input value={text} autoFocus placeholder={t('palace.groupNamePh')} onChange={e => setText(e.target.value)} />}
 
         {error && <p className="mp-error">{error}</p>}
         <div className="mp-dialog-actions">
-          <button type="submit" className="mp-text-btn mp-primary" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
+          <button type="submit" className="nb-btn" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
         </div>
-      </form>
-    </div>
+    </Dialog>
   )
 }

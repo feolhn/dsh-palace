@@ -104,7 +104,7 @@ Click **+**, choose "Import from Obsidian" or "Import from WeRead," and send the
 
 </details>
 
-Click the book icon to preview a PDF inside the palace. Turn pages or enter a page number, then close the preview to return to where you were. On mistake cards, expand the question and answer independently or click the thumbnail to see the original image.
+In the Harness right sidebar, click the book icon to open a PDF in a new tab. For files over 32 MB, you can use your system reader. In full-screen mode, confirm before opening in the system reader or select “Do not show again”. On mistake cards, expand the question and answer independently or click the thumbnail to see the original image.
 
 ## Where your data lives
 

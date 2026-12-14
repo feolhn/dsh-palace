@@ -15,42 +15,6 @@ import { Overlay, useAction } from './common.tsx'
 const MAX_IMAGE_PAGES = 12
 const rules = () => t('notebook.pickRules')
 
-function usePdf(id: string) {
-  const [doc, setDoc] = useState<PDFDocumentProxy>()
-  const [loadError, setLoadError] = useState<string>()
-  useEffect(() => {
-    let alive = true
-    loadPdf(id).then(d => alive && setDoc(d), (e: Error) => alive && setLoadError(e.message))
-    return () => { alive = false; releasePdf(id) }
-  }, [id])
-  return { doc, loadError }
-}
-
-export function PdfPreview({ id, onClose }: { id: string; onClose: () => void }) {
-  const { doc, loadError } = usePdf(id)
-  const [page, setPage] = useState(1)
-  return <Overlay onClose={onClose}>
-    <div className="nb-preview" onClick={e => e.stopPropagation()}>
-      <div className="nb-row">
-        {doc && <>
-          <button type="button" className="nb-btn" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('reader.prevPage')}</button>
-          <input key={page} type="number" min={1} max={doc.numPages} defaultValue={page} aria-label={t('notebook.pageNumber')}
-            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
-            onBlur={e => {
-              const n = e.currentTarget.valueAsNumber
-              if (Number.isInteger(n) && n >= 1 && n <= doc.numPages) setPage(n)
-              else e.currentTarget.value = String(page)
-            }} />
-          / {doc.numPages}
-          <button type="button" className="nb-btn" disabled={page === doc.numPages} onClick={() => setPage(page + 1)}>{t('reader.nextPage')}</button>
-        </>}
-        <button type="button" className="nb-btn" onClick={onClose}>{t('common.close')}</button>
-      </div>
-      {doc ? <BigPage key={page} doc={doc} page={page} /> : loadError ?? t('notebook.loading')}
-    </div>
-  </Overlay>
-}
-
 export function PagePicker({ item, title, sessionId, onDone }: {
   item: Item
   title: string
@@ -58,12 +22,19 @@ export function PagePicker({ item, title, sessionId, onDone }: {
   /** 发送成功或取消都回到笔记本。 */
   onDone: () => void
 }) {
-  const { doc, loadError } = usePdf(item.id)
+  const [doc, setDoc] = useState<PDFDocumentProxy>()
+  const [loadError, setLoadError] = useState<string>()
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [anchor, setAnchor] = useState<number>()
   const [zoom, setZoom] = useState<number>()
   const [status, setStatus] = useState<string>()
   const { busy, error, setError, run } = useAction()
+
+  useEffect(() => {
+    let alive = true
+    loadPdf(item.id).then(d => alive && setDoc(d), (e: Error) => alive && setLoadError(e.message))
+    return () => { alive = false; releasePdf(item.id) }
+  }, [item.id])
 
   const toggle = (page: number, shift: boolean) => {
     const next = new Set(selected)

@@ -178,13 +178,11 @@
 .mp-dialog h2 { margin: 0; font-family: var(--mp-serif); font-weight: 400; font-size: 22px; }
 .mp-dialog label { display: block; font-size: 12px; margin: 16px 0 6px; }
 .mp-dialog label small { opacity: .65; font-size: 10px; margin-left: 6px; }
-.mp-dialog input { width: 100%; background: #ffffff28; border: 0; border-bottom: 1px solid #7a99a455; padding: 8px 10px; font-size: 14px; outline: none; }
+.mp-dialog input:not([type=checkbox]) { width: 100%; background: #ffffff28; border: 0; border-bottom: 1px solid #7a99a455; padding: 8px 10px; font-size: 14px; outline: none; }
 .mp-dialog input:focus { border-bottom-color: var(--mp-ink); }
 .mp-add-text { width: 100%; resize: none; background: #ffffff28; border: 0; border-bottom: 1px solid #7a99a455; padding: 8px 10px; font: 14px/1.7 var(--mp-sans); color: inherit; outline: none; }
 .mp-add-text:focus { border-bottom-color: var(--mp-ink); }
-.mp-add-alt { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; }
-.mp-add-alt .mp-text-btn { opacity: .7; }
-.mp-add-alt .mp-text-btn:hover { opacity: 1; }
+.mp-add-alt { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 12px; }
 .mp-weread-steps { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 14px; font-size: 13px; line-height: 1.6; }
 .mp-weread-steps li > span, .mp-weread-steps small { display: block; }
 .mp-weread-steps small { margin-top: 4px; font-size: 11px; opacity: .6; }
@@ -210,7 +208,7 @@
 /* 一行：左边说明，右边控件 */
 .mp-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0; font-size: 12px; }
 .mp-settings-row > span { opacity: .8; }
-.mp-hard :is(.mp-settings .nb-btn, .nb-seg) { box-shadow: 2px 2px 0 var(--mp-shadow); }
+.mp-hard :is(.mp-dialog .nb-btn, .nb-seg) { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-settings .mp-dialog-head { margin-bottom: 10px; }
 .mp-settings .mp-dialog-head h2 { font-size: 18px; }
 .mp-settings a.nb-btn { display: inline-block; color: inherit; text-decoration: none; }

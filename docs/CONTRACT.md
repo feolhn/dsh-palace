@@ -175,7 +175,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 - 书里的脚本一律不执行（`allowScriptedContent: false`）。
 - 摘录卡片的 `loc` 是选区 CFI，`sectionId` 是当前所在文件对应的节。
-- PDF 在宫殿内用 PDF.js 按页预览；video 不在插件里播放，只负责「打开链接」。
+- Harness 右栏用当前会话的文档标签预览 PDF，超过 32 MiB 或预览不可用时提示使用系统阅读器。全屏宫殿首次外开前提示，用户可选择不再提示。浏览器沿用系统打开；video 不在插件里播放，只负责「打开链接」。
 
 ### 4.3 memory（host 端）
 

@@ -167,8 +167,8 @@
 .mp-room-panel .nb-card > blockquote { border-left-color: var(--mp-ring, #e5ba68); }
 .mp-room-panel .nb-compose textarea { font: inherit; font-size: 13px; line-height: 1.7; box-sizing: border-box; background: var(--mp-fill, #ffffff28); border: 0; border-bottom: 1px solid var(--mp-edge, #7a99a455); border-radius: 0; }
 /* 全产品统一的按钮：描边胶囊，11px（继续读、全部 / 摘录 / 想法 / 错题、存成灵感、ⓘ 面板里的按钮）。新按钮直接用 .nb-btn */
-.mp-room-panel .nb-btn, .mp-room-panel .nb-chips button, .mp-settings .nb-btn, .nb-seg { padding: 6px 14px !important; border: 1px solid var(--mp-edge, #ffffffb0) !important; border-radius: 999px; font-size: 11px; background: transparent !important; color: inherit !important; }
-.mp-room-panel .nb-btn:hover, .mp-room-panel .nb-chips button:hover, .mp-settings .nb-btn:hover:not(:disabled) { background: var(--mp-hover, #ffffff26) !important; }
+.mp-room-panel .nb-btn, .mp-room-panel .nb-chips button, .mp-dialog .nb-btn, .nb-seg { padding: 6px 14px !important; border: 1px solid var(--mp-edge, #ffffffb0) !important; border-radius: 999px; font-size: 11px; background: transparent !important; color: inherit !important; }
+.mp-room-panel .nb-btn:hover, .mp-room-panel .nb-chips button:hover, .mp-dialog .nb-btn:hover:not(:disabled) { background: var(--mp-hover, #ffffff26) !important; }
 .mp-room-panel .nb-chips button.nb-on { background: var(--mp-hover, #ffffff40) !important; }
 /* .nb-btn 的变体：三个以上里选一个时，几个选项装进同一个胶囊（外框和 .nb-btn 一样高），选中的那段亮起来 */
 .nb-seg { display: inline-flex; padding: 1px !important; }
@@ -189,8 +189,3 @@
 .mp-room-panel .nb-mistake > blockquote { font-size: 14px; line-height: 1.7; }
 .nb-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .mp-room-panel .nb-card footer { gap: 8px; }
-.nb-preview { margin: auto; max-width: 100%; background: white; color: #222; cursor: auto; }
-.nb-preview .nb-row { position: sticky; top: 0; background: white; justify-content: center; padding: 8px; font-size: 12px; }
-.nb-preview input { width: 5em; text-align: center; }
-.mp-root .nb-preview .nb-btn { font-size: 11px; }
-.nb-overlay .nb-preview canvas { display: block; height: auto !important; max-height: none; }
