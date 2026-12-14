@@ -19,7 +19,7 @@ export interface SessionReference { readonly sessionId: string; release(): void 
 
 export interface SessionsService {
   create(opts?: { workspaceId?: string; cwd?: string; sessionId?: string; agentPreset?: string }): Promise<string>
-  retain(target: string, options: { source: string; signal?: AbortSignal }): SessionReference
+  retain(target: string, options: { source: string; facets: { conversation: true }; signal?: AbortSignal }): SessionReference
   list?: {
     getSnapshot(): { byId: Record<string, { archived?: boolean } | undefined>; phase?: 'pending' | 'ready' }
     subscribe?(listener: () => void): () => void
