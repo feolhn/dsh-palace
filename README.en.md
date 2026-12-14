@@ -104,8 +104,6 @@ Click **+**, choose "Import from Obsidian" or "Import from WeRead," and send the
 
 </details>
 
-In the Harness right sidebar, click the book icon to open a PDF in a new tab. For files over 32 MB, you can use your system reader. In full-screen mode, confirm before opening in the system reader or select “Do not show again”. On mistake cards, expand the question and answer independently or click the thumbnail to see the original image.
-
 ## Where your data lives
 
 All data is ordinary files on your computer, by default in `~/Documents/dsh-palace-data/`. Copying that folder is your backup. A backup is also made automatically before the first change each day, and the latest 3 are kept. The plugin only remembers where your PDFs and EPUBs are. It doesn't copy or modify them.
