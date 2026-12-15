@@ -14,7 +14,7 @@
 .sh-head { display: flex; align-items: center; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--sh-line); }
 .sh-head > div:first-child { margin-right: auto; }
 .sh-head h2 { margin: 2px 0 0; font-family: "Palace EB Garamond", "Palace Source Han Serif", "EB Garamond", "Source Han Serif SC", "Songti SC", Georgia, serif; font-weight: 400; font-size: var(--mp-size-22); }
-.sh-eyebrow { font-size: var(--mp-size-12); letter-spacing: .18em; color: var(--sh-muted); }
+.sh-eyebrow { font-size: var(--mp-size-9); letter-spacing: .18em; color: var(--sh-muted); }
 .sh-status { font-size: var(--mp-size-12); color: var(--sh-muted); }
 .sh-btn { padding: 7px 18px !important; border: 1px solid var(--sh-accent) !important; border-radius: 999px; font-size: var(--mp-size-12); }
 .sh-btn.sh-primary { background: var(--sh-accent) !important; color: #fff !important; }

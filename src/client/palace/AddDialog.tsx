@@ -115,7 +115,7 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
 
         {error && <p className="mp-error">{error}</p>}
         <div className="mp-dialog-actions">
-          <button type="submit" className="nb-link" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
+          <button type="submit" className="nb-btn" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
         </div>
       </form>
     </div>
