@@ -1,14 +1,14 @@
 {
   "1.4.3": {
     "zh": [
-      "错题卡的长题干默认收起为四行，题干和答案各自展开收起，两列卡片会按长短自动错落排齐。",
-      "整个界面的字号和按钮样式收拢得更清爽，删除按钮不再一片红，PDF 选目录页也能在阅览室内直接滚动。",
-      "修复了新版 Harness 里宫殿对话消息区空白的问题；老用户点开「什么是 Memory Palace」这一格，现在可以进房间把它删掉了。"
+      "适配 Harness 0.3.0 RC2，修复了宫殿对话消息区空白的问题。",
+      "错题卡的长题干默认收起为四行，题干和答案各自展开收起，两列卡片会按长短自动错落排齐；PDF 选目录页也能在阅览室内直接滚动。",
+      "整个界面的字号和按钮样式收拢得更清爽；老用户点开「什么是 Memory Palace」这一格，现在可以进房间把它删掉了。"
     ],
     "en": [
-      "Long mistake questions now collapse to four lines by default, questions and answers expand independently, and cards arrange neatly into balanced columns.",
-      "Typography and buttons are cleaner and more consistent across the palace, delete actions blend in quietly, and PDF page picking now scrolls inside the reading room.",
-      "Fixed blank chat messages in newer Harness builds, and existing users can now open the \"What is Memory Palace\" cell to delete it."
+      "Added compatibility with Harness 0.3.0 RC2 and fixed blank chat messages in the palace.",
+      "Long mistake questions now collapse to four lines by default, questions and answers expand independently, cards arrange into balanced columns, and PDF page picking scrolls inside the reading room.",
+      "Typography and buttons are cleaner across the palace, and existing users can now open the \"What is Memory Palace\" cell to delete it."
     ]
   },
   "1.4.2": {
