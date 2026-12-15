@@ -105,7 +105,7 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
               <li><span>{t('palace.wereadNext')}</span></li>
             </ol>
             <p className="mp-weread-note">{t('palace.wereadLocal')}
-              {saved && <button type="button" className="nb-link nb-danger" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>{t('palace.wereadDelete')}</button>}
+              {saved && <button type="button" className="nb-link" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>{t('palace.wereadDelete')}</button>}
             </p>
           </> : <input value={text} autoFocus placeholder={t('palace.groupNamePh')} onChange={e => setText(e.target.value)} />}
 

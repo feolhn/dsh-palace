@@ -98,7 +98,7 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
         <button type="button" className="nb-link" onClick={close}>{t('palace.backToPalace')}</button>
         <span className="mp-spacer" />
         {cell.parentId !== null && <button type="button" className="nb-link" onClick={() => void run('moveCell', { parentId: null })}>{t('palace.ungroup')}</button>}
-        <button type="button" className="nb-link nb-danger"
+        <button type="button" className="nb-link"
           onClick={() => (armed ? void run('deleteCell', {}).then(onClose) : setArmed(true))}
           onBlur={() => setArmed(false)}>
           {armed ? t('palace.deleteAgain') : t('palace.delete')}

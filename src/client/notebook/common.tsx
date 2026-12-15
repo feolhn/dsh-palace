@@ -38,7 +38,7 @@ export function ConfirmButton({ label, confirmLabel = t('notebook.confirmAgain')
     return () => clearTimeout(t)
   }, [armed])
   return (
-    <button type="button" className="nb-link nb-danger" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
+    <button type="button" className="nb-link" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))}>
       {armed ? confirmLabel : label}
     </button>
   )

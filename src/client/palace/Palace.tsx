@@ -774,7 +774,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
               {sampleCount > 0 ? (dismissing ? <>
                 <span>{t('palace.dismissAsk', { n: sampleCount })}</span>
                 <button type="button" className="nb-link" onClick={() => setDismissing(false)}>{t('palace.cancel')}</button>
-                <button type="button" className="nb-link nb-danger" onClick={() => { setDismissing(false); void palaceOp('dismissSamples', {}).then(() => setUndoDismiss(true), (e: Error) => setOpError(e.message)) }}>{t('palace.dismiss')}</button>
+                <button type="button" className="nb-link" onClick={() => { setDismissing(false); void palaceOp('dismissSamples', {}).then(() => setUndoDismiss(true), (e: Error) => setOpError(e.message)) }}>{t('palace.dismiss')}</button>
               </> : <button type="button" className="nb-link" onClick={() => setDismissing(true)}>{t('palace.dismissAll')}</button>) : (
                 <button type="button" className="nb-link" onClick={() => { setUndoDismiss(false); void run('recallAll', { lang: language() }) }}>{t('palace.recallAll')}</button>
               )}
@@ -885,7 +885,7 @@ function GroupBar({ group, empty, onBack, onError }: { group: Cell; empty: boole
     <div className="mp-groupbar" onPointerDown={e => e.stopPropagation()}>
       <button type="button" className="nb-link" onClick={onBack}>{t('palace.backBtn')}</button>
       <input value={title} onChange={e => setTitle(e.target.value)} onBlur={save} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
-      {empty && <button type="button" className="nb-link nb-danger" onClick={() => palaceOp('deleteCell', { id: group.id }).then(onBack, (e: Error) => onError(e.message))}>{t('palace.deleteEmpty')}</button>}
+      {empty && <button type="button" className="nb-link" onClick={() => palaceOp('deleteCell', { id: group.id }).then(onBack, (e: Error) => onError(e.message))}>{t('palace.deleteEmpty')}</button>}
     </div>
   )
 }

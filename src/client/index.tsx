@@ -61,7 +61,7 @@ class Guard extends Component<{ children: ReactNode }, { error?: Error }> {
   render() {
     if (this.state.error === undefined) return this.props.children
     return (
-      <div style={{ padding: 32, fontSize: 13, lineHeight: 1.8 }}>
+      <div style={{ padding: 32, fontSize: 12, lineHeight: 1.8 }}>
         <p>{t('app.crashed', { message: this.state.error.message })}</p>
         <button type="button" onClick={() => this.setState({ error: undefined })}>{t('app.reload')}</button>
       </div>
