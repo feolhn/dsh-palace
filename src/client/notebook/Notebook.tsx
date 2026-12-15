@@ -147,9 +147,9 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
       <div className="nb-progress-foot">
         {p.total > 0 && <span>{t('notebook.sectionsRead', { done: p.done, total: p.total })}</span>}
         <span className="nb-spacer" />
-        {item.source?.type === 'pdf' && item.chapters.length > 0 && <button type="button" className="nb-btn" onClick={onPick}>{t('notebook.regenOutline')}</button>}
+        {item.source?.type === 'pdf' && item.chapters.length > 0 && <button type="button" className="nb-link" onClick={onPick}>{t('notebook.regenOutline')}</button>}
         {p.done > 0 && <ConfirmButton label={t('notebook.resetProgress')} confirmLabel={t('notebook.resetConfirm')} onConfirm={() => void run('resetProgress', { id: item.id })} />}
-        <button type="button" className="nb-btn" onClick={() => void run('updateItem', { id: item.id, finishedAt: finished ? null : today() })}>{finished ? t('notebook.markReading') : t('notebook.markFinished')}</button>
+        <button type="button" className="nb-link" onClick={() => void run('updateItem', { id: item.id, finishedAt: finished ? null : today() })}>{finished ? t('notebook.markReading') : t('notebook.markFinished')}</button>
       </div>
     </div>
   )
@@ -191,7 +191,7 @@ function SectionRow({ item, section: s, current, indent = false, onError }: { it
       {/* 「学到这里」：鼠标移到哪一节，就在那一节旁边出现一个白色向下三角（#40） */}
       <span className="nb-sec-actions">
         <button type="button" className="nb-upto" title={t('notebook.upToHint')} aria-label={t('notebook.upToLabel', { title: s.title })} onClick={() => void run('markUpTo', { id: item.id, sectionId: s.id })}><i /></button>
-        {video && <button type="button" className="nb-btn nb-play" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>{t('notebook.play')}</button>}
+        {video && <button type="button" className="nb-link" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>{t('notebook.play')}</button>}
       </span>
       <span className="nb-spacer" />
       {item.source?.type === 'pdf' && s.loc && <small className="nb-muted">p{s.loc}</small>}
@@ -275,7 +275,7 @@ function Question({ text }: { text: string }) {
   }, [text, expanded])
   return <>
     <blockquote ref={ref} className={expanded ? undefined : 'nb-clamped'}>{text}</blockquote>
-    {long && <button type="button" className="nb-btn" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+    {long && <button type="button" className="nb-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
       {expanded ? t('notebook.hideQuestion') : t('notebook.showQuestion')}
     </button>}
   </>
@@ -318,21 +318,21 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
               onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveNote(); if (e.key === 'Escape') setEditing(undefined) }} />
             <div className="nb-row">
               <button type="button" className="nb-btn" onClick={saveNote}>{t('notebook.save')}</button>
-              <button type="button" className="nb-btn" onClick={() => setEditing(undefined)}>{t('notebook.cancel')}</button>
+              <button type="button" className="nb-link" onClick={() => setEditing(undefined)}>{t('notebook.cancel')}</button>
             </div>
           </div>
         )
         : k.note && <Markdown className="nb-note" text={k.note} />}
       <footer className="nb-row">
         {k.type === 'mistake' && (
-          <button type="button" className="nb-btn" onClick={() => void run('updateCard', { id: item.id, cardId: k.id, status: k.status === 'mastered' ? 'todo' : 'mastered' })}>
+          <button type="button" className="nb-link" onClick={() => void run('updateCard', { id: item.id, cardId: k.id, status: k.status === 'mastered' ? 'todo' : 'mastered' })}>
             {k.status === 'mastered' ? t('notebook.backToTodo') : t('notebook.mastered')}
           </button>
         )}
         {/* 看答案和其他操作放在一排，点一下展开、再点收起 */}
-        {k.answer && <button type="button" className="nb-btn" aria-expanded={showAnswer} onClick={() => setShowAnswer(!showAnswer)}>{showAnswer ? t('notebook.hideAnswer') : t('notebook.showAnswer')}</button>}
-        {editing === undefined && <button type="button" className="nb-btn" onClick={() => setEditing(k.note ?? '')}>{k.note ? t('notebook.editThought') : t('notebook.writeThought')}</button>}
-        {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-btn" onClick={() => setSharing(true)}>{t('notebook.share')}</button>}
+        {k.answer && <button type="button" className="nb-link" aria-expanded={showAnswer} onClick={() => setShowAnswer(!showAnswer)}>{showAnswer ? t('notebook.hideAnswer') : t('notebook.showAnswer')}</button>}
+        {editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? t('notebook.editThought') : t('notebook.writeThought')}</button>}
+        {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-link" onClick={() => setSharing(true)}>{t('notebook.share')}</button>}
         <span className="nb-spacer" />
         <ConfirmButton label={t('notebook.delete')} confirmLabel={t('notebook.deleteConfirm')} onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />
       </footer>

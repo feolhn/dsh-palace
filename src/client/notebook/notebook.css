@@ -23,8 +23,10 @@
 .nb-hint { font-size: 12px; line-height: 1.8; color: var(--nb-muted, #6b7b84); margin: 12px 0; }
 .nb-spacer { flex: 1; }
 .nb-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-/* 分集「播放」：.mp-root button 的 font: inherit 优先级更高，要压过它 */
-.mp-root .nb-sec .nb-play { font-size: 11px; }
+button.nb-link { border: 0; background: none; padding: 0; color: inherit; white-space: nowrap; text-decoration: none; opacity: .72; }
+.mp-root .nb-link, .sh-dialog .nb-link, .rd-root .nb-link { font-size: 11px; }
+button.nb-link:hover:not(:disabled), button.nb-link:focus-visible { opacity: 1; text-decoration: none; }
+.nb-card > .nb-link { align-self: flex-start; }
 .nb-btn { align-self: flex-start; padding: 6px 14px !important; border: 1px solid var(--nb-line, #d6dde0) !important; border-radius: 999px; font-size: 12px; white-space: nowrap; }
 .nb-btn:hover { background: var(--nb-soft, #f3f5f6) !important; }
 .nb-btn:disabled { opacity: .4; cursor: default; }
@@ -130,7 +132,7 @@
 .nb-journey-main small { display: block; font-size: 10px; opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nb-target { position: relative; display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; font-size: 11px; line-height: 1.5; letter-spacing: 1px; text-align: right; }
 .nb-target button { margin-top: 8px; padding: 4px 0 !important; border: 0 !important; background: none !important; font: 19px var(--nb-serif); color: inherit; cursor: pointer; }
-.nb-target button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.nb-target button:hover { opacity: .8; }
 .nb-target .nb-target-empty { opacity: .55; }
 /* 系统日历的锚点：看不见，弹窗出现在日期下方 */
 .nb-target-picker { position: absolute; right: 0; top: 30px; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
@@ -166,7 +168,7 @@
 .mp-room-panel .nb-card, .mp-room-panel .nb-insp { background: var(--mp-fill, #f9f5e842); border: 1px solid var(--mp-edge, #ffffff59); border-radius: 0; padding: 18px 20px; }
 .mp-room-panel .nb-card > blockquote { border-left-color: var(--mp-ring, #e5ba68); }
 .mp-room-panel .nb-compose textarea { font: inherit; font-size: 13px; line-height: 1.7; box-sizing: border-box; background: var(--mp-fill, #ffffff28); border: 0; border-bottom: 1px solid var(--mp-edge, #7a99a455); border-radius: 0; }
-/* 全产品统一的按钮：描边胶囊，11px（继续读、全部 / 摘录 / 想法 / 错题、存成灵感、ⓘ 面板里的按钮）。新按钮直接用 .nb-btn */
+/* 主要操作：描边胶囊，11px（继续读、全部 / 摘录 / 想法 / 错题、存成灵感、ⓘ 面板里的按钮）。辅助操作用 .nb-link */
 .mp-room-panel .nb-btn, .mp-room-panel .nb-chips button, .mp-dialog .nb-btn, .nb-seg { padding: 6px 14px !important; border: 1px solid var(--mp-edge, #ffffffb0) !important; border-radius: 999px; font-size: 11px; background: transparent !important; color: inherit !important; }
 .mp-room-panel .nb-btn:hover, .mp-room-panel .nb-chips button:hover, .mp-dialog .nb-btn:hover:not(:disabled) { background: var(--mp-hover, #ffffff26) !important; }
 .mp-room-panel .nb-chips button.nb-on { background: var(--mp-hover, #ffffff40) !important; }

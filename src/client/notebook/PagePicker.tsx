@@ -77,7 +77,7 @@ export function PagePicker({ item, title, sessionId, onDone }: {
     <div>
       <div className="nb-picker-bar">
         <div className="nb-row">
-          <button type="button" className="nb-btn" onClick={onDone}>{t('notebook.back')}</button>
+          <button type="button" className="nb-link" onClick={onDone}>{t('notebook.back')}</button>
           <span className="nb-spacer" />
           <button type="button" className="nb-btn" disabled={busy || pages.length === 0} onClick={() => void confirm()}>
             {busy ? (status ?? t('notebook.sending')) : t('notebook.pickConfirm', { n: pages.length })}
@@ -85,7 +85,7 @@ export function PagePicker({ item, title, sessionId, onDone }: {
         </div>
         <div className="nb-small nb-muted" style={{ marginTop: 6 }}>
           {t('notebook.pickHint', { title })}
-          {pages.length > 0 && <> {t('notebook.pickSelected', { pages: pages.join(sep) })} · <button type="button" className="nb-btn" onClick={() => { setSelected(new Set()); setError(undefined) }}>{t('notebook.clear')}</button></>}
+          {pages.length > 0 && <> {t('notebook.pickSelected', { pages: pages.join(sep) })} · <button type="button" className="nb-link" onClick={() => { setSelected(new Set()); setError(undefined) }}>{t('notebook.clear')}</button></>}
         </div>
         {!chatOk && <div className="nb-error" style={{ marginTop: 6 }}>{t('notebook.pickNoChat')}</div>}
         {error && <div className="nb-error" style={{ marginTop: 6 }}>{error}</div>}

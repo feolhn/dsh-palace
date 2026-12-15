@@ -174,7 +174,7 @@ export function ShareEditor({ itemId, card, title, subtitle, onClose }: {
                 <>
                   <input className="sh-input" value={sourceOf(draft, fallbackSource)} onChange={e => update({ source: e.target.value })} />
                   {draft.source !== undefined && draft.source !== fallbackSource && (
-                    <button type="button" className="sh-link" onClick={() => update({ source: undefined })}>{t('share.resetSource')}</button>
+                    <button type="button" className="nb-link" onClick={() => update({ source: undefined })}>{t('share.resetSource')}</button>
                   )}
                 </>
               )}
@@ -248,8 +248,8 @@ function TextPart({ label, text, shown, ranges, size, onShown, onRanges, onSize 
           <div className="sh-row">
             <span>{t('share.selected', { n: count })}</span>
             <span className="sh-spacer" />
-            {!all && <button type="button" className="sh-link" onClick={() => onRanges([[0, text.length]])}>{t('share.selectAll')}</button>}
-            {list.length > 0 && <button type="button" className="sh-link" onClick={() => onRanges([])}>{t('share.clear')}</button>}
+            {!all && <button type="button" className="nb-link" onClick={() => onRanges([[0, text.length]])}>{t('share.selectAll')}</button>}
+            {list.length > 0 && <button type="button" className="nb-link" onClick={() => onRanges([])}>{t('share.clear')}</button>}
           </div>
           <label className="sh-range">
             <span>{t('share.fontSize', { n: size })}</span>

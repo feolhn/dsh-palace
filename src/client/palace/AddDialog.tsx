@@ -82,10 +82,10 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
                 onChange={e => setText(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }} />
               <div className="mp-add-alt">
-                <button type="button" className="nb-btn" disabled={busy} onClick={() => void pick()}>{busy ? t('palace.reading') : t('palace.pickLocal')}</button>
-                {parentId === undefined && <button type="button" className="nb-btn" onClick={() => { setMode('group'); setText('') }}>{t('palace.addGroup')}</button>}
-                {onImport && <button type="button" className="nb-btn" disabled={busy} onClick={() => { onImport('obsidian'); onClose() }}>{t('palace.importObsidian')}</button>}
-                {onImport && <button type="button" className="nb-btn" disabled={busy} onClick={() => {
+                <button type="button" className="nb-link" disabled={busy} onClick={() => void pick()}>{busy ? t('palace.reading') : t('palace.pickLocal')}</button>
+                {parentId === undefined && <button type="button" className="nb-link" onClick={() => { setMode('group'); setText('') }}>{t('palace.addGroup')}</button>}
+                {onImport && <button type="button" className="nb-link" disabled={busy} onClick={() => { onImport('obsidian'); onClose() }}>{t('palace.importObsidian')}</button>}
+                {onImport && <button type="button" className="nb-link" disabled={busy} onClick={() => {
                   setMode('weread'); setText(''); void run(() => setWereadKey(), false)
                 }}>{t('palace.addWeread')}</button>}
               </div>
@@ -105,13 +105,13 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
               <li><span>{t('palace.wereadNext')}</span></li>
             </ol>
             <p className="mp-weread-note">{t('palace.wereadLocal')}
-              {saved && <button type="button" className="nb-btn" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>{t('palace.wereadDelete')}</button>}
+              {saved && <button type="button" className="nb-link nb-danger" disabled={busy} onClick={() => void run(() => setWereadKey(null), false)}>{t('palace.wereadDelete')}</button>}
             </p>
           </> : <input value={text} autoFocus placeholder={t('palace.groupNamePh')} onChange={e => setText(e.target.value)} />}
 
         {error && <p className="mp-error">{error}</p>}
         <div className="mp-dialog-actions">
-          <button type="submit" className="nb-btn" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
+          <button type="submit" className="nb-link" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
         </div>
     </Dialog>
   )

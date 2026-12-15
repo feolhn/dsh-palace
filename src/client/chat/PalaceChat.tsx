@@ -149,7 +149,7 @@ export function PalaceChat({ scope, itemId, heading, context, prompts, dock, sid
           <span className="mp-eyebrow">A CONVERSATION</span>
           <h2>{heading}</h2>
         </div>
-        <button type="button" className="mp-text-btn" title={t('app.newChatTitle')}
+        <button type="button" className="nb-link" title={t('app.newChatTitle')}
           onClick={() => { fresh.current = true; setGeneration(g => g + 1) }}>{t('app.newChat')}</button>
         <button type="button" className="mp-chat-close" aria-label={t('app.collapseChat')} onClick={onClose}>−</button>
       </header>

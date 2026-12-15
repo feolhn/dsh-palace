@@ -10,7 +10,7 @@ export function Dialog({ title, onClose, onSubmit, children }: {
         onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
         <div className="mp-dialog-head">
           <h2>{title}</h2>
-          <button type="button" className="nb-btn" onClick={onClose}>{t('palace.cancel')}</button>
+          <button type="button" className="nb-link" onClick={onClose}>{t('palace.cancel')}</button>
         </div>
         {children}
       </form>

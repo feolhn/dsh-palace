@@ -73,7 +73,7 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
         <div className="mp-room-moon">
           <Moon icon={iconOf(cell)} percent={summary?.percent} label={cell.href !== undefined ? t('palace.openInBrowser', { title: cell.title }) : readable ? t('palace.readBook', { title: cell.title }) : t('palace.changeIcon')}
             onOpen={readable ? onRead : () => setPicking(!picking)} />
-          {readable && <button type="button" className="mp-text-btn mp-room-icon-btn" onClick={() => setPicking(!picking)}>{t('palace.changeIconBtn')}</button>}
+          {readable && <button type="button" className="nb-link mp-room-icon-btn" onClick={() => setPicking(!picking)}>{t('palace.changeIconBtn')}</button>}
         </div>
         {picking && (
           <div className={`mp-icon-picker ${iconChoices(themeId).length > 16 ? 'mp-many' : ''}`} role="listbox" aria-label={t('palace.pickIcon')}>
@@ -95,10 +95,10 @@ export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, o
 
       {error && <p className="mp-error">{error}</p>}
       <div className="mp-room-footer">
-        <button type="button" className="mp-text-btn" onClick={close}>{t('palace.backToPalace')}</button>
+        <button type="button" className="nb-link" onClick={close}>{t('palace.backToPalace')}</button>
         <span className="mp-spacer" />
-        {cell.parentId !== null && <button type="button" className="mp-text-btn" onClick={() => void run('moveCell', { parentId: null })}>{t('palace.ungroup')}</button>}
-        <button type="button" className="mp-text-btn mp-danger"
+        {cell.parentId !== null && <button type="button" className="nb-link" onClick={() => void run('moveCell', { parentId: null })}>{t('palace.ungroup')}</button>}
+        <button type="button" className="nb-link nb-danger"
           onClick={() => (armed ? void run('deleteCell', {}).then(onClose) : setArmed(true))}
           onBlur={() => setArmed(false)}>
           {armed ? t('palace.deleteAgain') : t('palace.delete')}

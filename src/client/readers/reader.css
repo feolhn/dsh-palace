@@ -43,7 +43,7 @@
 .rd-word-def p { margin: 6px 0; overflow-wrap: anywhere; }
 .rd-word-eg { display: block; font-size: 12px; opacity: .72; margin-left: .6em; }
 .rd-word-note { margin: 10px 0 4px; opacity: .8; }
-.rd-word-more { display: block; margin-top: 10px; font-size: 11px !important; opacity: .6; text-decoration: underline !important; text-underline-offset: 3px; }
+.rd-word-more { display: block; margin-top: 10px; }
 .rd-lookup-toggle { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #8a8270; cursor: pointer; }
 
 /* 在阅览室这一格里打开（#29 第三步，移植原型 #reader-panel / .paper-spread / #reader-menu / #reader-navigation / .page-edge） */

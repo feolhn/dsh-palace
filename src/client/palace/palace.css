@@ -45,7 +45,6 @@
   border: 1px solid var(--mp-edge, #fffffa85); border-radius: 16px; background: var(--mp-fill, #ffffff2e); box-shadow: 0 0 10px #ffffff4d; font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
 .mp-sample-bar-fading { animation: mp-sample-fade 3s ease-in both; }
 @keyframes mp-sample-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
-.mp-sample-bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .mp-hard .mp-sample-bar { box-shadow: 2px 2px 0 var(--mp-shadow); }
 .mp-cell.mp-lifted { z-index: 6; cursor: grabbing; background: #abc8d7dd; box-shadow: 0 14px 35px #36536328, 0 0 0 1px #ffffffe0; transition: none; }
 /* 格子正面：移植原型 style.css 的 .cell-title / .period-label / .group-count（scale = 1 时的像素，整个格子由 transform 缩放） */
@@ -66,10 +65,6 @@
 .mp-wordmark { font-family: var(--mp-serif); font-size: 28px; letter-spacing: -.02em; }
 .mp-groupbar { display: flex; align-items: center; gap: 14px; pointer-events: auto; font-size: 12px; }
 .mp-groupbar input { width: 12em; background: transparent; border: 0; border-bottom: 1px solid var(--mp-edge, #ffffff90); padding: 3px 0; font-size: 14px; }
-.mp-text-btn { font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
-.mp-text-btn:hover:not(:disabled) { color: #142e40; text-decoration: underline; text-underline-offset: 4px; }
-.mp-danger { color: #934b39; }
-.mp-primary { border-bottom: 1px solid #5f7c8a77 !important; padding: 5px 0 !important; font-size: 13px; }
 
 .mp-footer[hidden] { display: none; }
 /* 底栏靠右；放不下时往上折成两行（wrap-reverse），不裁切、按钮文字不折行。空白处不挡画布拖动 */
@@ -107,8 +102,8 @@
 .mp-room-title { font-family: var(--mp-serif) !important; font-size: 30px !important; line-height: 1.1; letter-spacing: -.4px; margin-top: 3px; }
 .mp-room-moon { position: absolute; right: -25px; top: -13px; width: 77px; height: 110px; }
 .mp-room-moon .mp-moon { top: 0; right: 0; }
-.mp-room-icon-btn { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 10px !important; opacity: 0; transition: opacity .2s; }
-.mp-room-moon:hover .mp-room-icon-btn, .mp-room-icon-btn:focus-visible { opacity: .7; }
+.mp-root .nb-link.mp-room-icon-btn { position: absolute; left: 0; right: 0; top: 96px; text-align: center; opacity: 0; transition: opacity .2s; }
+.mp-root .mp-room-moon:hover .mp-room-icon-btn, .mp-root .nb-link.mp-room-icon-btn:focus-visible { opacity: .7; }
 .mp-icon-picker { position: absolute; z-index: 6; right: -25px; top: 104px; display: grid; grid-template-columns: repeat(4, 52px); gap: 4px; padding: 10px;
   border: 1px solid var(--mp-edge, #ffffff80); border-radius: 16px; background: var(--mp-panel, linear-gradient(135deg, #dce9eceb, #c9dee5e6)); backdrop-filter: blur(22px); box-shadow: inset 0 1px 0 #ffffffbf, 0 10px 30px #36586626; }
 .mp-icon-picker.mp-many { grid-template-columns: repeat(6, 52px); max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
@@ -119,7 +114,6 @@
 .mp-icon-picker button:hover, .mp-icon-picker button[aria-selected=true] { background: #ffffff40 !important; box-shadow: inset 0 0 0 1px #ffffff99; }
 .mp-icon-picker img { width: 50px; height: 50px; margin: 1px 1px 0; flex-shrink: 0; image-rendering: var(--mp-icon-render, auto); }
 .mp-room-footer { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--mp-edge, #fffffa66); padding-top: 11px; margin-top: 11px; flex-shrink: 0; }
-.mp-room-footer .mp-text-btn { font-size: 11px; opacity: .8; }
 .mp-spacer { flex: 1; }
 /* 阅览室外左上：没开对话时的「AI」小圆钮（原型 #ai-toggle） */
 .mp-room-ai { position: absolute; left: -53px; top: 25px; z-index: 5; width: 28px; height: 28px; border: 1px solid var(--mp-edge, #fff8) !important; border-radius: 50%; font: 9px/1.5 Arial, sans-serif !important; letter-spacing: 2.2px; padding: 0 0 0 2.2px !important; background: var(--mp-fill, #d6e4e74d) !important; }
@@ -165,8 +159,6 @@
 .mp-root .mp-glass input { border: 1px solid #ffffff66; border-radius: 10px; background: #ffffff24; box-shadow: inset 0 1px 6px #ffffff26; padding: 9px 10px; }
 .mp-root .mp-glass input:focus { border-color: #fffffff0; box-shadow: inset 0 0 9px #ffffff40, 0 0 0 3px #ffffff26, 0 0 13px #ffffff66; }
 .mp-glass-actions { display: flex; justify-content: flex-end; margin-top: 26px; }
-.mp-root .mp-glass-actions button { border-bottom: 1px solid #5f7c8a77; padding: 5px 0; font-size: 13px; }
-.mp-root .mp-glass-actions button:disabled { opacity: .45; cursor: default; }
 
 /* 添加 */
 .mp-dialog-backdrop { position: absolute; inset: 0; z-index: 10; background: #57788a33; backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; cursor: default; }
@@ -237,8 +229,6 @@
 .mp-chat-head > div { flex: 1; min-width: 0; }
 .mp-chat-head .mp-eyebrow { font-size: 7px; letter-spacing: 1.3px; }
 .mp-chat-head h2 { font: 400 16px var(--mp-serif); margin: 7px 0 0; }
-.mp-chat-head .mp-text-btn { font-size: 10px; opacity: .55; }
-.mp-chat-head .mp-text-btn:hover { opacity: 1; }
 .mp-chat-close { font-size: 17px; line-height: 1; padding: 0 2px 6px 6px; }
 /* 原生对话自己管滚动：容器要有确定高度 */
 /* 宫殿根节点禁了选字（拖画布用），对话里要能选中回复的一段来复制（#121） */
