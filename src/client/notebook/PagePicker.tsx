@@ -74,7 +74,7 @@ export function PagePicker({ item, title, sessionId, onDone }: {
   }).finally(() => setStatus(undefined))
 
   return (
-    <div>
+    <div className="nb nb-picker">
       <div className="nb-picker-bar">
         <div className="nb-row">
           <button type="button" className="nb-link" onClick={onDone}>{t('notebook.back')}</button>
