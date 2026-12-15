@@ -1,0 +1,117 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { Item } from '../../shared/palace.ts'
+import { t } from '../i18n.ts'
+import { palaceOp } from '../palace/data.ts'
+import { renderPage, usePdf } from '../pdf.ts'
+
+export function PdfReader({ item, onNotes, onChat }: { item: Item; onNotes: () => void; onChat: () => void }) {
+  const { doc, error } = usePdf(item.id)
+  if (doc && !error) return <Pages item={item} doc={doc} onNotes={onNotes} onChat={onChat} />
+  return <div className="rd-root rd-embedded">
+    <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
+    <p className={error ? 'rd-error' : 'rd-muted'}>{error ?? t('reader.opening')}</p>
+  </div>
+}
+
+// 每页保留轻量占位。只有视口附近的页挂载画布，离开后保留实测宽高比。
+function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [visible, setVisible] = useState(false)
+  const [error, setError] = useState<string>()
+  useEffect(() => {
+    const el = box.current!
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      root: el.parentElement, rootMargin: '600px 0px',
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    const el = canvas.current
+    if (!el || !width) return
+    const ac = new AbortController()
+    void renderPage(doc, n, el, width, ac.signal).then(() => {
+      if (!ac.signal.aborted) box.current!.style.aspectRatio = el.width + ' / ' + el.height
+    }).catch((err: Error) => { if (!ac.signal.aborted) setError(err.message) })
+    return () => { ac.abort(); el.width = el.height = 0 }
+  }, [doc, n, visible, width])
+  return <div className="rd-pdf-page" ref={box} style={{ width }}>
+    {visible && <canvas ref={canvas} />}
+    {error && <span className="rd-error">{error}</span>}
+  </div>
+}
+
+function Pages({ item, doc, onNotes, onChat }: {
+  item: Item; doc: PDFDocumentProxy; onNotes: () => void; onChat: () => void
+}) {
+  const view = useRef<HTMLDivElement>(null)
+  const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(item.position?.loc ?? '') || 1)))
+  const [zoom, setZoom] = useState(100)
+  const [width, setWidth] = useState(0)
+  const anchor = useRef({ index: page - 1, fraction: 0 })
+  const sections = item.chapters.flatMap(c => c.sections).filter(s => Number(s.loc) > 0 && Number(s.loc) <= doc.numPages)
+  const go = (n: number) => {
+    const el = view.current!
+    const target = el.children[n - 1] as HTMLElement
+    if (target) el.scrollTop = target.offsetTop
+  }
+  useLayoutEffect(() => {
+    const el = view.current!
+    const resize = () => setWidth(Math.max(1, Math.floor((el.clientWidth - 16) * zoom / 100)))
+    const observer = new ResizeObserver(resize)
+    observer.observe(el)
+    resize()
+    return () => observer.disconnect()
+  }, [zoom])
+  useLayoutEffect(() => {
+    const el = view.current!
+    const { index, fraction } = anchor.current
+    const target = el.children[index] as HTMLElement
+    if (width) el.scrollTop = target.offsetTop + fraction * target.offsetHeight
+  }, [width])
+  const scroll = () => {
+    const el = view.current!
+    if (!el.children.length) return
+    let i = anchor.current.index
+    const at = (index: number) => el.children[index] as HTMLElement
+    while (i > 0 && at(i).offsetTop > el.scrollTop + 1) i--
+    while (i + 1 < doc.numPages && at(i + 1).offsetTop <= el.scrollTop + 1) i++
+    anchor.current = { index: i, fraction: (el.scrollTop - at(i).offsetTop) / at(i).offsetHeight }
+    setPage(i + 1)
+  }
+  const pending = useRef<() => void>()
+  useEffect(() => {
+    if (String(page) === item.position?.loc) { pending.current = undefined; return }
+    const save = () => {
+      pending.current = undefined
+      void palaceOp('setPosition', { id: item.id, loc: String(page), percent: page / doc.numPages }).catch(() => {})
+    }
+    pending.current = save
+    const timer = setTimeout(save, 1000)
+    return () => clearTimeout(timer)
+  }, [item.id, item.position?.loc, doc, page])
+  useEffect(() => () => pending.current?.(), [])
+
+  return <div className="rd-root rd-embedded" onPointerDown={e => e.stopPropagation()}>
+    <div className="rd-head rd-pdf-head">
+      <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
+      {sections.length > 0 && <select className="rd-toc" aria-label={t('reader.toc')} value="" onChange={e => go(Number(e.target.value))}>
+        <option disabled value="">{t('reader.toc')}</option>
+        {sections.map(s => <option key={s.id} value={s.loc}>{s.title}</option>)}
+      </select>}
+      <span className="rd-spacer" />
+      <button className="rd-text" disabled={page === 1} aria-label={t('reader.prevPage')} onClick={() => go(page - 1)}>‹</button>
+      <span>{page} / {doc.numPages}</span>
+      <button className="rd-text" disabled={page === doc.numPages} aria-label={t('reader.nextPage')} onClick={() => go(page + 1)}>›</button>
+      <button className="rd-text" disabled={zoom <= 50} aria-label={t('reader.zoomOut')} onClick={() => setZoom(zoom - 25)}>−</button>
+      <button className="rd-text" onClick={() => setZoom(100)}>{zoom}%</button>
+      <button className="rd-text" disabled={zoom >= 300} aria-label={t('reader.zoomIn')} onClick={() => setZoom(zoom + 25)}>＋</button>
+      <button className="rd-text" onClick={onChat}>{t('reader.chatWithBook')}</button>
+    </div>
+    <div className="rd-pdf-scroll" ref={view} onScroll={scroll}>
+      {width > 0 && Array.from({ length: doc.numPages }, (_, i) => <Page key={i} doc={doc} width={width} n={i + 1} />)}
+    </div>
+  </div>
+}

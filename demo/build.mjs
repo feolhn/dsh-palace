@@ -15,7 +15,7 @@ const noPdf = {
   setup(b) {
     b.onResolve({ filter: /^pdfjs-dist/ }, a => ({ path: a.path, namespace: 'no-pdf' }))
     b.onLoad({ filter: /.*/, namespace: 'no-pdf' }, () => ({
-      contents: "export default ''; export class PDFWorker {}; export function getDocument() { throw new Error('演示站不读 PDF') }",
+      contents: "export default ''; export class PDFDataRangeTransport {}; export class PDFWorker {}; export function getDocument() { throw new Error('演示站不读 PDF') }",
       loader: 'js',
     }))
   },

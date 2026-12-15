@@ -141,3 +141,26 @@ test('EPUB：可以添加（目录等前端读），阅读器脚本只给白名�
   r = await call('asset', { query: '?f=themes/pixel/../../package.json' })
   assert.equal(r.status, 404)
 })
+
+test('PDF 原文支持单段、尾段、越界和普通读取', async () => {
+  const store = fresh()
+  const path = join(store.imagesDir, 'range.pdf')
+  writeFileSync(path, '0123456789')
+  const { id } = await core.addCell(store, { kind: 'book', title: 'PDF', source: { type: 'pdf', path, pageCount: 1 } })
+  const route = createRoutes(store, new Map()).find(r => r.path.endsWith('/file'))
+  const get = range => route.fetch(new Request('http://x/file?id=' + id, { headers: range ? { range } : {} }))
+  const full = await get()
+  assert.equal(full.status, 200)
+  assert.equal(full.headers.get('accept-ranges'), 'bytes')
+  assert.equal(await full.text(), '0123456789')
+  for (const [range, expected] of [['2-4', '234'], ['7-', '789'], ['-2', '89'], ['8-20', '89']]) {
+    const res = await get('bytes=' + range)
+    assert.equal(res.status, 206)
+    assert.equal(res.headers.get('content-length'), String(expected.length))
+    assert.equal(res.headers.get('content-range'), `bytes ${expected.at(0)}-${expected.at(-1)}/10`)
+    assert.equal(await res.text(), expected)
+  }
+  const bad = await get('bytes=10-')
+  assert.equal(bad.status, 416)
+  assert.equal(bad.headers.get('content-range'), 'bytes */10')
+})

@@ -183,7 +183,7 @@ export interface CellSummary {
   source?: SourceType
   /** 阅读起止月份（YYYY-MM）：开始 = 最早一次打勾 / 记卡片 / 存灵感，结束 = 读完；格子右边竖排显示（Discussion #37）。 */
   period?: { start: string; end?: string }
-  /** 0–1 的阅读进度：读完是 1；优先用 EPUB 位置或外部阅读进度，其余按打勾的节。 */
+  /** 0–1 的阅读进度：读完是 1；优先用 PDF、EPUB 位置或外部阅读进度，其余按打勾的节。 */
   percent?: number
 }
 
@@ -230,7 +230,7 @@ export function weReadPosition(item: Item): Item['position'] {
 
 function percentOf(item: Item, done: number, total: number): number | undefined {
   if (item.finishedAt !== undefined) return 1
-  const position = item.source?.type === 'epub' ? item.position : weReadPosition(item)
+  const position = item.source?.type === 'epub' || item.source?.type === 'pdf' ? item.position : weReadPosition(item)
   if (position) return position.percent
   return total > 0 ? done / total : undefined
 }

@@ -175,7 +175,7 @@ function mountEpub(el: HTMLElement, opts: {
 
 - 书里的脚本一律不执行（`allowScriptedContent: false`）。
 - 摘录卡片的 `loc` 是选区 CFI，`sectionId` 是当前所在文件对应的节。
-- PDF 仍用系统程序打开；video 不在插件里播放，只负责「打开链接」。
+- PDF 在阅览室原位连续滚动，目录和 `position.loc` 都用从 1 开始的页码字符串，`position.percent` 为当前页除以总页数。保留系统阅读器入口。video 只负责「打开链接」。
 
 ### 4.3 memory（host 端）
 
@@ -237,7 +237,7 @@ function mountEpub(el: HTMLElement, opts: {
 | POST | `check-update` | 打开信息面板时调用，返回同 `update`。每天最多向 npm 的 `latest` 查询一次，跳过预发布版本。离线或查询失败仍返回本地说明 |
 | GET | `rev` | `{ rev }`，前端轮询，变了就重新拉取 |
 | POST | `op` | `{ op, args }` → `{ rev, result }`，白名单见 `src/host/routes.ts`。示例操作见下文 |
-| GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径 |
+| GET | `file?id=` | 原文字节（pdf、epub），只给登记过的路径。PDF 支持单段 `Range: bytes=…`，返回 206 和 Content-Range，越界返回 416；普通请求返回 200 |
 | GET | `image?name=` | 卡片原图 |
 | GET | `page-text?id=&pages=1,2` | `{ pages: [{page,text}], scanned: [页码] }`，PDF 选目录页用 |
 | GET | `asset?f=` | 前端需要的静态资源：`reader/epub.min.js`、`reader/jszip.min.js`（白名单），pdf.js 的 CMap 等，界面字体 `fonts/*.woff2`，皮肤的图片和字体 `themes/<id>/[子目录/]<名字>`（webp、png、svg、ttf、woff2；`theme.json` 打包在前端里，不从这里读） |

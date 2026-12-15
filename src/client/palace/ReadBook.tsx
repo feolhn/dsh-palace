@@ -1,5 +1,5 @@
 /**
- * 从宫殿直接进入阅读（点格子上的月亮）：EPUB 在插件里打开，PDF 和视频用系统程序打开。
+ * 从宫殿直接进入阅读（点格子上的月亮）：EPUB 和 PDF 在阅览室里打开，视频用系统程序打开。
  */
 import { useEffect } from 'react'
 import { progressOf } from '../../shared/palace.ts'

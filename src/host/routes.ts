@@ -85,10 +85,25 @@ function fail(error: unknown): Response {
   return json({ ok: false, error: `内部错误：${(error as Error)?.message ?? String(error)}` }, 500)
 }
 
-function streamFile(file: string, type: string): Response {
+function streamFile(file: string, type: string, range?: string | null): Response {
   const size = statSync(file).size
-  const body = Readable.toWeb(createReadStream(file)) as unknown as ReadableStream
-  return new Response(body, { headers: { 'content-type': type, 'content-length': String(size), 'cache-control': 'no-store' } })
+  const headers = new Headers({ 'content-type': type, 'content-length': String(size), 'cache-control': 'no-store' })
+  let span
+  if (type === 'application/pdf') {
+    headers.set('accept-ranges', 'bytes')
+    // PDF.js 每次只请求一段。多段或未知单位按普通 GET 处理。
+    const match = range?.match(/^bytes=(\d*)-(\d*)$/i)
+    if (match && (match[1] || match[2])) {
+      const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
+      const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1
+      if (start > end) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } })
+      span = { start, end }
+      headers.set('content-range', `bytes ${start}-${end}/${size}`)
+      headers.set('content-length', String(end - start + 1))
+    }
+  }
+  const body = Readable.toWeb(createReadStream(file, span), { strategy: { highWaterMark: 1 } }) as unknown as ReadableStream
+  return new Response(body, { status: span ? 206 : 200, headers })
 }
 
 /** 界面上显示路径时把用户目录换成 ~，避免截图泄露本机用户名。 */
@@ -148,14 +163,14 @@ function itemOf(store: PalaceStore, id: unknown): Item {
 }
 
 export function createRoutes(store: PalaceStore, active: ActiveItems, memory = new Memory(store)): FetchRoute[] {
-  const route = (method: 'GET' | 'POST', path: string, handler: (input: { url: URL; body: Record<string, unknown>; signal: AbortSignal }) => Promise<Response> | Response): FetchRoute => ({
+  const route = (method: 'GET' | 'POST', path: string, handler: (input: { url: URL; headers: Headers; body: Record<string, unknown>; signal: AbortSignal }) => Promise<Response> | Response): FetchRoute => ({
     path: `${API}/${path}`,
     methods: [method],
     requestBody: 'buffered',
     fetch: async (request) => {
       try {
         const body = method === 'POST' ? (await request.json().catch(() => ({})) as Record<string, unknown>) ?? {} : {}
-        return await handler({ url: new URL(request.url), body, signal: request.signal })
+        return await handler({ url: new URL(request.url), headers: request.headers, body, signal: request.signal })
       } catch (error) {
         return fail(error)
       }
@@ -206,11 +221,11 @@ export function createRoutes(store: PalaceStore, active: ActiveItems, memory = n
     }),
 
     // 原文字节：只给格子里登记过的路径
-    route('GET', 'file', ({ url }) => {
+    route('GET', 'file', ({ url, headers }) => {
       const source = itemOf(store, url.searchParams.get('id')).source
       if (source === null || source.type === 'video') throw new ShelfError('这个格子没有原文文件')
       if (!existsSync(source.path)) return json({ ok: false, error: '找不到原文文件，可能被移动或删除了' }, 404)
-      return streamFile(source.path, source.type === 'pdf' ? 'application/pdf' : 'application/epub+zip')
+      return streamFile(source.path, source.type === 'pdf' ? 'application/pdf' : 'application/epub+zip', headers.get('range'))
     }),
 
     route('GET', 'page-text', async ({ url }) => {

@@ -15,6 +15,7 @@ import { AddDialog } from './AddDialog.tsx'
 import { Room, RoomTabs, tabsOf } from './Room.tsx'
 import { Orb } from './Orb.tsx'
 import type { OrbView, Rect } from './orb.ts'
+import { PdfReader } from '../readers/PdfReader.tsx'
 import { EpubReader } from '../readers/EpubReader.tsx'
 import { useItem } from './data.ts'
 import type { NotebookTab } from '../notebook/Notebook.tsx'
@@ -138,7 +139,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   const [size, setSize] = useState<Size>({ w: 0, h: 0 })
   const [cam, setCam] = useState<Camera>()
   /** 正在阅读的格子（点月亮进入）。 */
-  /** 用系统程序打开的原文（PDF、视频）。EPUB 在阅览室这一格里读（roomMode = reader）。 */
+  /** 用系统程序打开的原文（视频）。PDF 和 EPUB 在阅览室这一格里读（roomMode = reader）。 */
   const [reading, setReading] = useState<string>()
   const [roomMode, setRoomMode] = useState<RoomMode>('notes')
   /** 光球打开的对话：光球在屏幕上的位置。 */
@@ -326,9 +327,9 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     else setSettled(opened)
   }, [selected, roomMode, chatOpen, size.w, size.h]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** 点图标「读」：EPUB 在这一格里打开；PDF、视频交给系统程序。 */
+  /** 点图标「读」：PDF 和 EPUB 在这一格里打开；视频交给系统程序。 */
   const read = (id: string) => {
-    if (summaries[id]?.source === 'epub') { setOrbChat(undefined); setRoomMode('reader'); setSelected(id) } else setReading(id)
+    if (summaries[id]?.source === 'epub' || summaries[id]?.source === 'pdf') { setOrbChat(undefined); setRoomMode('reader'); setSelected(id) } else setReading(id)
   }
   const closeRoom = () => {
     if (exiting) return
@@ -866,10 +867,11 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   )
 }
 
-/** 阅览室这一格里的阅读器（EPUB）。 */
+/** 阅览室这一格里的阅读器（EPUB、PDF）。 */
 function RoomReader({ cell, sampleTitlePages, onNotes, onChat }: { cell: Cell; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
   const { item, error } = useItem(cell.id)
   if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? t('palace.readFailed', { error }) : t('palace.loadingRoom')}</p>
+  if (item.source?.type === 'pdf') return <PdfReader item={item} onNotes={onNotes} onChat={onChat} />
   return <EpubReader item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
 }
 

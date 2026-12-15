@@ -1,4 +1,4 @@
-/* EPUB 阅读界面（盖在所在面板上，data-mp-host）。前缀 rd-。纸色偏暖，和分享卡片的默认纸一致。 */
+/* EPUB 与 PDF 阅读界面（盖在所在面板上，data-mp-host）。前缀 rd-。纸色偏暖，和分享卡片的默认纸一致。 */
 .rd-root { color-scheme: light; position: absolute; inset: 0; z-index: 1900; display: flex; flex-direction: column; background: #f7f3e8; color: #2b2a24; font-size: var(--mp-size-12); }
 .rd-root * { box-sizing: border-box; }
 .rd-root *, .rd-root *::before, .rd-root *::after { corner-shape: round; }
@@ -88,3 +88,10 @@
 .mp-hard .rd-nav input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--mp-edge) 0 var(--rd-progress), #c8c5bf var(--rd-progress) 100%); }
 .mp-hard .rd-nav input[type=range]::-webkit-slider-thumb { background: var(--mp-edge); border-radius: 0; }
 .mp-hard .rd-btn { background: var(--mp-fill) !important; color: var(--mp-ink) !important; border: 1px solid var(--mp-edge) !important; box-shadow: 2px 2px 0 var(--mp-shadow); }
+
+.rd-pdf-head { flex-wrap: wrap; justify-content: center; }
+.rd-pdf-head button:disabled { opacity: .4; }
+.rd-pdf-scroll { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.rd-pdf-page { position: relative; margin: 0 auto 12px; aspect-ratio: 1 / 1.414; background: white; box-shadow: 0 1px 5px #0002; }
+.rd-pdf-page:last-child { margin-bottom: 0; min-height: 100%; background: transparent; box-shadow: none; }
+.rd-pdf-page canvas { display: block; position: absolute; inset: 0; max-width: 100%; }

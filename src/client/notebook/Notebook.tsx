@@ -114,7 +114,7 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
         </div>
       </div>
 
-      {item.source?.type === 'epub' && (
+      {(item.source?.type === 'epub' || (item.source?.type === 'pdf' && onRead)) && (
         <div className="nb-row">
           <button type="button" className="nb-btn" onClick={() => (onRead ? onRead() : setReading(true))}>{item.position ? t('notebook.continueRead') : t('notebook.startRead')}</button>
         </div>
