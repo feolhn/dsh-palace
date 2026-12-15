@@ -86,7 +86,7 @@ export function GettingStarted({ count, onClose }: { count: number; onClose: () 
         <div className="mp-settings-body">
           <div className="mp-dialog-head">
             <h2>{t(SECTIONS.find(s => s.id === section)?.label ?? 'settings.nav')}</h2>
-            <button type="button" className="mp-text-btn" onClick={onClose}>{t('common.close')}</button>
+            <button type="button" className="nb-link" onClick={onClose}>{t('common.close')}</button>
           </div>
 
           {section === 'language' && (

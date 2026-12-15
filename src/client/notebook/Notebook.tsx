@@ -2,7 +2,7 @@
  * 笔记本：一个书 / 笔记格子的内容，三个标签：进度 / 卡片 / 灵感。
  * 右侧栏（有对话，AI 功能能用）和全屏宫殿的详情里共用。
  */
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   findSection, paceOf, progressOf, summaryOf, today,
   type Card, type CardType, type Inspiration, type Item, type Section,
@@ -137,7 +137,7 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
             {item.source?.type === 'pdf' && (
               <>
                 <p className="nb-small nb-muted">{t('notebook.pdfOutlineHint')}</p>
-                <button type="button" className="nb-btn nb-primary" onClick={onPick}>{t('notebook.pickPages')}</button>
+                <button type="button" className="nb-btn" onClick={onPick}>{t('notebook.pickPages')}</button>
               </>
             )}
           </div>
@@ -191,7 +191,7 @@ function SectionRow({ item, section: s, current, indent = false, onError }: { it
       {/* 「学到这里」：鼠标移到哪一节，就在那一节旁边出现一个白色向下三角（#40） */}
       <span className="nb-sec-actions">
         <button type="button" className="nb-upto" title={t('notebook.upToHint')} aria-label={t('notebook.upToLabel', { title: s.title })} onClick={() => void run('markUpTo', { id: item.id, sectionId: s.id })}><i /></button>
-        {video && <button type="button" className="nb-link nb-play" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>{t('notebook.play')}</button>}
+        {video && <button type="button" className="nb-link" onClick={() => void openSource(item.id, s.id).catch((e: Error) => onError(e.message))}>{t('notebook.play')}</button>}
       </span>
       <span className="nb-spacer" />
       {item.source?.type === 'pdf' && s.loc && <small className="nb-muted">p{s.loc}</small>}
@@ -226,6 +226,30 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
     ? randomIds.map(id => item.cards.find(k => k.id === id)).filter((k): k is Card => k !== undefined)
     : [...item.cards].reverse().filter(k => filter === 'all' || k.type === filter)
 
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = list.current
+    if (!root) return
+    const cards = Array.from(root.children) as HTMLElement[]
+    // 保持列表顺序和编辑状态，只把每张卡定位到较短的一列。
+    const layout = () => {
+      const gap = parseFloat(getComputedStyle(root).rowGap)
+      const heights = cards.map(card => card.offsetHeight)
+      const bottom = [0, 0]
+      cards.forEach((card, i) => {
+        const col = bottom[0] <= bottom[1] ? 0 : 1
+        card.style.left = col === 0 ? '0' : 'auto'
+        card.style.top = bottom[col] + 'px'
+        bottom[col] += heights[i] + gap
+      })
+      root.style.setProperty('--cards-height', Math.max(gap, ...bottom) - gap + 'px')
+    }
+    const observer = new ResizeObserver(layout)
+    cards.forEach(card => observer.observe(card))
+    layout()
+    return () => observer.disconnect()
+  }, [item.cards, filter, randomIds])
+
   const addThought = () => {
     if (draft.trim() === '') return
     void run('addCard', { id: item.id, type: 'thought', note: draft, sectionId: progressOf(item).current?.section.id }).then(ok => { if (ok) setDraft('') })
@@ -236,7 +260,7 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
       <div className="nb-compose">
         <textarea value={draft} placeholder={t('notebook.thoughtPlaceholder')} rows={2} onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addThought() }} />
-        {draft.trim() !== '' && <button type="button" className="nb-btn nb-primary" onClick={addThought}>{t('notebook.save')}</button>}
+        {draft.trim() !== '' && <button type="button" className="nb-btn" onClick={addThought}>{t('notebook.save')}</button>}
       </div>
 
       {(types.length > 1 || todo.length > 1) && (
@@ -253,11 +277,32 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
           {t('notebook.cardsHint2')}
         </p>
       )}
-      <div className="nb-cards">
+      <div className="nb-cards" ref={list}>
         {shown.map(k => <CardView key={k.id} item={item} card={k} title={title} subtitle={subtitle} onError={onError} />)}
       </div>
     </div>
   )
+}
+
+function Question({ text }: { text: string }) {
+  const ref = useRef<HTMLQuoteElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const [long, setLong] = useState(false)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || expanded) return
+    const measure = () => setLong(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [text, expanded])
+  return <>
+    <blockquote ref={ref} className={expanded ? undefined : 'nb-clamped'}>{text}</blockquote>
+    {long && <button type="button" className="nb-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {expanded ? t('notebook.hideQuestion') : t('notebook.showQuestion')}
+    </button>}
+  </>
 }
 
 function CardView({ item, card: k, title, subtitle, onError }: { item: Item; card: Card; title: string; subtitle?: string; onError: (m: string) => void }) {
@@ -289,20 +334,19 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
         <span>{k.createdAt.slice(5, 10).replace('-', '.')}</span>
       </header>
       {image && <img className="nb-card-img" src={image} alt={t('notebook.originalImage')} onClick={() => setZoom(true)} />}
-      {k.quote && <blockquote>{k.quote}</blockquote>}
+      {k.quote && (k.type === 'mistake' ? <Question text={k.quote} /> : <blockquote>{k.quote}</blockquote>)}
       {editing !== undefined
         ? (
           <div className="nb-compose">
             <textarea autoFocus value={editing} rows={3} onChange={e => setEditing(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveNote(); if (e.key === 'Escape') setEditing(undefined) }} />
             <div className="nb-row">
-              <button type="button" className="nb-btn nb-primary" onClick={saveNote}>{t('notebook.save')}</button>
+              <button type="button" className="nb-btn" onClick={saveNote}>{t('notebook.save')}</button>
               <button type="button" className="nb-link" onClick={() => setEditing(undefined)}>{t('notebook.cancel')}</button>
             </div>
           </div>
         )
         : k.note && <Markdown className="nb-note" text={k.note} />}
-      {k.answer && showAnswer && <Markdown className="nb-answer" text={k.answer} />}
       <footer className="nb-row">
         {k.type === 'mistake' && (
           <button type="button" className="nb-link" onClick={() => void run('updateCard', { id: item.id, cardId: k.id, status: k.status === 'mastered' ? 'todo' : 'mastered' })}>
@@ -316,6 +360,7 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
         <span className="nb-spacer" />
         <ConfirmButton label={t('notebook.delete')} confirmLabel={t('notebook.deleteConfirm')} onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />
       </footer>
+      {k.answer && showAnswer && <Markdown className="nb-answer" text={k.answer} />}
       {sharing && <ShareEditor itemId={item.id} card={k} title={title} subtitle={subtitle} onClose={() => setSharing(false)} />}
       {zoom && image && <Overlay onClose={() => setZoom(false)}><img src={image} alt={t('notebook.originalImage')} /></Overlay>}
     </article>

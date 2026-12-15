@@ -74,12 +74,12 @@ export function PagePicker({ item, title, sessionId, onDone }: {
   }).finally(() => setStatus(undefined))
 
   return (
-    <div>
+    <div className="nb nb-picker">
       <div className="nb-picker-bar">
         <div className="nb-row">
           <button type="button" className="nb-link" onClick={onDone}>{t('notebook.back')}</button>
           <span className="nb-spacer" />
-          <button type="button" className="nb-btn nb-primary" disabled={busy || pages.length === 0} onClick={() => void confirm()}>
+          <button type="button" className="nb-btn" disabled={busy || pages.length === 0} onClick={() => void confirm()}>
             {busy ? (status ?? t('notebook.sending')) : t('notebook.pickConfirm', { n: pages.length })}
           </button>
         </div>

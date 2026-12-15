@@ -38,7 +38,7 @@ export function GroupNameDialog({ group, onClose }: { group: Cell; onClose: () =
         <label htmlFor="mp-group-sub">{t('palace.groupSub')} <small>{t('palace.groupOptional')}</small></label>
         <input id="mp-group-sub" maxLength={80} autoComplete="off" placeholder={t('palace.groupSubPh')} value={zh} onChange={e => setZh(e.target.value)} />
         {error && <p className="mp-error" role="alert">{error}</p>}
-        <div className="mp-glass-actions"><button type="submit" disabled={title.trim() === '' || busy}>{t('palace.groupSave')}</button></div>
+        <div className="mp-glass-actions"><button type="submit" className="nb-btn" disabled={title.trim() === '' || busy}>{t('palace.groupSave')}</button></div>
       </form>
     </div>
   )

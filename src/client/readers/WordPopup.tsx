@@ -50,7 +50,7 @@ export function WordPopup({ anchor, onClose }: { anchor: WordAnchor; onClose: ()
                   {entry.phonetic && <p className="rd-word-phonetic">{entry.phonetic}</p>}
                   <Senses entry={entry} />
                   {base && result.lemma && (<><p className="rd-word-lemma">{t('reader.wordLemma', { word: result.lemma.word })}</p><Senses entry={base} /></>)}
-                  <button type="button" className="rd-word-more" onClick={() => void openDictionary(result.lemma?.word ?? anchor.word).catch(() => undefined)}>{t('reader.wordMore')}</button>
+                  <button type="button" className="nb-link rd-word-more" onClick={() => void openDictionary(result.lemma?.word ?? anchor.word).catch(() => undefined)}>{t('reader.wordMore')}</button>
                 </>
               )}
     </aside>
