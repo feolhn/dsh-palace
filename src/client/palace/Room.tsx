@@ -35,7 +35,7 @@ export function RoomTabs({ summary, tab, onTab, style }: { summary?: CellSummary
 
 export function Room({ palace, cellId, summary, sessionId, tab, onTab, onRead, onClose }: {
   palace: Palace; cellId: string; summary?: CellSummary; sessionId?: string
-  tab: NotebookTab; onTab: (t: NotebookTab) => void; onRead: () => void; onClose: () => void
+  tab: NotebookTab; onTab: (t: NotebookTab) => void; onRead: (loc?: string) => void; onClose: () => void
 }) {
   const cell = palace.cells.find(c => c.id === cellId) as Cell
   const [title, setTitle] = useState(cell.title)

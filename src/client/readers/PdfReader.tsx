@@ -1,13 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { TextLayer, type PDFDocumentProxy } from 'pdfjs-dist'
 import type { Item } from '../../shared/palace.ts'
+import { SelectionBar } from './SelectionBar.tsx'
 import { t } from '../i18n.ts'
 import { palaceOp } from '../palace/data.ts'
 import { renderPage, usePdf } from '../pdf.ts'
 
-export function PdfReader({ item, onNotes, onChat }: { item: Item; onNotes: () => void; onChat: () => void }) {
+interface Props { item: Item; initialLoc?: string; onNotes: () => void; onChat: (quote?: string) => void }
+
+export function PdfReader(props: Props) {
+  const { item, onNotes } = props
   const { doc, error } = usePdf(item.id)
-  if (doc && !error) return <Pages item={item} doc={doc} onNotes={onNotes} onChat={onChat} />
+  if (doc && !error) return <Pages {...props} doc={doc} />
   return <div className="rd-root rd-embedded">
     <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
     <p className={error ? 'rd-error' : 'rd-muted'}>{error ?? t('reader.opening')}</p>
@@ -17,6 +21,7 @@ export function PdfReader({ item, onNotes, onChat }: { item: Item; onNotes: () =
 // 每页保留轻量占位。只有视口附近的页挂载画布，离开后保留实测宽高比。
 function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: number }) {
   const box = useRef<HTMLDivElement>(null)
+  const text = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState<string>()
@@ -35,19 +40,31 @@ function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: numb
     void renderPage(doc, n, el, width, ac.signal).then(() => {
       if (!ac.signal.aborted) box.current!.style.aspectRatio = el.width + ' / ' + el.height
     }).catch((err: Error) => { if (!ac.signal.aborted) setError(err.message) })
-    return () => { ac.abort(); el.width = el.height = 0 }
+    const container = text.current!
+    let layer: TextLayer | undefined
+    void doc.getPage(n).then(page => {
+      if (ac.signal.aborted) return
+      const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width })
+      container.style.setProperty('--total-scale-factor', String(viewport.scale * page.userUnit))
+      layer = new TextLayer({ container, viewport, textContentSource: page.streamTextContent() })
+      return layer.render()
+    }).catch(() => { if (!ac.signal.aborted) container.replaceChildren() })
+    return () => {
+      ac.abort()
+      layer?.cancel()
+      container.replaceChildren()
+      el.width = el.height = 0
+    }
   }, [doc, n, visible, width])
   return <div className="rd-pdf-page" ref={box} style={{ width }}>
-    {visible && <canvas ref={canvas} />}
+    {visible && <><canvas ref={canvas} /><div className="rd-pdf-text" data-page={n} ref={text} /></>}
     {error && <span className="rd-error">{error}</span>}
   </div>
 }
 
-function Pages({ item, doc, onNotes, onChat }: {
-  item: Item; doc: PDFDocumentProxy; onNotes: () => void; onChat: () => void
-}) {
+function Pages({ item, doc, initialLoc, onNotes, onChat }: Props & { doc: PDFDocumentProxy }) {
   const view = useRef<HTMLDivElement>(null)
-  const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(item.position?.loc ?? '') || 1)))
+  const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(initialLoc ?? item.position?.loc ?? '') || 1)))
   const [zoom, setZoom] = useState(100)
   const [width, setWidth] = useState(0)
   const anchor = useRef({ index: page - 1, fraction: 0 })
@@ -108,10 +125,50 @@ function Pages({ item, doc, onNotes, onChat }: {
       <button className="rd-text" disabled={zoom <= 50} aria-label={t('reader.zoomOut')} onClick={() => setZoom(zoom - 25)}>−</button>
       <button className="rd-text" onClick={() => setZoom(100)}>{zoom}%</button>
       <button className="rd-text" disabled={zoom >= 300} aria-label={t('reader.zoomIn')} onClick={() => setZoom(zoom + 25)}>＋</button>
-      <button className="rd-text" onClick={onChat}>{t('reader.chatWithBook')}</button>
+      <button className="rd-text" onClick={() => onChat()}>{t('reader.chatWithBook')}</button>
     </div>
     <div className="rd-pdf-scroll" ref={view} onScroll={scroll}>
       {width > 0 && Array.from({ length: doc.numPages }, (_, i) => <Page key={i} doc={doc} width={width} n={i + 1} />)}
     </div>
+    <PdfSelection item={item} view={view} onChat={onChat} />
   </div>
+}
+
+function PdfSelection({ item, view, onChat }: Pick<Props, 'item' | 'onChat'> & { view: React.RefObject<HTMLDivElement> }) {
+  const [selection, setSelection] = useState<{ quote: string; loc: string }>()
+  const [status, setStatus] = useState('')
+  useEffect(() => {
+    const update = () => {
+      const sel = document.getSelection()
+      const range = sel?.rangeCount ? sel.getRangeAt(0) : undefined
+      const root = view.current
+      if (!range || range.collapsed || !root?.contains(range.commonAncestorContainer)) return setSelection(undefined)
+      const loc = range.startContainer.parentElement?.closest<HTMLElement>('.rd-pdf-text')?.dataset.page
+      const quote = sel?.toString().trim()
+      setSelection(loc && quote ? { loc, quote } : undefined)
+    }
+    document.addEventListener('selectionchange', update)
+    return () => document.removeEventListener('selectionchange', update)
+  }, [view])
+  useEffect(() => {
+    if (!status) return
+    const timer = setTimeout(() => setStatus(''), 2500)
+    return () => clearTimeout(timer)
+  }, [status])
+  const clear = () => { document.getSelection()?.removeAllRanges(); setSelection(undefined) }
+  const save = async () => {
+    if (!selection) return
+    const section = item.chapters.flatMap(c => c.sections).findLast(s => Number(s.loc) <= Number(selection.loc))
+    try {
+      await palaceOp('addCard', { id: item.id, type: 'excerpt', ...selection, sectionId: section?.id })
+      clear()
+      setStatus(t('reader.excerptSaved'))
+    } catch (e) {
+      setStatus(t('reader.saveFailed', { msg: (e as Error).message }))
+    }
+  }
+  return <>
+    {selection && <SelectionBar quote={selection.quote} onAsk={onChat} onClear={clear} onSave={save} />}
+    {status && <div className="rd-select" role="status">{status}</div>}
+  </>
 }

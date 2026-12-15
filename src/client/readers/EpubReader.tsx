@@ -3,6 +3,7 @@
  * 选中一段文字可以记成摘录卡片，记到当前这一节下，书里会留下高亮。
  */
 import { useEffect, useRef, useState } from 'react'
+import { SelectionBar } from './SelectionBar.tsx'
 import { PanelOverlay } from '../host.tsx'
 import type { Card, Item, Section } from '../../shared/palace.ts'
 import { apiUrl } from '../api.ts'
@@ -195,12 +196,8 @@ export function EpubReader({ item, title, subtitle, onClose, embedded, sampleTit
   const bars = (
     <>
       {selection && (
-        <div className="rd-select">
-          <span className="rd-quote">{selection.quote}</span>
-          <button type="button" className="rd-btn" onClick={() => void saveExcerpt()}>{t('reader.saveExcerpt')}</button>
-          {embedded?.onChat && <button type="button" className="rd-text" onClick={() => { const q = selection.quote; handle.current?.clearSelection(); setSelection(undefined); embedded.onChat?.(q) }}>{t('reader.askAi')}</button>}
-          <button type="button" className="rd-text" onClick={() => { handle.current?.clearSelection(); setSelection(undefined) }}>{t('reader.cancel')}</button>
-        </div>
+        <SelectionBar quote={selection.quote} onSave={saveExcerpt} onAsk={embedded?.onChat}
+          onClear={() => { handle.current?.clearSelection(); setSelection(undefined) }} />
       )}
       {pickedCard && (
         <div className="rd-select">

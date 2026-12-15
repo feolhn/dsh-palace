@@ -95,3 +95,21 @@
 .rd-pdf-page { position: relative; margin: 0 auto 12px; aspect-ratio: 1 / 1.414; background: white; box-shadow: 0 1px 5px #0002; }
 .rd-pdf-page:last-child { margin-bottom: 0; min-height: 100%; background: transparent; box-shadow: none; }
 .rd-pdf-page canvas { display: block; position: absolute; inset: 0; max-width: 100%; }
+
+/* PDF.js TextLayer 按未旋转的页面坐标排字，缩放使用 CSS 像素。 */
+.rd-pdf-text {
+  position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial;
+  letter-spacing: normal; word-spacing: normal; transform-origin: 0 0;
+  --scale-round-x: 1px; --scale-round-y: 1px;
+}
+.rd-pdf-text[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.rd-pdf-text[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.rd-pdf-text[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
+.rd-pdf-text :is(span, br) {
+  position: absolute; white-space: pre; color: transparent; cursor: text; transform-origin: 0 0;
+  user-select: text; -webkit-user-select: text;
+  font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size)));
+}
+.rd-pdf-text .markedContent { display: contents; }
+.rd-pdf-text ::selection { background: #3892d14d; }

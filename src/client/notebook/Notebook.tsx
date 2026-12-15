@@ -30,7 +30,7 @@ export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, h
   tab: NotebookTab
   onTab: (tab: NotebookTab) => void
   /** 「继续读」交给宫殿（在这一格里打开阅读器）；不给就自己弹出阅读器。 */
-  onRead?: () => void
+  onRead?: (loc?: string) => void
   /** 全屏阅览室里标签是画面顶上的舷窗，这里不画。 */
   hideTabs?: boolean
 }) {
@@ -59,7 +59,7 @@ export function Notebook({ id, title, subtitle, sessionId, tab, onTab, onRead, h
       </div>}
       {opError && <div className="nb-error" onClick={() => setOpError(undefined)}>{opError}</div>}
       {current === 'progress' && <ProgressTab key={item.targetDate ?? ''} item={item} title={title} subtitle={subtitle} onPick={() => setPicking(true)} onRead={onRead} onError={setOpError} />}
-      {current === 'cards' && <CardsTab item={item} title={title} subtitle={subtitle} onError={setOpError} />}
+      {current === 'cards' && <CardsTab onRead={onRead} item={item} title={title} subtitle={subtitle} onError={setOpError} />}
       {current === 'inspirations' && <InspirationsTab item={item} title={title} sessionId={sessionId} onError={setOpError} />}
     </div>
   )
@@ -213,7 +213,7 @@ function shuffle<T>(items: T[]): T[] {
   return a
 }
 
-function CardsTab({ item, title, subtitle, onError }: { item: Item; title: string; subtitle?: string; onError: (m: string) => void }) {
+function CardsTab({ onRead, item, title, subtitle, onError }: { onRead?: (loc?: string) => void; item: Item; title: string; subtitle?: string; onError: (m: string) => void }) {
   const run = useOp(onError)
   const [filter, setFilter] = useState<Filter>('all')
   const [seed, setSeed] = useState(0)
@@ -278,7 +278,7 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
         </p>
       )}
       <div className="nb-cards" ref={list}>
-        {shown.map(k => <CardView key={k.id} item={item} card={k} title={title} subtitle={subtitle} onError={onError} />)}
+        {shown.map(k => <CardView onRead={onRead} key={k.id} item={item} card={k} title={title} subtitle={subtitle} onError={onError} />)}
       </div>
     </div>
   )
@@ -305,7 +305,7 @@ function Question({ text }: { text: string }) {
   </>
 }
 
-function CardView({ item, card: k, title, subtitle, onError }: { item: Item; card: Card; title: string; subtitle?: string; onError: (m: string) => void }) {
+function CardView({ onRead, item, card: k, title, subtitle, onError }: { onRead?: (loc?: string) => void; item: Item; card: Card; title: string; subtitle?: string; onError: (m: string) => void }) {
   const [sharing, setSharing] = useState(false)
   const run = useOp(onError)
   const [showAnswer, setShowAnswer] = useState(false)
@@ -331,6 +331,9 @@ function CardView({ item, card: k, title, subtitle, onError }: { item: Item; car
             </select>
           )
           : <span className="nb-spacer" />}
+        {onRead && item.source?.type === 'pdf' && k.type === 'excerpt' && k.loc && (
+          <button type="button" className="nb-link" title={t('reader.backToPage', { page: k.loc })} onClick={() => onRead(k.loc)}>p{k.loc}</button>
+        )}
         <span>{k.createdAt.slice(5, 10).replace('-', '.')}</span>
       </header>
       {image && <img className="nb-card-img" src={image} alt={t('notebook.originalImage')} onClick={() => setZoom(true)} />}
