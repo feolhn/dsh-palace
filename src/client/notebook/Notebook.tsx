@@ -226,6 +226,30 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
     ? randomIds.map(id => item.cards.find(k => k.id === id)).filter((k): k is Card => k !== undefined)
     : [...item.cards].reverse().filter(k => filter === 'all' || k.type === filter)
 
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const root = list.current
+    if (!root) return
+    const cards = Array.from(root.children) as HTMLElement[]
+    // 保持列表顺序和编辑状态，只把每张卡定位到较短的一列。
+    const layout = () => {
+      const gap = parseFloat(getComputedStyle(root).rowGap)
+      const heights = cards.map(card => card.offsetHeight)
+      const bottom = [0, 0]
+      cards.forEach((card, i) => {
+        const col = bottom[0] <= bottom[1] ? 0 : 1
+        card.style.left = col === 0 ? '0' : 'auto'
+        card.style.top = bottom[col] + 'px'
+        bottom[col] += heights[i] + gap
+      })
+      root.style.setProperty('--cards-height', Math.max(gap, ...bottom) - gap + 'px')
+    }
+    const observer = new ResizeObserver(layout)
+    cards.forEach(card => observer.observe(card))
+    layout()
+    return () => observer.disconnect()
+  }, [item.cards, filter, randomIds])
+
   const addThought = () => {
     if (draft.trim() === '') return
     void run('addCard', { id: item.id, type: 'thought', note: draft, sectionId: progressOf(item).current?.section.id }).then(ok => { if (ok) setDraft('') })
@@ -253,7 +277,7 @@ function CardsTab({ item, title, subtitle, onError }: { item: Item; title: strin
           {t('notebook.cardsHint2')}
         </p>
       )}
-      <div className="nb-cards">
+      <div className="nb-cards" ref={list}>
         {shown.map(k => <CardView key={k.id} item={item} card={k} title={title} subtitle={subtitle} onError={onError} />)}
       </div>
     </div>

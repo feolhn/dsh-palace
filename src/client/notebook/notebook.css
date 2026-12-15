@@ -160,7 +160,11 @@ button.nb-link:hover:not(:disabled), button.nb-link:focus-visible { opacity: 1; 
 .mp-room-panel .nb-sec input[type=checkbox]:checked::after { content: "✓"; font: var(--mp-size-12)/1 serif; color: var(--mp-ink, #3e626e); }
 .mp-room-panel .nb-foot { border-top: 0; }
 /* 卡片、灵感 */
-.mp-room-panel .nb-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.mp-room-panel .nb-cards { --cards-gap: 16px; gap: var(--cards-gap); }
+@container (width > 560px) {
+  .mp-room-panel .nb-cards { position: relative; height: var(--cards-height); }
+  .mp-room-panel .nb-cards > .nb-card { position: absolute; right: 0; width: calc((100% - var(--cards-gap)) / 2); }
+}
 .mp-room-panel .nb-card, .mp-room-panel .nb-insp { background: var(--mp-fill, #f9f5e842); border: 1px solid var(--mp-edge, #ffffff59); border-radius: 0; padding: 18px 20px; }
 .mp-room-panel .nb-card > blockquote { border-left-color: var(--mp-ring, #e5ba68); }
 .mp-room-panel .nb-compose textarea { font: inherit; font-size: var(--mp-size-12); line-height: 1.7; box-sizing: border-box; background: var(--mp-fill, #ffffff28); border: 0; border-bottom: 1px solid var(--mp-edge, #7a99a455); border-radius: 0; }
@@ -174,7 +178,6 @@ button.nb-link:hover:not(:disabled), button.nb-link:focus-visible { opacity: 1; 
 .mp-root .nb-seg button:hover:not(:disabled) { opacity: .9; }
 .mp-root .nb-seg button[aria-checked='true'] { opacity: 1; background: var(--mp-hover, #ffffff40); }
 .mp-root .nb-seg button:disabled { cursor: default; }
-@container (max-width: 560px) { .mp-room-panel .nb-cards { grid-template-columns: minmax(0, 1fr); } }
 /* 原型 .thought-card 的字：卡片标题宋体、正文 12px、批注上方细线 */
 .mp-room-panel .nb-card :is(.nb-note, .nb-answer) { font-size: var(--mp-size-12); line-height: 1.9; border-top: 1px solid var(--mp-edge-soft, #fff8); padding-top: 10px; }
 .mp-room-panel .nb-card > blockquote + .nb-note { margin-top: 2px; }
