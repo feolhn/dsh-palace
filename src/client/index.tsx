@@ -19,7 +19,7 @@ import { bindChat } from './chat.ts'
 import { bindSessions, CHAT_SLOT, ChatSlotPanel, SIDEBAR_CHAT_SLOT, ChatSlotsProvider, type ChatSlots } from './chat/host.tsx'
 
 export const name = 'dsh-palace'
-export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight', 'remote', 'remote.workspaceFiles']
+export const inject = ['slots', 'sidebarRightTabs', 'sidebarRight']
 
 const TAB_ID = 'dsh-palace/palace'
 const TAB_KIND = 'dshPalace'
@@ -34,14 +34,7 @@ interface ClientContext {
     register(options: Record<string, unknown>, component: unknown): () => void
   }
   sidebarRightTabs: { register(definition: Record<string, unknown>): () => void }
-  remote: { workspaceFiles: {
-    stat(session: string, path: string, signal: AbortSignal): Promise<{ ok: true; value: { bytes?: number } } | { ok: false }>
-  } }
-  sidebarRight: {
-    mounted: { getSnapshot(): string | undefined }
-    openResource(address: string): void
-    openTab(kind: string, options?: Record<string, unknown>): void
-  }
+  sidebarRight: { openTab(kind: string, options?: Record<string, unknown>): void }
 }
 
 function BookIcon({ size = 16 }: { size?: number }) {
@@ -79,9 +72,9 @@ function ThemeHost({ lang, children }: { lang: string; children: ReactNode }) {
   return <div data-mp-host lang={lang} className={skin.className} style={{ position: 'relative', height: '100%', overflow: 'hidden', ...skin.style }}>{children}</div>
 }
 
-function palacePanel(chatSlot: string, previewPdf?: ChatSlots['previewPdf']) {
+function palacePanel(chatSlot: string) {
   return function PalacePanel(props: Partial<ChatSlots>) {
-    const slots = props.SessionProvider && props.renderSlot ? { SessionProvider: props.SessionProvider, renderSlot: props.renderSlot, chatSlot, previewPdf } : undefined
+    const slots = props.SessionProvider && props.renderSlot ? { SessionProvider: props.SessionProvider, renderSlot: props.renderSlot, chatSlot } : undefined
     // 换语言时从这里整棵重新渲染（t() 在渲染时取当前语言）
     const lang = useLanguage()
     return (
@@ -92,6 +85,7 @@ function palacePanel(chatSlot: string, previewPdf?: ChatSlots['previewPdf']) {
   }
 }
 const MainPanel = palacePanel(CHAT_SLOT)
+const SidebarPanel = palacePanel(SIDEBAR_CHAT_SLOT)
 
 function HeaderButton(props: { openShelf?: () => void }) {
   return (
@@ -117,21 +111,6 @@ function PanelIcon({ size }: { size: number }) {
 }
 
 export function apply(ctx: ClientContext): void {
-  // RC2 文档标签只接受带会话的文件地址，整份读取默认上限 32 MiB。
-  const SidebarPanel = palacePanel(SIDEBAR_CHAT_SLOT, async (path, signal) => {
-    const sidebar = ctx.sidebarRight
-    const session = sidebar.mounted.getSnapshot()
-    if (!session) throw new Error(t('notebook.previewFailed'))
-    const result = await ctx.remote.workspaceFiles.stat(session, path, signal)
-    signal.throwIfAborted()
-    if (!result.ok || session !== sidebar.mounted.getSnapshot()) throw new Error(t('notebook.previewFailed'))
-    if ((result.value.bytes ?? 0) > 32 * 1024 * 1024) return false
-    // 对齐 Harness sessionFileAddress，保留绝对路径开头的空段和 Windows 盘符。
-    const encode = (part: string) => encodeURIComponent(part).replace(/%3A/gi, ':')
-    const file = path.replace(/\\/g, '/').split('/').map(encode).join('/')
-    sidebar.openResource(`dsh-resource://file/session/${encode(session)}/${file}`)
-    return true
-  })
   bindChat(ctx)
   bindSessions(name => ctx.get(name))
 

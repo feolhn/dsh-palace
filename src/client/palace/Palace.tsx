@@ -401,7 +401,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
     if (el === null) return
     // 触控板：双指滑动 = 平移，捏合（浏览器报为 ctrl + wheel）= 缩放；鼠标滚轮 + ⌘ 也是缩放
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('.mp-room, .mp-dialog, .mp-chat, .nb-overlay')) return
+      if ((e.target as HTMLElement).closest('.mp-room, .mp-dialog, .mp-chat')) return
       e.preventDefault()
       if (live.current.proj.open > 0.001) return // 阅览室开着：画布不动
       const rect = el.getBoundingClientRect()
@@ -431,7 +431,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
       return { phase: 'pinching' as const, dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
     }
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch' || (e.target as HTMLElement).closest('.mp-room, .mp-dialog, .mp-chat, .nb-overlay')) return
+      if (e.pointerType !== 'touch' || (e.target as HTMLElement).closest('.mp-room, .mp-dialog, .mp-chat')) return
       touches.current.set(e.pointerId, at(e))
       if (touches.current.size === 2 && live.current.proj.open <= 0.001) { pinch.current = pair(); setGesture(undefined) }
     }

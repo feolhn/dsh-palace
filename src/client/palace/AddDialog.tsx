@@ -6,7 +6,6 @@
  * 分组展开时，放进这个分组。
  */
 import { useEffect, useRef, useState } from 'react'
-import { Dialog } from './Dialog.tsx'
 import { pickBook, post } from '../api.ts'
 import { sessionsService, useChatSlots } from '../chat/host.tsx'
 import { palaceOp } from './data.ts'
@@ -74,7 +73,12 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
   }
 
   return (
-    <Dialog title={mode === 'weread' ? t('palace.addWeread') : mode === 'group' ? t('palace.addGroup') : t('palace.addTitle')} onClose={onClose} onSubmit={submit}>
+    <div className="mp-dialog-backdrop" onPointerDown={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose() }}>
+      <form className="mp-dialog" onSubmit={(e) => { e.preventDefault(); submit() }}>
+        <div className="mp-dialog-head">
+          <h2>{mode === 'weread' ? t('palace.addWeread') : mode === 'group' ? t('palace.addGroup') : t('palace.addTitle')}</h2>
+          <button type="button" className="nb-link" onClick={onClose}>{t('palace.cancel')}</button>
+        </div>
         {mode === 'ask'
           ? (
             <>
@@ -113,6 +117,7 @@ export function AddDialog({ parentId, parentTitle, onAsk, onImport, onClose }: {
         <div className="mp-dialog-actions">
           <button type="submit" className="nb-link" disabled={busy || (text.trim() === '' && !(mode === 'weread' && saved))}>{mode === 'weread' ? (text ? t('palace.saveContinue') : t('palace.continue')) : mode === 'group' ? t('palace.created') : t('palace.toAi')}</button>
         </div>
-    </Dialog>
+      </form>
+    </div>
   )
 }

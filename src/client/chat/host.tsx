@@ -32,7 +32,6 @@ export interface ChatSlots {
   renderSlot: (name: string, props: Record<string, unknown>) => ReactNode
   /** 这个面板声明的对话子 slot 名 */
   chatSlot: string
-  previewPdf?: (path: string, signal: AbortSignal) => Promise<boolean>
 }
 
 /** 工作区服务：把数据目录登记成工作区（重复登记会返回同一个）。 */

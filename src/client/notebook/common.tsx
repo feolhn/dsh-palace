@@ -51,5 +51,5 @@ export function Overlay({ children, onClose }: { children: ReactNode; onClose: (
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [onClose])
-  return <div className="nb-overlay" onPointerDown={e => e.stopPropagation()} onClick={onClose}>{children}</div>
+  return <div className="nb-overlay" onClick={onClose}>{children}</div>
 }
