@@ -508,6 +508,8 @@ test('PDF 标注：旧格子可读，负坐标与反向绘制可持久化，增�
   await assert.rejects(ops.addPdfMark(store, { ...args, kind: 'pen' }))
   const note = await ops.addCell(store, { kind: 'note', title: '笔记' })
   await assert.rejects(ops.addPdfMark(store, { ...args, id: note.id }))
+  const unknown = await ops.addCell(store, { kind: 'book', title: '未知页数', source: { ...pdf, pageCount: 0 } })
+  await ops.addPdfMark(store, { ...args, id: unknown.id })
   const mark = await ops.addPdfMark(store, args)
   const reopened = new PalaceStore(dir)
   assert.deepEqual(reopened.getItem(id), { ...before, marks: [mark] })

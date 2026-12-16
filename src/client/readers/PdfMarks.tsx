@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { PageViewport } from 'pdfjs-dist'
 import type { PdfMark } from '../../shared/palace.ts'
 import { palaceOp } from '../palace/data.ts'
@@ -27,11 +27,17 @@ export function hitMark(el: HTMLElement, e: React.MouseEvent, v: PageViewport, m
 }
 
 export function PdfMarks({ viewport: v, page, mode, marks = [], id, onError, pick }: MarkOptions & { viewport: PageViewport; page: number }) {
-  const start = useRef<number[]>()
+  const start = useRef<{ id: number; xy: [number, number] }>()
   const [preview, setPreview] = useState<Rect>()
+  // 写入完成后 useItem 还要异步回读，期间继续显示本地标注。
+  const [pending, setPending] = useState<{ rect: Rect; id?: string }[]>([])
+  const waiting = pending.filter(p => !marks.some(m => m.id === p.id))
+  useEffect(() => {
+    if (waiting.length < pending.length) setPending(waiting)
+  }, [marks, pending])
   const drag = (e: PointerEvent<HTMLDivElement>, finish: boolean) => {
-    if (!start.current || !e.currentTarget.hasPointerCapture(e.pointerId) || mode === 'browse') return
-    const [x, y] = start.current
+    if (start.current?.id !== e.pointerId || mode === 'browse') return
+    const [x, y] = start.current.xy
     const [u, w] = point(e.currentTarget, e, v)
     const half = 6 * v.scale
     const rect: Rect = mode === 'line' ? [x, Math.max(0, y - half), u, Math.min(v.height, y + half)] : [x, y, u, w]
@@ -40,8 +46,14 @@ export function PdfMarks({ viewport: v, page, mode, marks = [], id, onError, pic
     setPreview(undefined)
     if (Math.abs(x - u) < 3 || (mode === 'box' && Math.abs(y - w) < 3)) return
     const [a, b, c, d] = rect
-    const coords = [...v.convertToPdfPoint(a, b), ...v.convertToPdfPoint(c, d)]
-    void palaceOp('addPdfMark', { id, page, kind: mode, rect: coords }).catch((err: Error) => onError(err.message))
+    const coords = [...v.convertToPdfPoint(a, b), ...v.convertToPdfPoint(c, d)] as Rect
+    setPending(list => [...list, { rect: coords }])
+    void palaceOp<PdfMark>('addPdfMark', { id, page, kind: mode, rect: coords })
+      .then(mark => setPending(list => list.map(p => p.rect === coords ? mark : p)))
+      .catch((err: Error) => {
+        setPending(list => list.filter(p => p.rect !== coords))
+        onError(err.message)
+      })
   }
   const shape = (key: string, kind: Mode, [x, y, u, w]: number[]) =>
     <i key={key} className={'rd-mark-' + kind} style={{
@@ -53,10 +65,14 @@ export function PdfMarks({ viewport: v, page, mode, marks = [], id, onError, pic
       e.preventDefault()
       pick()
       e.currentTarget.setPointerCapture(e.pointerId)
-      start.current = point(e.currentTarget, e, v)
+      start.current = { id: e.pointerId, xy: point(e.currentTarget, e, v) }
     }}
     onPointerMove={e => drag(e, false)} onPointerUp={e => drag(e, true)}
-    onLostPointerCapture={() => { start.current = undefined; setPreview(undefined) }}>
+    onPointerCancel={e => {
+      if (start.current?.id === e.pointerId) { start.current = undefined; setPreview(undefined) }
+    }}>
+    {waiting.map(({ rect: [a, b, c, d] }, i) =>
+      shape('pending' + i, mode, [...v.convertToViewportPoint(a, b), ...v.convertToViewportPoint(c, d)]))}
     {marks.map(({ id, kind, rect: [a, b, c, d] }) =>
       shape(id, kind, [...v.convertToViewportPoint(a, b), ...v.convertToViewportPoint(c, d)]))}
     {preview && shape('preview', mode, preview)}

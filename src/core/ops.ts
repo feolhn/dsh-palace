@@ -381,7 +381,7 @@ export function addPdfMark(store: Store, args: { id: unknown; page: unknown; kin
     const item = itemOf(tx, args.id)
     const { page, kind, rect } = args
     if (item.source?.type !== 'pdf') throw new ShelfError('只能标注 PDF')
-    if (typeof page !== 'number' || !Number.isInteger(page) || page < 1 || page > item.source.pageCount) throw new ShelfError('页码超出范围')
+    if (typeof page !== 'number' || !Number.isInteger(page) || page < 1 || (item.source.pageCount !== 0 && page > item.source.pageCount)) throw new ShelfError('页码超出范围')
     if (kind !== 'line' && kind !== 'box') throw new ShelfError('未知标注类型')
     if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isFinite)
       || rect[0] === rect[2] || rect[1] === rect[3]) throw new ShelfError('标注坐标无效')

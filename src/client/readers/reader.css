@@ -118,5 +118,5 @@
 .rd-marks { position: absolute; inset: 0; pointer-events: none; }
 .rd-marks[data-draw="true"] { pointer-events: auto; touch-action: none; cursor: crosshair; }
 .rd-marks i { position: absolute; pointer-events: none; }
-.rd-mark-line { background: #ffda0080; mix-blend-mode: multiply; }
+.rd-mark-line { background: #ffda0066; }
 .rd-mark-box { border: 2px solid #e25a30cf; background: #ff773310; }
