@@ -1,4 +1,16 @@
 {
+  "1.4.4": {
+    "zh": [
+      "PDF 可以直接在阅览室里连续滚动阅读了，支持缩放、按目录跳页和记住上次读到的页码；大文件按页分片加载，也能随时在顶部栏用系统阅读器打开。",
+      "有文字层的 PDF 划选后可以直接「问问 AI」或「记为摘录」，并在页面上留下虚线高亮；在卡片底部点「回原文」，PDF 和 EPUB 都能直接跳回原处。",
+      "PDF 页面新增高亮、划线和画框标注，纯图片扫描件也能用；标注保存在宫殿里、不改动原文件，点一下即可删除。"
+    ],
+    "en": [
+      "You can now scroll through PDFs directly in the reading room with zoom, contents jump, and remembered reading progress. Large files load on demand, and you can still open the original in your system reader from the top bar.",
+      "In PDFs with selectable text, select a passage to Ask AI or Save as excerpt with a dashed highlight left on the page. Tap Original at the bottom of an excerpt card to jump back in both PDFs and EPUBs.",
+      "PDF pages now support highlight, underline, and box annotations—even on image-only scans. Marks are saved in your palace without modifying the original file, and can be deleted with a click."
+    ]
+  },
   "1.4.3": {
     "zh": [
       "适配 Harness 0.3.0 RC2，修复了宫殿对话消息区空白的问题。",
