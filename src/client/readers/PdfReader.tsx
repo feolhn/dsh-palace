@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { TextLayer, type PDFDocumentProxy } from 'pdfjs-dist'
+import { TextLayer, type PDFDocumentProxy, type PageViewport } from 'pdfjs-dist'
 import type { Item } from '../../shared/palace.ts'
+import { PdfMarks, hitMark, type Mode, type MarkOptions } from './PdfMarks.tsx'
 import { SelectionBar } from './SelectionBar.tsx'
 import { t } from '../i18n.ts'
 import { openSource } from '../api.ts'
@@ -26,7 +27,8 @@ export function PdfReader(props: Props) {
 }
 
 // 每页保留轻量占位。只有视口附近的页挂载画布，离开后保留实测宽高比。
-function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: number }) {
+function Page({ doc, n, width, options }: { options: MarkOptions; doc: PDFDocumentProxy; n: number; width: number }) {
+  const [viewport, setViewport] = useState<PageViewport>()
   const box = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -52,25 +54,35 @@ function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: numb
     void doc.getPage(n).then(page => {
       if (ac.signal.aborted) return
       const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width })
+      setViewport(viewport)
       container.style.setProperty('--total-scale-factor', String(viewport.scale * page.userUnit))
       layer = new TextLayer({ container, viewport, textContentSource: page.streamTextContent() })
       return layer.render()
     }).catch(() => { if (!ac.signal.aborted) container.replaceChildren() })
     return () => {
       ac.abort()
+      setViewport(undefined)
       layer?.cancel()
       container.replaceChildren()
       el.width = el.height = 0
     }
   }, [doc, n, visible, width])
-  return <div className="rd-pdf-page" ref={box} style={{ width }}>
+  const marks = visible ? options.marks?.filter(m => m.page === n) : undefined
+  return <div className="rd-pdf-page" ref={box} style={{ width }} onClick={e => {
+    if (options.mode === 'browse' && viewport && document.getSelection()?.isCollapsed)
+      options.pick(hitMark(e.currentTarget, e, viewport, marks ?? []))
+  }}>
     {visible && <><canvas ref={canvas} /><div className="rd-pdf-text" data-page={n} ref={text} /></>}
+    {visible && viewport && <PdfMarks key={options.mode} {...options} marks={marks} page={n} viewport={viewport} />}
     {error && <span className="rd-error">{error}</span>}
   </div>
 }
 
 function Pages(props: Props & { doc: PDFDocumentProxy }) {
   const { item, doc, initialLoc, onChat } = props
+  const [mode, setMode] = useState<Mode>('browse')
+  const [picked, pick] = useState<string>()
+  const options = { mode, id: item.id, marks: item.marks, pick, onError: props.onError }
   const view = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(initialLoc ?? item.position?.loc ?? '') || 1)))
   const [zoom, setZoom] = useState(100)
@@ -98,6 +110,7 @@ function Pages(props: Props & { doc: PDFDocumentProxy }) {
   }, [width])
   const scroll = () => {
     const el = view.current!
+    if (picked) pick(undefined)
     if (!el.children.length) return
     let i = anchor.current.index
     const at = (index: number) => el.children[index] as HTMLElement
@@ -126,6 +139,14 @@ function Pages(props: Props & { doc: PDFDocumentProxy }) {
         <option disabled value="">{t('reader.toc')}</option>
         {sections.map(s => <option key={s.id} value={s.loc}>{s.title}</option>)}
       </select>}
+      <div className="nb-seg" role="radiogroup" aria-label={t('reader.mode')}>
+        {(['browse', 'line', 'box'] as const).map(m =>
+          <button key={m} role="radio" aria-checked={mode === m} onClick={() => {
+            document.getSelection()?.removeAllRanges()
+            pick(undefined)
+            setMode(m)
+          }}>{t(`reader.${m}`)}</button>)}
+      </div>
       <span className="rd-spacer" />
       <button className="rd-text" disabled={page === 1} aria-label={t('reader.prevPage')} onClick={() => go(page - 1)}>‹</button>
       <span>{page} / {doc.numPages}</span>
@@ -136,8 +157,15 @@ function Pages(props: Props & { doc: PDFDocumentProxy }) {
       <button className="rd-text" onClick={() => onChat()}>{t('reader.chatWithBook')}</button>
     </div>
     <div className="rd-pdf-scroll" ref={view} onScroll={scroll}>
-      {width > 0 && Array.from({ length: doc.numPages }, (_, i) => <Page key={i} doc={doc} width={width} n={i + 1} />)}
+      {width > 0 && Array.from({ length: doc.numPages }, (_, i) => <Page options={options} key={i} doc={doc} width={width} n={i + 1} />)}
     </div>
+    {picked && <div className="rd-select">
+      <button className="rd-text" onClick={() => {
+        void palaceOp('deletePdfMark', { id: item.id, markId: picked }).catch((e: Error) => props.onError(e.message))
+        pick(undefined)
+      }}>{t('reader.deleteMark')}</button>
+      <button className="rd-text" onClick={() => pick(undefined)}>{t('reader.cancel')}</button>
+    </div>}
     <PdfSelection item={item} view={view} onChat={onChat} />
   </div>
 }

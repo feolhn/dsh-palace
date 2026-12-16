@@ -47,7 +47,7 @@ function parsePalace(data: Partial<Palace>): Palace {
 function parseItem(data: Partial<Item>, id: string): Item {
   if (data === null || typeof data !== 'object') throw new Error('不是 JSON 对象')
   // 缺省可以补成空数组；但写了却不是数组，说明文件被改坏了，不能当成空内容写回去
-  for (const key of ['chapters', 'cards', 'inspirations'] as const) {
+  for (const key of ['chapters', 'cards', 'inspirations', 'marks'] as const) {
     if (data[key] !== undefined && !Array.isArray(data[key])) throw new Error(`${key} 应为数组`)
   }
   for (const c of data.chapters ?? []) {

@@ -64,6 +64,8 @@ const OPS: Record<string, Op> = {
   setSectionDone: core.setSectionDone,
   markUpTo: core.markUpTo,
   resetProgress: core.resetProgress,
+  addPdfMark: core.addPdfMark,
+  deletePdfMark: core.deletePdfMark,
   addCard: core.addCard,
   updateCard: core.updateCard,
   deleteCard: core.deleteCard,

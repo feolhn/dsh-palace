@@ -7,7 +7,7 @@
 import {
   emptyItem, findSection, isDateString,
   type Card, type CardType, type Cell, type CellKind, type Chapter, type Inspiration,
-  type Item, type OutlineInput, type Palace, type Section, type SourceRef,
+  type Item, type PdfMark, type OutlineInput, type Palace, type Section, type SourceRef,
 } from '../shared/palace.ts'
 import { assertCellId, newId, nowIso, ShelfError, type PalaceStore, type Tx } from './store.ts'
 
@@ -373,6 +373,32 @@ export async function markUpTo(store: Store, args: { id: unknown; sectionId: unk
 export async function resetProgress(store: Store, args: { id: unknown }): Promise<void> {
   return store.mutate((tx) => {
     for (const c of itemOf(tx, args.id).chapters) for (const s of c.sections) { s.done = false; delete s.doneAt }
+  })
+}
+
+export function addPdfMark(store: Store, args: { id: unknown; page: unknown; kind: unknown; rect: unknown }): Promise<PdfMark> {
+  return store.mutate(tx => {
+    const item = itemOf(tx, args.id)
+    const { page, kind, rect } = args
+    if (item.source?.type !== 'pdf') throw new ShelfError('只能标注 PDF')
+    if (typeof page !== 'number' || !Number.isInteger(page) || page < 1 || page > item.source.pageCount) throw new ShelfError('页码超出范围')
+    if (kind !== 'line' && kind !== 'box') throw new ShelfError('未知标注类型')
+    if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isFinite)
+      || rect[0] === rect[2] || rect[1] === rect[3]) throw new ShelfError('标注坐标无效')
+    const mark: PdfMark = { id: newId('m'), page, kind, rect: rect as PdfMark['rect'], createdAt: nowIso() }
+    item.marks ??= []
+    item.marks.push(mark)
+    return mark
+  })
+}
+
+export function deletePdfMark(store: Store, args: { id: unknown; markId: unknown }): Promise<void> {
+  return store.mutate(tx => {
+    const item = itemOf(tx, args.id)
+    const index = item.marks?.findIndex(m => m.id === args.markId) ?? -1
+    if (item.source?.type !== 'pdf' || !item.marks || index < 0) throw new ShelfError('标注不存在')
+    item.marks.splice(index, 1)
+    if (!item.marks.length) delete item.marks
   })
 }
 
