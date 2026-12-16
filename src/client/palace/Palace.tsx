@@ -141,6 +141,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   /** 正在阅读的格子（点月亮进入）。 */
   /** 用系统程序打开的原文（视频）。PDF 和 EPUB 在阅览室这一格里读（roomMode = reader）。 */
   const [reading, setReading] = useState<string>()
+  const [initialLoc, setInitialLoc] = useState<string>()
   const [roomMode, setRoomMode] = useState<RoomMode>('notes')
   /** 光球打开的对话：光球在屏幕上的位置。 */
   const [orbChat, setOrbChat] = useState<Rect>()
@@ -328,7 +329,8 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
   }, [selected, roomMode, chatOpen, size.w, size.h]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 点图标「读」：PDF 和 EPUB 在这一格里打开；视频交给系统程序。 */
-  const read = (id: string) => {
+  const read = (id: string, loc?: string) => {
+    setInitialLoc(loc)
     if (summaries[id]?.source === 'epub' || summaries[id]?.source === 'pdf') { setOrbChat(undefined); setRoomMode('reader'); setSelected(id) } else setReading(id)
   }
   const closeRoom = () => {
@@ -812,10 +814,10 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
               {proj.open > 0.6 && roomMode === 'notes' && (
                 <Room key={roomCell.id} palace={palace} cellId={roomCell.id} summary={summaries[roomCell.id]} tab={tab} onTab={setTab}
                   sessionId={chatOpen && roomSession?.cellId === roomCell.id ? roomSession.sessionId : undefined}
-                  onRead={() => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id))} onClose={closeRoom} />
+                  onRead={loc => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id, loc))} onClose={closeRoom} />
               )}
               {proj.open > 0.6 && roomMode === 'reader' && (
-                <RoomReader onError={setOpError} key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
+                <RoomReader onError={setOpError} initialLoc={initialLoc} key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
                   onChat={(quote) => {
                     if (quote !== undefined) setSeed(v => ({ text: `「${quote}」\n`, n: (v?.n ?? 0) + 1 }))
                     // 已经开着就不挪位置
@@ -868,10 +870,10 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
 }
 
 /** 阅览室这一格里的阅读器（EPUB、PDF）。 */
-function RoomReader({ cell, sampleTitlePages, onNotes, onChat, onError }: { cell: Cell; onError: (m: string) => void; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
+function RoomReader({ cell, initialLoc, sampleTitlePages, onNotes, onChat, onError }: { cell: Cell; onError: (m: string) => void; initialLoc?: string; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
   const { item, error } = useItem(cell.id)
   if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? t('palace.readFailed', { error }) : t('palace.loadingRoom')}</p>
-  if (item.source?.type === 'pdf') return <PdfReader item={item} onError={onError} onNotes={onNotes} onChat={onChat} />
+  if (item.source?.type === 'pdf') return <PdfReader item={item} onError={onError} initialLoc={initialLoc} onNotes={onNotes} onChat={onChat} />
   return <EpubReader item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
 }
 

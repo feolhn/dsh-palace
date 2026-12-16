@@ -174,8 +174,8 @@ function mountEpub(el: HTMLElement, opts: {
 ```
 
 - 书里的脚本一律不执行（`allowScriptedContent: false`）。
-- 摘录卡片的 `loc` 是选区 CFI，`sectionId` 是当前所在文件对应的节。
-- PDF 在阅览室原位连续滚动，目录和 `position.loc` 都用从 1 开始的页码字符串，`position.percent` 为当前页除以总页数。保留系统阅读器入口。video 只负责「打开链接」。
+- EPUB 摘录卡片的 `loc` 是选区 CFI，`sectionId` 是当前所在文件对应的节。
+- PDF 在阅览室原位连续滚动，目录和 `position.loc` 都用从 1 开始的页码字符串，`position.percent` 为当前页除以总页数。有文字层时，摘录的 `card.loc` 记录选区起始页码，点卡片页码跳回原页。保留系统阅读器入口。video 只负责「打开链接」。
 
 ### 4.3 memory（host 端）
 
