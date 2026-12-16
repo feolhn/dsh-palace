@@ -133,8 +133,6 @@ If you use ChatGPT, add one more line when you tell Codex to install: "Store dat
 
 <br>
 
-Click the book icon to scroll through a PDF, zoom, or jump to a chapter. The palace remembers your last page. You can also open the original file in your system reader from Progress.
-
 Scanned PDFs often lack a table of contents. Open the book, select the thumbnails of the pages that contain the contents, and the AI will read only those pages to generate one.
 
 </details>

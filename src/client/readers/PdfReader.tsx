@@ -2,15 +2,25 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { Item } from '../../shared/palace.ts'
 import { t } from '../i18n.ts'
+import { openSource } from '../api.ts'
 import { palaceOp } from '../palace/data.ts'
 import { renderPage, usePdf } from '../pdf.ts'
 
-export function PdfReader({ item, onNotes, onChat }: { item: Item; onNotes: () => void; onChat: () => void }) {
-  const { doc, error } = usePdf(item.id)
-  if (doc && !error) return <Pages item={item} doc={doc} onNotes={onNotes} onChat={onChat} />
-  return <div className="rd-root rd-embedded">
+interface Props { item: Item; onNotes: () => void; onChat: () => void; onError: (message: string) => void }
+
+function ReaderActions({ item, onNotes, onError }: Props) {
+  return <>
     <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
-    <p className={error ? 'rd-error' : 'rd-muted'}>{error ?? t('reader.opening')}</p>
+    <button className="rd-text" onClick={() => void openSource(item.id).catch((e: Error) => onError(e.message))}>{t('notebook.openPdf')}</button>
+  </>
+}
+
+export function PdfReader(props: Props) {
+  const { doc, error } = usePdf(props.item.id)
+  if (doc && !error) return <Pages {...props} doc={doc} />
+  return <div className="rd-root rd-embedded" onPointerDown={e => e.stopPropagation()}>
+    <div className="rd-head rd-pdf-head"><ReaderActions {...props} /></div>
+    <p className={error ? 'nb-danger' : 'rd-muted'}>{error ?? t('reader.opening')}</p>
   </div>
 }
 
@@ -43,9 +53,8 @@ function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: numb
   </div>
 }
 
-function Pages({ item, doc, onNotes, onChat }: {
-  item: Item; doc: PDFDocumentProxy; onNotes: () => void; onChat: () => void
-}) {
+function Pages(props: Props & { doc: PDFDocumentProxy }) {
+  const { item, doc, onChat } = props
   const view = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(item.position?.loc ?? '') || 1)))
   const [zoom, setZoom] = useState(100)
@@ -96,7 +105,7 @@ function Pages({ item, doc, onNotes, onChat }: {
 
   return <div className="rd-root rd-embedded" onPointerDown={e => e.stopPropagation()}>
     <div className="rd-head rd-pdf-head">
-      <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
+      <ReaderActions {...props} />
       {sections.length > 0 && <select className="rd-toc" aria-label={t('reader.toc')} value="" onChange={e => go(Number(e.target.value))}>
         <option disabled value="">{t('reader.toc')}</option>
         {sections.map(s => <option key={s.id} value={s.loc}>{s.title}</option>)}
