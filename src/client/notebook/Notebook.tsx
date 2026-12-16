@@ -114,13 +114,13 @@ function ProgressTab({ item, title, subtitle, onPick, onRead, onError }: { item:
         </div>
       </div>
 
-      {item.source?.type === 'epub' && (
+      {(item.source?.type === 'epub' || (item.source?.type === 'pdf' && onRead)) && (
         <div className="nb-row">
           <button type="button" className="nb-btn" onClick={() => (onRead ? onRead() : setReading(true))}>{item.position ? t('notebook.continueRead') : t('notebook.startRead')}</button>
         </div>
       )}
       {reading && <EpubReader item={item} title={title} subtitle={subtitle} onClose={() => setReading(false)} />}
-      {item.source !== null && item.source.type !== 'epub' && (
+      {item.source !== null && item.source.type !== 'epub' && !(item.source.type === 'pdf' && onRead) && (
         <div className="nb-row">
           <button type="button" className="nb-btn" onClick={() => void openSource(item.id, video ? p.current?.section.id : undefined).catch((e: Error) => onError(e.message))}>
             {video ? (p.current ? t('notebook.continueWatch') : t('notebook.openVideo')) : item.source.type === 'pdf' ? t('notebook.openPdf') : t('notebook.openSource')}

@@ -8,7 +8,7 @@ import type { Item } from '../../shared/palace.ts'
 import { pageTexts } from '../api.ts'
 import { canChat, sendText, sendWithImages } from '../chat.ts'
 import { t } from '../i18n.ts'
-import { loadPdf, pagesToFiles, releasePdf, renderPage } from '../pdf.ts'
+import { usePdf, pagesToFiles, renderPage } from '../pdf.ts'
 import { Overlay, useAction } from './common.tsx'
 
 /** 扫描页要作为图片发送，一次别太多。 */
@@ -22,19 +22,12 @@ export function PagePicker({ item, title, sessionId, onDone }: {
   /** 发送成功或取消都回到笔记本。 */
   onDone: () => void
 }) {
-  const [doc, setDoc] = useState<PDFDocumentProxy>()
-  const [loadError, setLoadError] = useState<string>()
+  const { doc, error: loadError } = usePdf(item.id)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [anchor, setAnchor] = useState<number>()
   const [zoom, setZoom] = useState<number>()
   const [status, setStatus] = useState<string>()
   const { busy, error, setError, run } = useAction()
-
-  useEffect(() => {
-    let alive = true
-    loadPdf(item.id).then(d => alive && setDoc(d), (e: Error) => alive && setLoadError(e.message))
-    return () => { alive = false; releasePdf(item.id) }
-  }, [item.id])
 
   const toggle = (page: number, shift: boolean) => {
     const next = new Set(selected)
@@ -52,6 +45,7 @@ export function PagePicker({ item, title, sessionId, onDone }: {
   const chatOk = canChat(sessionId)
 
   const confirm = () => run(async () => {
+    if (!doc) return
     if (!chatOk || sessionId === undefined) throw new Error(t('notebook.pickNeedAi'))
     setStatus(t('notebook.pickChecking'))
     const { scanned } = await pageTexts(item.id, pages)
@@ -61,7 +55,7 @@ export function PagePicker({ item, title, sessionId, onDone }: {
     } else {
       if (scanned.length > MAX_IMAGE_PAGES) throw new Error(t('notebook.pickTooManyScans', { max: MAX_IMAGE_PAGES }))
       setStatus(t('notebook.pickRendering', { n: scanned.length }))
-      const files = await pagesToFiles(item.id, scanned, title)
+      const files = await pagesToFiles(doc, scanned, title)
       const textPages = pages.filter(p => !scanned.includes(p))
       const text = `${head}${t('notebook.pickScanned', { pages: scanned.join(sep) })}`
         + (textPages.length > 0 ? t('notebook.pickTextPart', { pages: textPages.join(sep) }) : '')
