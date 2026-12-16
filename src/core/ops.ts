@@ -376,16 +376,19 @@ export async function resetProgress(store: Store, args: { id: unknown }): Promis
   })
 }
 
+function validRect(r: unknown): r is PdfMark['rect'] {
+  return Array.isArray(r) && r.length === 4 && r.every(Number.isFinite) && r[0] !== r[2] && r[1] !== r[3]
+}
+
 export function addPdfMark(store: Store, args: { id: unknown; page: unknown; kind: unknown; rect: unknown }): Promise<PdfMark> {
   return store.mutate(tx => {
     const item = itemOf(tx, args.id)
     const { page, kind, rect } = args
     if (item.source?.type !== 'pdf') throw new ShelfError('只能标注 PDF')
     if (typeof page !== 'number' || !Number.isInteger(page) || page < 1 || (item.source.pageCount !== 0 && page > item.source.pageCount)) throw new ShelfError('页码超出范围')
-    if (kind !== 'line' && kind !== 'box') throw new ShelfError('未知标注类型')
-    if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isFinite)
-      || rect[0] === rect[2] || rect[1] === rect[3]) throw new ShelfError('标注坐标无效')
-    const mark: PdfMark = { id: newId('m'), page, kind, rect: rect as PdfMark['rect'], createdAt: nowIso() }
+    if (kind !== 'highlight' && kind !== 'underline' && kind !== 'box') throw new ShelfError('未知标注类型')
+    if (!validRect(rect)) throw new ShelfError('标注坐标无效')
+    const mark: PdfMark = { id: newId('m'), page, kind, rect, createdAt: nowIso() }
     item.marks ??= []
     item.marks.push(mark)
     return mark
@@ -451,13 +454,18 @@ function cardFields(item: Item, input: CardInput, card: Partial<Card>): void {
   }
 }
 
-export async function addCard(store: Store, args: CardInput & { id: unknown }): Promise<Card> {
+export async function addCard(store: Store, args: CardInput & { id: unknown; rects?: unknown }): Promise<Card> {
   const type = args.type as CardType
   if (!CARD_TYPES.has(type)) throw new ShelfError('卡片类型应为 excerpt / thought / mistake')
   return store.mutate((tx) => {
     const item = itemOf(tx, args.id)
     const card: Card = { id: newId('k'), type, createdAt: nowIso() }
     cardFields(item, args, card)
+    if (args.rects !== undefined) {
+      if (type !== 'excerpt' || item.source?.type !== 'pdf' || !Array.isArray(args.rects) || !args.rects.every(validRect))
+        throw new ShelfError('摘录坐标无效')
+      if (args.rects.length) card.rects = args.rects
+    }
     if (type === 'mistake' && card.status === undefined) card.status = 'todo'
     checkCardContent(card)
     if (card.image !== undefined) checkImageFree(tx, card.image, card.id)

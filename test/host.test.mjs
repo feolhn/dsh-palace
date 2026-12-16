@@ -170,7 +170,7 @@ test('标注路由：划线、非法页码和删除', async () => {
   const call = api(store)
   const { id } = await core.addCell(store, { kind: 'book', title: 'PDF', source: { type: 'pdf', path: '/tmp/test.pdf', pageCount: 1 } })
   const op = (op, args) => call('op', { body: { op, args: { id, ...args } } })
-  const line = { page: 1, kind: 'line', rect: [1, 2, 8, 4] }
+  const line = { page: 1, kind: 'underline', rect: [1, 2, 8, 4] }
   assert.equal((await op('addPdfMark', { ...line, page: 2 })).status, 400)
   const { body } = await op('addPdfMark', line)
   assert.deepEqual(store.getItem(id).marks, [body.result])

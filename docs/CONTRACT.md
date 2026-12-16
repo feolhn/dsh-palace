@@ -179,7 +179,8 @@ function mountEpub(el: HTMLElement, opts: {
 
 PDF 页面标注只保存在格子的可选 `marks` 数组，沿用现有 schema。标注不写回原件，不生成卡片，不参与记忆。通过 POST `op` 操作：
 
-- `addPdfMark({ id, page, kind, rect })` 返回新增标注 `{ id, page, kind, rect, createdAt }`。页码从 1 开始，`kind` 为 `line`（高亮）或 `box`（框）。`rect` 是 PDF 原生坐标的两个对角点 `[x1, y1, x2, y2]`，允许负值，宽高非零。
+- `addCard` 的 PDF 摘录可带 `rects`，每项与下方 `rect` 格式相同，仅记录起始页（`loc`）的选区。删卡片同步移除摘录高亮，独立标注不受影响。
+- `addPdfMark({ id, page, kind, rect })` 返回新增标注 `{ id, page, kind, rect, createdAt }`。页码从 1 开始，`kind` 为 `highlight`（高亮）、`underline`（划线）或 `box`（框）。`rect` 是 PDF 原生坐标的两个对角点 `[x1, y1, x2, y2]`，允许负值，宽高非零。
 - `deletePdfMark({ id, markId })` 只删除该格子的指定标注，删完最后一个后省略 `marks`。
 
 ### 4.3 memory（host 端）

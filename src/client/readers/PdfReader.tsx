@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TextLayer, type PDFDocumentProxy, type PageViewport } from 'pdfjs-dist'
 import type { Item } from '../../shared/palace.ts'
-import { PdfMarks, hitMark, type Mode, type MarkOptions } from './PdfMarks.tsx'
+import { PdfMarks, excerptRects, hitMark, type Mode, type MarkOptions } from './PdfMarks.tsx'
 import { SelectionBar } from './SelectionBar.tsx'
 import { t } from '../i18n.ts'
 import { openSource } from '../api.ts'
@@ -27,6 +27,8 @@ export function PdfReader(props: Props) {
 }
 
 // 每页保留轻量占位。只有视口附近的页挂载画布，离开后保留实测宽高比。
+const viewports = new WeakMap<HTMLElement, PageViewport>()
+
 function Page({ doc, n, width, options }: { options: MarkOptions; doc: PDFDocumentProxy; n: number; width: number }) {
   const [viewport, setViewport] = useState<PageViewport>()
   const box = useRef<HTMLDivElement>(null)
@@ -54,6 +56,7 @@ function Page({ doc, n, width, options }: { options: MarkOptions; doc: PDFDocume
     void doc.getPage(n).then(page => {
       if (ac.signal.aborted) return
       const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width })
+      viewports.set(container, viewport)
       setViewport(viewport)
       container.style.setProperty('--total-scale-factor', String(viewport.scale * page.userUnit))
       layer = new TextLayer({ container, viewport, textContentSource: page.streamTextContent() })
@@ -82,7 +85,7 @@ function Pages(props: Props & { doc: PDFDocumentProxy }) {
   const { item, doc, initialLoc, onChat } = props
   const [mode, setMode] = useState<Mode>('browse')
   const [picked, pick] = useState<string>()
-  const options = { mode, id: item.id, marks: item.marks, pick, onError: props.onError }
+  const options = { mode, id: item.id, marks: item.marks, cards: item.cards, pick, onError: props.onError }
   const view = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(initialLoc ?? item.position?.loc ?? '') || 1)))
   const [zoom, setZoom] = useState(100)
@@ -140,7 +143,7 @@ function Pages(props: Props & { doc: PDFDocumentProxy }) {
         {sections.map(s => <option key={s.id} value={s.loc}>{s.title}</option>)}
       </select>}
       <div className="nb-seg" role="radiogroup" aria-label={t('reader.mode')}>
-        {(['browse', 'line', 'box'] as const).map(m =>
+        {(['browse', 'highlight', 'underline', 'box'] as const).map(m =>
           <button key={m} role="radio" aria-checked={mode === m} onClick={() => {
             document.getSelection()?.removeAllRanges()
             pick(undefined)
@@ -171,7 +174,7 @@ function Pages(props: Props & { doc: PDFDocumentProxy }) {
 }
 
 function PdfSelection({ item, view, onChat }: Pick<Props, 'item' | 'onChat'> & { view: React.RefObject<HTMLDivElement> }) {
-  const [selection, setSelection] = useState<{ quote: string; loc: string }>()
+  const [selection, setSelection] = useState<{ quote: string; loc: string; layer: HTMLElement; range: Range }>()
   const [status, setStatus] = useState('')
   useEffect(() => {
     const update = () => {
@@ -180,9 +183,10 @@ function PdfSelection({ item, view, onChat }: Pick<Props, 'item' | 'onChat'> & {
       const root = view.current
       if (!range || range.collapsed || !root?.contains(range.commonAncestorContainer)) return setSelection(undefined)
       const start = range.startContainer
-      const loc = (start instanceof Element ? start : start.parentElement)?.closest<HTMLElement>('.rd-pdf-text')?.dataset.page
+      const layer = (start instanceof Element ? start : start.parentElement)?.closest<HTMLElement>('.rd-pdf-text')
+      const loc = layer?.dataset.page
       const quote = sel?.toString().trim()
-      setSelection(loc && quote ? { loc, quote } : undefined)
+      setSelection(layer && loc && quote ? { loc, quote, layer, range: range.cloneRange() } : undefined)
     }
     document.addEventListener('selectionchange', update)
     return () => document.removeEventListener('selectionchange', update)
@@ -197,7 +201,9 @@ function PdfSelection({ item, view, onChat }: Pick<Props, 'item' | 'onChat'> & {
     if (!selection) return
     const section = item.chapters.flatMap(c => c.sections).findLast(s => Number(s.loc) > 0 && Number(s.loc) <= Number(selection.loc))
     try {
-      await palaceOp('addCard', { id: item.id, type: 'excerpt', ...selection, sectionId: section?.id })
+      const { loc, quote, layer, range } = selection
+      const rects = excerptRects(layer, range, viewports.get(layer))
+      await palaceOp('addCard', { id: item.id, type: 'excerpt', loc, quote, rects, sectionId: section?.id })
       clear()
       setStatus(t('reader.excerptSaved'))
     } catch (e) {
