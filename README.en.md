@@ -133,10 +133,6 @@ If you use ChatGPT, add one more line when you tell Codex to install: "Store dat
 
 <br>
 
-Click the book icon to scroll through a PDF, zoom, or jump to a chapter. The palace remembers your last page. You can also open the original file in your system reader from Progress.
-
-Select text in a PDF to ask AI or save an excerpt. Click the page number on the excerpt card to return to the original page. Image-only scans need OCR before you can select text.
-
 Scanned PDFs often lack a table of contents. Open the book, select the thumbnails of the pages that contain the contents, and the AI will read only those pages to generate one.
 
 </details>

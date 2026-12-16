@@ -3,18 +3,25 @@ import { TextLayer, type PDFDocumentProxy } from 'pdfjs-dist'
 import type { Item } from '../../shared/palace.ts'
 import { SelectionBar } from './SelectionBar.tsx'
 import { t } from '../i18n.ts'
+import { openSource } from '../api.ts'
 import { palaceOp } from '../palace/data.ts'
 import { renderPage, usePdf } from '../pdf.ts'
 
-interface Props { item: Item; initialLoc?: string; onNotes: () => void; onChat: (quote?: string) => void }
+interface Props { item: Item; initialLoc?: string; onNotes: () => void; onChat: (quote?: string) => void; onError: (message: string) => void }
+
+function ReaderActions({ item, onNotes, onError }: Props) {
+  return <>
+    <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
+    <button className="rd-text" onClick={() => void openSource(item.id).catch((e: Error) => onError(e.message))}>{t('notebook.openPdf')}</button>
+  </>
+}
 
 export function PdfReader(props: Props) {
-  const { item, onNotes } = props
-  const { doc, error } = usePdf(item.id)
+  const { doc, error } = usePdf(props.item.id)
   if (doc && !error) return <Pages {...props} doc={doc} />
-  return <div className="rd-root rd-embedded">
-    <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
-    <p className={error ? 'rd-error' : 'rd-muted'}>{error ?? t('reader.opening')}</p>
+  return <div className="rd-root rd-embedded" onPointerDown={e => e.stopPropagation()}>
+    <div className="rd-head rd-pdf-head"><ReaderActions {...props} /></div>
+    <p className={error ? 'nb-danger' : 'rd-muted'}>{error ?? t('reader.opening')}</p>
   </div>
 }
 
@@ -62,7 +69,8 @@ function Page({ doc, n, width }: { doc: PDFDocumentProxy; n: number; width: numb
   </div>
 }
 
-function Pages({ item, doc, initialLoc, onNotes, onChat }: Props & { doc: PDFDocumentProxy }) {
+function Pages(props: Props & { doc: PDFDocumentProxy }) {
+  const { item, doc, initialLoc, onChat } = props
   const view = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(() => Math.min(doc.numPages, Math.max(1, parseInt(initialLoc ?? item.position?.loc ?? '') || 1)))
   const [zoom, setZoom] = useState(100)
@@ -113,7 +121,7 @@ function Pages({ item, doc, initialLoc, onNotes, onChat }: Props & { doc: PDFDoc
 
   return <div className="rd-root rd-embedded" onPointerDown={e => e.stopPropagation()}>
     <div className="rd-head rd-pdf-head">
-      <button className="rd-text" onClick={onNotes}>{t('reader.notes')}</button>
+      <ReaderActions {...props} />
       {sections.length > 0 && <select className="rd-toc" aria-label={t('reader.toc')} value="" onChange={e => go(Number(e.target.value))}>
         <option disabled value="">{t('reader.toc')}</option>
         {sections.map(s => <option key={s.id} value={s.loc}>{s.title}</option>)}
@@ -143,7 +151,8 @@ function PdfSelection({ item, view, onChat }: Pick<Props, 'item' | 'onChat'> & {
       const range = sel?.rangeCount ? sel.getRangeAt(0) : undefined
       const root = view.current
       if (!range || range.collapsed || !root?.contains(range.commonAncestorContainer)) return setSelection(undefined)
-      const loc = range.startContainer.parentElement?.closest<HTMLElement>('.rd-pdf-text')?.dataset.page
+      const start = range.startContainer
+      const loc = (start instanceof Element ? start : start.parentElement)?.closest<HTMLElement>('.rd-pdf-text')?.dataset.page
       const quote = sel?.toString().trim()
       setSelection(loc && quote ? { loc, quote } : undefined)
     }
@@ -158,7 +167,7 @@ function PdfSelection({ item, view, onChat }: Pick<Props, 'item' | 'onChat'> & {
   const clear = () => { document.getSelection()?.removeAllRanges(); setSelection(undefined) }
   const save = async () => {
     if (!selection) return
-    const section = item.chapters.flatMap(c => c.sections).findLast(s => Number(s.loc) <= Number(selection.loc))
+    const section = item.chapters.flatMap(c => c.sections).findLast(s => Number(s.loc) > 0 && Number(s.loc) <= Number(selection.loc))
     try {
       await palaceOp('addCard', { id: item.id, type: 'excerpt', ...selection, sectionId: section?.id })
       clear()

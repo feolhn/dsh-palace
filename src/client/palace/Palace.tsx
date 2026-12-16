@@ -817,7 +817,7 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
                   onRead={loc => (roomCell.href !== undefined ? openLink(roomCell.id) : read(roomCell.id, loc))} onClose={closeRoom} />
               )}
               {proj.open > 0.6 && roomMode === 'reader' && (
-                <RoomReader initialLoc={initialLoc} key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
+                <RoomReader onError={setOpError} initialLoc={initialLoc} key={roomCell.id} cell={roomCell} sampleTitlePages={sampleTitlePages} onNotes={() => setRoomMode('notes')}
                   onChat={(quote) => {
                     if (quote !== undefined) setSeed(v => ({ text: `「${quote}」\n`, n: (v?.n ?? 0) + 1 }))
                     // 已经开着就不挪位置
@@ -870,10 +870,10 @@ export function Palace({ start, footer, sampleTitlePages, onImport }: PalaceProp
 }
 
 /** 阅览室这一格里的阅读器（EPUB、PDF）。 */
-function RoomReader({ cell, initialLoc, sampleTitlePages, onNotes, onChat }: { cell: Cell; initialLoc?: string; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
+function RoomReader({ cell, initialLoc, sampleTitlePages, onNotes, onChat, onError }: { cell: Cell; onError: (m: string) => void; initialLoc?: string; sampleTitlePages?: boolean; onNotes: () => void; onChat: (quote?: string) => void }) {
   const { item, error } = useItem(cell.id)
   if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? t('palace.readFailed', { error }) : t('palace.loadingRoom')}</p>
-  if (item.source?.type === 'pdf') return <PdfReader item={item} initialLoc={initialLoc} onNotes={onNotes} onChat={onChat} />
+  if (item.source?.type === 'pdf') return <PdfReader item={item} onError={onError} initialLoc={initialLoc} onNotes={onNotes} onChat={onChat} />
   return <EpubReader item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
 }
 

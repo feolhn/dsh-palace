@@ -91,16 +91,17 @@
 
 .rd-pdf-head { flex-wrap: wrap; justify-content: center; }
 .rd-pdf-head button:disabled { opacity: .4; }
-.rd-pdf-scroll { position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.rd-pdf-scroll { container-type: size; position: relative; flex: 1; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .rd-pdf-page { position: relative; margin: 0 auto 12px; aspect-ratio: 1 / 1.414; background: white; box-shadow: 0 1px 5px #0002; }
-.rd-pdf-page:last-child { margin-bottom: 0; min-height: 100%; background: transparent; box-shadow: none; }
+/* 末页不足一屏时补足滚动范围，纸面仍按原比例计算。 */
+.rd-pdf-page:last-child::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: 100cqh; pointer-events: none; }
 .rd-pdf-page canvas { display: block; position: absolute; inset: 0; max-width: 100%; }
 
 /* PDF.js TextLayer 按未旋转的页面坐标排字，缩放使用 CSS 像素。 */
 .rd-pdf-text {
   position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial;
   letter-spacing: normal; word-spacing: normal; transform-origin: 0 0;
-  --scale-round-x: 1px; --scale-round-y: 1px;
+  --min-font-size: 1; --scale-round-x: 1px; --scale-round-y: 1px;
 }
 .rd-pdf-text[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
 .rd-pdf-text[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
