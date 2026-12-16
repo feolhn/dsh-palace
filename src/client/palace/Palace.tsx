@@ -874,7 +874,7 @@ function RoomReader({ cell, initialLoc, sampleTitlePages, onNotes, onChat, onErr
   const { item, error } = useItem(cell.id)
   if (item === undefined) return <p className="mp-hint mp-room-loading">{error ? t('palace.readFailed', { error }) : t('palace.loadingRoom')}</p>
   if (item.source?.type === 'pdf') return <PdfReader item={item} onError={onError} initialLoc={initialLoc} onNotes={onNotes} onChat={onChat} />
-  return <EpubReader item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
+  return <EpubReader initialLoc={initialLoc} item={item} sampleTitlePages={sampleTitlePages} title={cell.title} subtitle={cell.subtitle} onClose={onNotes} embedded={{ onNotes, onChat }} />
 }
 
 /** 分组展开时左上角：返回、改名、删除空分组。 */

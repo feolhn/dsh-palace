@@ -82,6 +82,7 @@ export interface Card {
   type: CardType
   sectionId?: string
   loc?: string
+  rects?: PdfMark['rect'][]
   /** 原文或题目。thought 没有。 */
   quote?: string
   /** 我的想法 / 批注 / 错因。 */
@@ -109,7 +110,17 @@ export interface Inspiration {
   createdAt: string
 }
 
+export interface PdfMark {
+  id: string
+  page: number
+  kind: 'highlight' | 'underline' | 'box'
+  /** PDF 原生坐标，允许裁切页的负坐标。 */
+  rect: [number, number, number, number]
+  createdAt: string
+}
+
 export interface Item {
+  marks?: PdfMark[]
   schema: number
   /** 等于格子 id。 */
   id: string

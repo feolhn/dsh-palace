@@ -114,3 +114,12 @@
 }
 .rd-pdf-text .markedContent { display: contents; }
 .rd-pdf-text ::selection { background: #3892d14d; }
+
+.rd-marks { position: absolute; inset: 0; pointer-events: none; }
+.rd-marks[data-draw="true"] { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.rd-marks i { position: absolute; pointer-events: none; }
+.rd-mark-excerpt { background: rgba(56, 146, 209, .14); border-bottom: 1.5px dashed #3892d1; }
+.mp-hard .rd-mark-excerpt { background: rgba(46, 111, 158, .12); border-bottom-color: #2e6f9e; }
+.rd-mark-underline { border-bottom: 2px solid #d93829; }
+.rd-mark-highlight, .rd-mark-line { background: #ffda0066; }
+.rd-mark-box { border: 2px solid #e25a30cf; background: #ff773310; }

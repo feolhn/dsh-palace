@@ -331,9 +331,6 @@ function CardView({ onRead, item, card: k, title, subtitle, onError }: { onRead?
             </select>
           )
           : <span className="nb-spacer" />}
-        {onRead && item.source?.type === 'pdf' && k.type === 'excerpt' && k.loc && (
-          <button type="button" className="nb-link" title={t('reader.backToPage', { page: k.loc })} onClick={() => onRead(k.loc)}>p{k.loc}</button>
-        )}
         <span>{k.createdAt.slice(5, 10).replace('-', '.')}</span>
       </header>
       {image && <img className="nb-card-img" src={image} alt={t('notebook.originalImage')} onClick={() => setZoom(true)} />}
@@ -360,6 +357,9 @@ function CardView({ onRead, item, card: k, title, subtitle, onError }: { onRead?
         {k.answer && <button type="button" className="nb-link" aria-expanded={showAnswer} onClick={() => setShowAnswer(!showAnswer)}>{showAnswer ? t('notebook.hideAnswer') : t('notebook.showAnswer')}</button>}
         {editing === undefined && <button type="button" className="nb-link" onClick={() => setEditing(k.note ?? '')}>{k.note ? t('notebook.editThought') : t('notebook.writeThought')}</button>}
         {k.type !== 'mistake' && (k.quote || k.note) && <button type="button" className="nb-link" onClick={() => setSharing(true)}>{t('notebook.share')}</button>}
+        {onRead && k.type === 'excerpt' && k.loc && (item.source?.type === 'pdf' || (item.source?.type === 'epub' && k.loc.startsWith('epubcfi('))) && (
+          <button type="button" className="nb-link" title={item.source.type === 'pdf' ? t('reader.backToPage', { page: k.loc }) : undefined} onClick={() => onRead(k.loc)}>{t('reader.original')}</button>
+        )}
         <span className="nb-spacer" />
         <ConfirmButton label={t('notebook.delete')} confirmLabel={t('notebook.deleteConfirm')} onConfirm={() => void run('deleteCard', { id: item.id, cardId: k.id })} />
       </footer>

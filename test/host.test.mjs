@@ -164,3 +164,16 @@ test('PDF 原文支持单段、尾段、越界和普通读取', async () => {
   assert.equal(bad.status, 416)
   assert.equal(bad.headers.get('content-range'), 'bytes */10')
 })
+
+test('标注路由：划线、非法页码和删除', async () => {
+  const store = fresh()
+  const call = api(store)
+  const { id } = await core.addCell(store, { kind: 'book', title: 'PDF', source: { type: 'pdf', path: '/tmp/test.pdf', pageCount: 1 } })
+  const op = (op, args) => call('op', { body: { op, args: { id, ...args } } })
+  const line = { page: 1, kind: 'underline', rect: [1, 2, 8, 4] }
+  assert.equal((await op('addPdfMark', { ...line, page: 2 })).status, 400)
+  const { body } = await op('addPdfMark', line)
+  assert.deepEqual(store.getItem(id).marks, [body.result])
+  assert.equal((await op('deletePdfMark', { markId: body.result.id })).status, 200)
+  assert.equal(store.getItem(id).marks, undefined)
+})

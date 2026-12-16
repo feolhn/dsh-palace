@@ -29,7 +29,7 @@ interface Rendition {
   on(event: 'selected', fn: (cfi: string, contents: EpubContents) => void): void
   on(event: 'keyup', fn: (e: KeyboardEvent) => void): void
   hooks: { content: { register(fn: (contents: EpubContents) => void): void } }
-  annotations: { highlight(cfi: string, data?: object, cb?: () => void, className?: string, styles?: object): void; remove(cfi: string, type: string): void }
+  annotations: { underline: Rendition['annotations']['highlight']; highlight(cfi: string, data?: object, cb?: () => void, className?: string, styles?: object): void; remove(cfi: string, type: string): void }
   themes: { default(styles: object): void; override(name: string, value: string, priority?: boolean): void }
   getContents(): EpubContents[]
   getRange(cfi: string): Range | undefined
@@ -255,6 +255,10 @@ export async function mountEpub(el: HTMLElement, opts: {
   document.addEventListener('keyup', onKey)
 
   await rendition.display(opts.initialLoc || undefined).catch(() => rendition.display())
+  // epub.js 在子线条上写死黑色和 1px，改为继承标注组，忽略透明占位框。
+  const style = document.createElement('style')
+  style.textContent = '.mp-excerpt-ul line { stroke: inherit; stroke-width: inherit } .mp-excerpt-ul rect { stroke: none }'
+  el.append(style)
   for (const cfi of opts.highlights) highlight(cfi)
   // 外层面板变宽变窄（拖动右侧栏、窗口缩放）：按新尺寸重新分页，停在原来的位置
   let lastSize = `${el.clientWidth}x${el.clientHeight}`
@@ -282,7 +286,14 @@ export async function mountEpub(el: HTMLElement, opts: {
   }).catch(() => undefined)
 
   function highlight(cfi: string) {
-    try { rendition.annotations.highlight(cfi, {}, () => opts.onHighlight(cfi), 'mp-hl', { fill: opts.mark, 'fill-opacity': '0.45' }) } catch { /* 旧位置在新版本书里不存在 */ }
+    const hard = el.closest('.mp-hard')
+    const color = hard ? '#2e6f9e' : '#3892d1'
+    try {
+      rendition.annotations.highlight(cfi, {}, () => opts.onHighlight(cfi), 'mp-hl', { fill: color, 'fill-opacity': hard ? '0.12' : '0.14' })
+      rendition.annotations.underline(cfi, {}, undefined, 'mp-excerpt-ul', {
+        stroke: color, 'stroke-width': '1.5', 'stroke-dasharray': '4 3', 'stroke-opacity': '1',
+      })
+    } catch { /* 旧位置在新版本书里不存在 */ }
   }
 
   return {
@@ -290,7 +301,7 @@ export async function mountEpub(el: HTMLElement, opts: {
     next,
     goTo: (loc) => { turning = false; void rendition.display(loc).catch(() => undefined) },
     highlight,
-    unhighlight: (cfi) => { try { rendition.annotations.remove(cfi, 'highlight') } catch { /* 已经没有了 */ } },
+    unhighlight: (cfi) => { try { rendition.annotations.remove(cfi, 'highlight'); rendition.annotations.remove(cfi, 'underline') } catch { /* 已经没有了 */ } },
     clearSelection: () => { for (const c of rendition.getContents()) c.window.getSelection()?.removeAllRanges() },
     setFontSize: px => rendition.themes.override('font-size', `${px}px`, true),
     seek: (p) => {
@@ -300,6 +311,7 @@ export async function mountEpub(el: HTMLElement, opts: {
       return true
     },
     destroy: () => {
+      style.remove()
       observer.disconnect()
       clearTimeout(resizeTimer)
       document.removeEventListener('keyup', onKey)

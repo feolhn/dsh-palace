@@ -177,6 +177,12 @@ function mountEpub(el: HTMLElement, opts: {
 - EPUB 摘录卡片的 `loc` 是选区 CFI，`sectionId` 是当前所在文件对应的节。
 - PDF 在阅览室原位连续滚动，目录和 `position.loc` 都用从 1 开始的页码字符串，`position.percent` 为当前页除以总页数。有文字层时，摘录的 `card.loc` 记录选区起始页码，点卡片页码跳回原页。保留系统阅读器入口。video 只负责「打开链接」。
 
+PDF 页面标注只保存在格子的可选 `marks` 数组，沿用现有 schema。标注不写回原件，不生成卡片，不参与记忆。通过 POST `op` 操作：
+
+- `addCard` 的 PDF 摘录可带 `rects`，每项与下方 `rect` 格式相同，仅记录起始页（`loc`）的选区。删卡片同步移除摘录高亮，独立标注不受影响。
+- `addPdfMark({ id, page, kind, rect })` 返回新增标注 `{ id, page, kind, rect, createdAt }`。页码从 1 开始，`kind` 为 `highlight`（高亮）、`underline`（划线）或 `box`（框）。`rect` 是 PDF 原生坐标的两个对角点 `[x1, y1, x2, y2]`，允许负值，宽高非零。
+- `deletePdfMark({ id, markId })` 只删除该格子的指定标注，删完最后一个后省略 `marks`。
+
 ### 4.3 memory（host 端）
 
 `src/core/memory.ts` 的 `Memory`：读写记忆页、联想和电弧，拼对话背景。不调模型，内容都由对话里的 AI 用工具写。详见 §8。
